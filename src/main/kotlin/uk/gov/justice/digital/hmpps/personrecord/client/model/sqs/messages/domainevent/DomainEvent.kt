@@ -38,6 +38,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
   JsonSubTypes.Type(value = CprReligionUpdated::class, name = CPR_PRISON_RELIGION_UPDATED),
   JsonSubTypes.Type(value = CprContactCreated::class, name = CPR_PRISON_CONTACT_CREATED),
   JsonSubTypes.Type(value = CprContactUpdated::class, name = CPR_PRISON_CONTACT_UPDATED),
+  JsonSubTypes.Type(value = CprIdentifiersCreated::class, name = CPR_PRISON_IDENTIFIERS_CREATED),
 )
 @JsonIgnoreProperties(ignoreUnknown = true)
 sealed interface DomainEvent {
