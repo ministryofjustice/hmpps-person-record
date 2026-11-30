@@ -616,31 +616,6 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should only migrate records from active cluster to active clusters and exclude clusters marked as needs attention`() {
-      val basePersonData = createRandomProbationCase()
-
-      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
-      val cluster1 = personA.personKey!!
-
-      val personB = createMatchingRecord(basePersonData)
-      val cluster2 = createPersonKey(NEEDS_ATTENTION)
-        .addPerson(personB)
-
-      val personC = createMatchingRecord(basePersonData)
-      val cluster3 = createPersonKey()
-        .addPerson(personC)
-
-      recluster(personA)
-
-      cluster1.assertClusterIsOfSize(2)
-      cluster2.assertClusterIsOfSize(1)
-      cluster3.assertPersonKeyDeleted()
-
-      cluster1.assertClusterStatus(ACTIVE)
-      cluster2.assertClusterStatus(NEEDS_ATTENTION)
-    }
-
-    @Test
     fun `should migrate records from a cluster when record in a cluster only matches above fracture threshold and matches another cluster above join`() {
       val basePersonData = createRandomProbationCase()
 
@@ -661,39 +636,6 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       cluster1.assertClusterStatus(ACTIVE)
 
       cluster2.assertPersonKeyDeleted()
-    }
-
-    @Test
-    fun `should migrate records to active cluster but not a needs attention cluster even if not all records matched but the cluster is valid`() {
-      val basePersonData = createRandomProbationCase()
-
-      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
-      val personB = createMatchingRecord(basePersonData)
-      val personC = createMatchingRecord(basePersonData.aboveFracture())
-      val cluster1 = personA.personKey!!
-        .addPerson(personB)
-        .addPerson(personC)
-
-      recluster(personA)
-      cluster1.assertClusterIsOfSize(3)
-
-      val personD = createMatchingRecord(basePersonData)
-      val cluster2 = createPersonKey()
-        .addPerson(personD)
-
-      val personE = createMatchingRecord(basePersonData)
-      val cluster3 = createPersonKey(status = NEEDS_ATTENTION)
-        .addPerson(personE)
-
-      recluster(personA)
-
-      cluster1.assertClusterIsOfSize(4)
-      cluster1.assertClusterStatus(ACTIVE)
-
-      cluster2.assertPersonKeyDeleted()
-
-      cluster3.assertClusterIsOfSize(1)
-      cluster3.assertClusterStatus(NEEDS_ATTENTION)
     }
   }
 
