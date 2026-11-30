@@ -129,10 +129,9 @@ class ReclusterServiceE2ETest : E2ETestBase() {
 
       checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
 
-      clusterOne.assertClusterIsOfSize(2)
-      clusterOne.assertClusterStatus(ACTIVE)
-      clusterTwo.assertClusterIsOfSize(1)
+      clusterTwo.assertClusterIsOfSize(3)
       clusterTwo.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      clusterOne.assertPersonKeyDeleted()
     }
 
     @Test

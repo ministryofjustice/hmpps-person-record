@@ -38,9 +38,7 @@ class ReclusterService(
     when {
       cluster.clusterIsBrokenAndCanBecomeActive() -> cluster.selfHeal()
     }
-    when {
-      cluster.isActive() -> processRecluster(cluster, changedRecord)
-    }
+    processRecluster(cluster, changedRecord)
   }
 
   private fun processRecluster(cluster: PersonKeyEntity, changedPerson: PersonEntity) {
