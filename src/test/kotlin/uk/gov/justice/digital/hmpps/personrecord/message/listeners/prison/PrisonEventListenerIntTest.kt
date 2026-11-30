@@ -74,7 +74,6 @@ class PrisonEventListenerIntTest(
     expectNoMessagesOnQueueOrDlq(prisonEventsQueue)
   }
 
-  // TODO this test can be removed when we stop listening for create events completely.
   @Test
   fun `should not create a person when prisoner created event published`() {
     val prisonNumber = randomPrisonNumber()
