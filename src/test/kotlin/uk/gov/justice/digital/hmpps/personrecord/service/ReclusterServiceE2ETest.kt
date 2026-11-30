@@ -111,7 +111,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should not merge clusters upon an update when a cluster-merge is available and cluster is in needs attention and can not self heal`() {
+    fun `should cluster-merge upon update when removing cluster is active and joining cluster is broken`() {
       val basePersonData = createRandomProbationCase()
 
       val recordA = createProbationPerson(basePersonData)
@@ -131,6 +131,30 @@ class ReclusterServiceE2ETest : E2ETestBase() {
 
       clusterTwo.assertClusterIsOfSize(3)
       clusterTwo.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      clusterOne.assertPersonKeyDeleted()
+    }
+
+    @Test
+    fun `should cluster-merge upon update when removing cluster is broken and joining cluster is active - and set joining cluster to broken`() {
+      val basePersonData = createRandomProbationCase()
+
+      val recordA = createProbationPerson(basePersonData)
+      val matchesA = createMatchingRecord(basePersonData)
+
+      val clusterOne = createPersonKey(status = NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+        .addPerson(recordA)
+        .addPerson(matchesA)
+
+      val recordB = createMatchingRecord(basePersonData)
+      val clusterTwo = createPersonKey(status = ACTIVE)
+        .addPerson(recordB)
+
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordB.crn))
+
+      checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
+
+      clusterTwo.assertClusterIsOfSize(3)
+      clusterTwo.assertClusterStatus(ACTIVE) // NEEDS_ATTENTION should be carried over into this cluster
       clusterOne.assertPersonKeyDeleted()
     }
 
