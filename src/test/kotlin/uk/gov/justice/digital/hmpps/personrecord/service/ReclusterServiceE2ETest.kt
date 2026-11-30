@@ -117,45 +117,45 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       val recordA = createProbationPerson(basePersonData)
       val matchesA = createMatchingRecord(basePersonData)
 
-      val clusterOne = createPersonKey(status = ACTIVE)
+      val removingCluster = createPersonKey(status = ACTIVE)
         .addPerson(recordA)
         .addPerson(matchesA)
 
       val recordB = createMatchingRecord(basePersonData)
-      val clusterTwo = createPersonKey(status = NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      val joiningCluster = createPersonKey(status = NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
         .addPerson(recordB)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordB.crn))
 
       checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
 
-      clusterTwo.assertClusterIsOfSize(3)
-      clusterTwo.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
-      clusterOne.assertPersonKeyDeleted()
+      joiningCluster.assertClusterIsOfSize(3)
+      joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      removingCluster.assertPersonKeyDeleted()
     }
 
     @Test
-    fun `should cluster-merge upon update when removing cluster is broken and joining cluster is active - and set joining cluster to broken`() {
+    fun `should cluster-merge upon update when removing cluster is broken and joining cluster is active`() {
       val basePersonData = createRandomProbationCase()
 
       val recordA = createProbationPerson(basePersonData)
       val matchesA = createMatchingRecord(basePersonData)
 
-      val clusterOne = createPersonKey(status = NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+      val removingCluster = createPersonKey(status = NEEDS_ATTENTION, OVERRIDE_CONFLICT)
         .addPerson(recordA)
         .addPerson(matchesA)
 
       val recordB = createMatchingRecord(basePersonData)
-      val clusterTwo = createPersonKey(status = ACTIVE)
+      val joiningCluster = createPersonKey(status = ACTIVE)
         .addPerson(recordB)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordB.crn))
 
       checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
 
-      clusterTwo.assertClusterIsOfSize(3)
-      clusterTwo.assertClusterStatus(ACTIVE) // NEEDS_ATTENTION should be carried over into this cluster
-      clusterOne.assertPersonKeyDeleted()
+      joiningCluster.assertClusterIsOfSize(3)
+      joiningCluster.assertClusterStatus(ACTIVE) // NEEDS_ATTENTION should be carried over into this cluster
+      removingCluster.assertPersonKeyDeleted()
     }
 
     @Test
