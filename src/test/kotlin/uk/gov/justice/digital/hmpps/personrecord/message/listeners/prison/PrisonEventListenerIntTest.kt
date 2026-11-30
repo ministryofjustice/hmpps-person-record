@@ -265,7 +265,7 @@ class PrisonEventListenerIntTest(
         createRandomPrisonPersonDetails(prisonNumber)
           .copy(
             references = listOf(
-              Reference(NATIONAL_INSURANCE_NUMBER, nationalInsuranceNumber),
+              Reference(NINO, nationalInsuranceNumber),
             ),
           ),
         configure = {
@@ -278,7 +278,7 @@ class PrisonEventListenerIntTest(
       )
 
       val savedPerson = transactionalLookup.findByPrisonNumberWithReferences(person.prisonNumber!!)
-      val referenceToBeReused = savedPerson.references.single { it.identifierType == NATIONAL_INSURANCE_NUMBER }
+      val referenceToBeReused = savedPerson.references.single { it.identifierType == NINO }
       val pseudonymLinkedToReferenceToBeRemoved = referenceToBeReused.pseudonym
       assertThat(referenceToBeReused.pseudonym).isNotNull()
       assertThat(pseudonymLinkedToReferenceToBeRemoved).isNotNull()
@@ -300,7 +300,7 @@ class PrisonEventListenerIntTest(
 
       awaitAssert {
         val personUpdated = transactionalLookup.findByPrisonNumberWithReferences(person.prisonNumber!!)
-        assertThat(personUpdated.references.single { it.identifierType == NATIONAL_INSURANCE_NUMBER }.id).isEqualTo(referenceToBeReused.id)
+        assertThat(personUpdated.references.single { it.identifierType == NINO }.id).isEqualTo(referenceToBeReused.id)
         assertThat(pseudonymRepository.findByIdOrNull(pseudonymLinkedToReferenceToBeRemoved!!.id!!)).isNull()
       }
     }

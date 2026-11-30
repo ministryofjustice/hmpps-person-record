@@ -424,7 +424,7 @@ class DpsPrisonAPIControllerIntTest : WebTestBase() {
 
         val primaryPnc = saveReference(person, primaryPseudonym, PNC, randomLongPnc())
         val aliasCro = saveReference(person, aliasPseudonym, CRO, randomCro(), comment = "alias cro", verified = true)
-        val aliasNino = saveReference(person, aliasPseudonym, NATIONAL_INSURANCE_NUMBER, randomNationalInsuranceNumber(), verified = false)
+        val aliasNino = saveReference(person, aliasPseudonym, NINO, randomNationalInsuranceNumber(), verified = false)
 
         val responseBody = sendGetRequestAsserted<DpsPrisonRecordTest>(
           url = prisonApiUrl(prisonNumber),
@@ -461,7 +461,7 @@ class DpsPrisonAPIControllerIntTest : WebTestBase() {
         assertThat(aliasPseudonymResponse.modifyDateTime).isEqualTo(aliasPseudonym.modifyDateTime)
         assertThat(aliasPseudonymResponse.modifyUserId).isEqualTo(aliasPseudonym.modifyUserId)
         assertIdentifierMatches(aliasPseudonymResponse.identifiers.single { it.type == CRO }, aliasCro)
-        assertIdentifierMatches(aliasPseudonymResponse.identifiers.single { it.type == NATIONAL_INSURANCE_NUMBER }, aliasNino)
+        assertIdentifierMatches(aliasPseudonymResponse.identifiers.single { it.type == NINO }, aliasNino)
       }
 
       @Test
