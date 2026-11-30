@@ -42,6 +42,8 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRL
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NOMS
@@ -70,6 +72,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDigit
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDriverLicenseNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomEmail
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
@@ -711,20 +714,40 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
     @Test
     fun `should update references and not introduce duplicates when deprecated types already exist`() {
       val nino = randomNationalInsuranceNumber()
+      val drivingLicenceNumberOne = randomDriverLicenseNumber()
+      val drivingLicenceNumberTwo = randomDriverLicenseNumber()
 
       val personDetails = createRandomProbationPersonDetails()
-        .copy(references = listOf(Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = nino)))
+        .copy(
+          references = listOf(
+            Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = nino),
+            Reference(identifierType = DRIVER_LICENSE_NUMBER, identifierValue = drivingLicenceNumberOne),
+            Reference(identifierType = DRL, identifierValue = drivingLicenceNumberTwo),
+          ),
+        )
       createPersonWithNewKey(personDetails)
 
-      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = personDetails.crn, nationalInsuranceNumber = nino))
+      probationUpdateEventAndResponseSetup(
+        ApiResponseSetup(
+          crn = personDetails.crn,
+          nationalInsuranceNumber = nino,
+          additionalIdentifiers = listOf(
+            ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumberOne),
+            ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumberTwo),
+          ),
+        ),
+      )
 
       checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to personDetails.crn))
 
       val updatedPerson = awaitNotNull { personRepository.findByCrn(personDetails.crn!!) }
 
-      assertThat(updatedPerson.references).hasSize(1)
-      assertThat(updatedPerson.references.first().identifierType).isEqualTo(NINO)
-      assertThat(updatedPerson.references.first().identifierValue).isEqualTo(nino)
+      assertThat(updatedPerson.references).hasSize(3)
+      val updatedNinos = updatedPerson.references.getType(NINO)
+      assertThat(updatedNinos.first()).isEqualTo(nino)
+
+      val updatedDrivingLicenceNumbers = updatedPerson.references.getType(DL)
+      assertThat(updatedDrivingLicenceNumbers).containsExactlyInAnyOrder(drivingLicenceNumberOne, drivingLicenceNumberTwo)
     }
 
     @Test
