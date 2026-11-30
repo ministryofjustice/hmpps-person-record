@@ -36,10 +36,10 @@ enum class IdentifierType(val description: String) {
   PCRN("Other Previous CRN"),
   PARK("Park Run Number"),
   PARN("Parole Number"),
-  PST("Passport Number"), // PASS in the spreadsheet - 129 records in production
+  PASS("Passport Number"),
   PNC("PNC Number"),
   PORT_REF("Port Reference (Immigration)"),
-  AI02("Previous NOMS Number"), // NOMS in the spreadsheet - 26041 records in production
+  NOMS("Previous NOMS Number"),
   PRNOMS("Previously recorded as NOMS Number"),
   HMPS("Prison Legacy System Number"),
   NPD("Probation Legacy System Number"),
@@ -55,15 +55,19 @@ enum class IdentifierType(val description: String) {
 
   // existing CPR types have duplicate mappings - require migration
   DRL("Driving Licence"), // DELIUS USE - 1621 records in production - maps to our existing DRIVER_LICENSE_NUMBER and DL in the spreadsheet
-  NOMS("Previous NOMS Number"), // NOMIS USE - 19 records in production - maps to our existing AI02 and NOMS in the spreadsheet
 
   // new types that replace existing ones - require migration
   DL("Driving Licence"), // replaces existing DRIVER_LICENSE_NUMBER and DRL
-  PASS("Passport Number"), // replaces existing PST
 
   // deprecated - to be migrated
   @Deprecated("Use NINO instead")
   NATIONAL_INSURANCE_NUMBER("National Insurance Number"), // NINO in the spreadsheet - 248603 records in production
+
+  @Deprecated("Use PASS instead")
+  PST("Passport Number"), // PASS in the spreadsheet - 129 records in production
+
+  @Deprecated("Use NOMS instead")
+  AI02("Previous NOMS Number"), // NOMS in the spreadsheet - 26041 records in production
 
   // internal use
   UNKNOWN("Unknown"),
