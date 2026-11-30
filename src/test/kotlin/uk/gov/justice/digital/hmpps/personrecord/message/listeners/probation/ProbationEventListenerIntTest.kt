@@ -85,7 +85,6 @@ import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAlias
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupContact
-import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupSentences
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.probationCaseResponse
 import java.util.UUID
@@ -601,11 +600,19 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val croEntity = person?.references?.getCrosFromReferences()?.first()
 
       val updatedCro = randomCro()
-      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = crn, pnc = pnc, cro = updatedCro, nationalInsuranceNumber = null, additionalIdentifiers = listOf(
-        ApiResponseSetupAdditionalIdentifier("PST", passportNumber),
-        ApiResponseSetupAdditionalIdentifier("AI02", prevNomsNumber),
-        ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumber)
-      )))
+      probationUpdateEventAndResponseSetup(
+        ApiResponseSetup(
+          crn = crn,
+          pnc = pnc,
+          cro = updatedCro,
+          nationalInsuranceNumber = null,
+          additionalIdentifiers = listOf(
+            ApiResponseSetupAdditionalIdentifier("PST", passportNumber),
+            ApiResponseSetupAdditionalIdentifier("AI02", prevNomsNumber),
+            ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumber),
+          ),
+        ),
+      )
 
       checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to crn))
 
