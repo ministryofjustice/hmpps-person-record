@@ -47,14 +47,14 @@ interface SysconSyncPseudonymHandler {
   }
 }
 
-@Profile("prod | preprod")
+@Profile("prod")
 @Component
 @Transactional
 class SysconSyncPseudonymHandlerProd : SysconSyncPseudonymHandler {
   override fun handleInsert(prisonNumber: String, prisonAlias: PrisonAlias) = SysconAliasMapping()
 }
 
-@Profile("!prod & !preprod")
+@Profile("!prod")
 @Component
 @Transactional
 class SysconSyncPseudonymHandlerImpl(

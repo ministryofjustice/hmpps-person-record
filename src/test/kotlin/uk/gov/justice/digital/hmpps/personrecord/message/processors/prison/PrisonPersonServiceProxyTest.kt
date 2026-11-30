@@ -68,7 +68,7 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `uses the correct prison person service proxy for the active profile`() {
-      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyProd::class.java)
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
     }
 
     @Test
@@ -83,12 +83,12 @@ class PrisonPersonServiceProxyTest {
     }
 
     @Test
-    fun `delegates create to the personService`() {
+    fun `create is a no-op`() {
       prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
 
-      verify(personService).processPerson(
-        person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
+      verify(personService, never()).processPerson(
+        person = any(),
+        childrenToIgnore = any(),
         findPerson = any(),
       )
     }
