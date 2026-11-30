@@ -19,7 +19,6 @@ import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
@@ -266,7 +265,7 @@ class PrisonEventListenerIntTest(
         createRandomPrisonPersonDetails(prisonNumber)
           .copy(
             references = listOf(
-              Reference(NATIONAL_INSURANCE_NUMBER, nationalInsuranceNumber),
+              Reference(NINO, nationalInsuranceNumber),
             ),
           ),
         configure = {
@@ -279,7 +278,7 @@ class PrisonEventListenerIntTest(
       )
 
       val savedPerson = transactionalLookup.findByPrisonNumberWithReferences(person.prisonNumber!!)
-      val referenceToBeReused = savedPerson.references.single { it.identifierType == NATIONAL_INSURANCE_NUMBER }
+      val referenceToBeReused = savedPerson.references.single { it.identifierType == NINO }
       val pseudonymLinkedToReferenceToBeRemoved = referenceToBeReused.pseudonym
       assertThat(referenceToBeReused.pseudonym).isNotNull()
       assertThat(pseudonymLinkedToReferenceToBeRemoved).isNotNull()
@@ -301,7 +300,7 @@ class PrisonEventListenerIntTest(
 
       awaitAssert {
         val personUpdated = transactionalLookup.findByPrisonNumberWithReferences(person.prisonNumber!!)
-        assertThat(personUpdated.references.single { it.identifierType == NATIONAL_INSURANCE_NUMBER }.id).isEqualTo(referenceToBeReused.id)
+        assertThat(personUpdated.references.single { it.identifierType == NINO }.id).isEqualTo(referenceToBeReused.id)
         assertThat(pseudonymRepository.findByIdOrNull(pseudonymLinkedToReferenceToBeRemoved!!.id!!)).isNull()
       }
     }
