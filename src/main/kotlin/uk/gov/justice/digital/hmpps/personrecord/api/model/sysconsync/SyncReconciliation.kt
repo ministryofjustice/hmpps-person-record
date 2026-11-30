@@ -16,6 +16,8 @@ data class SyncReconciliation(
   val prisonNumber: String,
   @Schema(description = "The primary name and aliases, each with their associated identifiers")
   val aliases: List<PrisonAlias>,
+  @Schema(description = "The identifiers associated with the person")
+  val identifiers: List<PrisonIdentifier>,
   @Schema(description = "The addresses, each with their address usages and address contacts")
   val addresses: List<PrisonAddress>,
   @Schema(description = "The contacts owned by the person rather than an address")
@@ -33,6 +35,7 @@ data class SyncReconciliation(
       aliases = personEntity.pseudonyms
         .associateWith { pseudonym -> prisonPseudonymEntities.firstOrNull { it.id == pseudonym.id } }
         .map { (pseudonym, prisonPseudonym) -> pseudonym.toPrisonAlias(prisonPseudonym) },
+      identifiers = personEntity.references.map { it.toPrisonIdentifier() },
       addresses = personEntity.addresses.map { it.toPrisonAddress() },
       contacts = personEntity.contacts.map { it.toDto() },
       religions = prisonReligionEntities.map { PrisonReligion.from(it) },

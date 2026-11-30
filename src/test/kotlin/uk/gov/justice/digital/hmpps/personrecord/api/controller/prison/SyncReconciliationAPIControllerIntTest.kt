@@ -64,6 +64,40 @@ class SyncReconciliationAPIControllerIntTest : WebTestBase() {
     }
 
     @Test
+    fun `should return all identifiers`() {
+      val prisonNumber = randomPrisonNumber()
+      createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      stubPersonMatchUpsert()
+      stubPersonMatchScores()
+
+      val aliasesRequest = validPrisonPseudoymnAndReferencesRequest
+      val aliasMappings = sendPostRequestAsserted<SysconAliasesAndIdentifiersResponseBody>(
+        url = "/syscon-sync/aliases-identifiers/$prisonNumber",
+        body = aliasesRequest,
+        roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+        expectedStatus = CREATED,
+      ).returnResult().responseBody!!.aliasesMappings
+
+      val response = getReconciliation(prisonNumber)
+
+      val identifierMappings = aliasMappings.flatMap { it.identifierMappings }
+      assertThat(identifierMappings).isNotEmpty()
+
+      identifierMappings.forEach { identifierMapping ->
+        val identifierRequest = aliasesRequest.aliases.flatMap { it.identifiers }.single {
+          it.nomisIdentifierId!!.nomisOffenderId == identifierMapping.nomisIdentifierId.nomisOffenderId &&
+            it.nomisIdentifierId.nomisSequence == identifierMapping.nomisIdentifierId.nomisSequence
+        }
+        // Check that the identifier exists in the list of identifiers
+        val identifierResponse = response.identifiers.single { it.cprIdentifierId == identifierMapping.cprIdentifierId }
+        assertThat(identifierResponse)
+          .usingRecursiveComparison()
+          .ignoringFields("nomisIdentifierId", "cprIdentifierId")
+          .isEqualTo(identifierRequest)
+      }
+    }
+
+    @Test
     fun `should return addresses, address usages and contacts with cpr ids`() {
       val prisonNumber = randomPrisonNumber()
       createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
