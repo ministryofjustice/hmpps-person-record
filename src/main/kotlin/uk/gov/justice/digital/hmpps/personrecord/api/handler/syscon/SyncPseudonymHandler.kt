@@ -47,14 +47,14 @@ interface SysconSyncPseudonymHandler {
   }
 }
 
-@Profile("dev | prod | preprod")
+@Profile("prod | preprod")
 @Component
 @Transactional
 class SysconSyncPseudonymHandlerProd : SysconSyncPseudonymHandler {
   override fun handleInsert(prisonNumber: String, prisonAlias: PrisonAlias) = SysconAliasMapping()
 }
 
-@Profile("!dev & !prod & !preprod")
+@Profile("!prod & !preprod")
 @Component
 @Transactional
 class SysconSyncPseudonymHandlerImpl(
@@ -80,7 +80,7 @@ class SysconSyncPseudonymHandlerImpl(
     }
     if (prisonAlias.identifiers.isNotEmpty()) {
       val identifierIds = prisonAlias.identifiers.map { it.nomisIdentifierId }
-      throw IllegalArgumentException("Identifiers must not be provided when creating a person record for $prisonNumber, ${prisonAlias.nomisOffenderId}: ${identifierIds.joinToString { "${it.nomisOffenderId}-${it.nomisSequence}" }}")
+      throw IllegalArgumentException("Identifiers must not be provided when creating a person record for $prisonNumber, ${prisonAlias.nomisOffenderId}: ${identifierIds.joinToString { "${it?.nomisOffenderId}-${it?.nomisSequence}" }}")
     }
   }
 
