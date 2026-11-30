@@ -14,7 +14,7 @@ import java.time.LocalDateTime
 data class PrisonAlias(
   @Schema(description = "The nomis offender id for this alias. Required on requests; not stored by CPR so null on GET responses", example = "10000")
   @field:NotNull
-  val nomisOffenderId: Long?,
+  val nomisOffenderId: Long? = null,
   @Schema(description = "The cpr alias id", example = "4f2b1d8a-9f3c-4a1f-8b2d-112233445566")
   val cprAliasId: String? = null,
   @Schema(description = "The alias title code", example = "MR")
