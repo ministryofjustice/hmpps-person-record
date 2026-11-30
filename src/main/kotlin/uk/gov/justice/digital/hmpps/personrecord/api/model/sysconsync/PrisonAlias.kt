@@ -43,10 +43,10 @@ data class PrisonAlias(
   val suffix: PrisonPseudonymSuffix? = null,
   @Schema(description = "Name type")
   val nameType: PrisonAliasNameType? = null,
-  @Schema(description = "The alias create date and time", example = "2000-01-01T12:00:00", required = true)
-  val createDateTime: LocalDateTime,
-  @Schema(description = "The alias create user id", example = "12345", required = true)
-  val createUserId: String,
+  @Schema(description = "The alias create date and time", example = "2000-01-01T12:00:00")
+  val createDateTime: LocalDateTime? = null,
+  @Schema(description = "The alias create user id", example = "12345")
+  val createUserId: String? = null,
   @Schema(description = "The alias modify date and time", example = "2000-01-01T12:00:00")
   val modifyDateTime: LocalDateTime? = null,
   @Schema(description = "The alias modify user id", example = "12345")

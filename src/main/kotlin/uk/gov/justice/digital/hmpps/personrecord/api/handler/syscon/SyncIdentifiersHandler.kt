@@ -62,7 +62,7 @@ class SyncIdentifiersHandler(
 
   private fun PrisonIdentifier.toMapping(referenceEntity: ReferenceEntity) = SysconIdentifierMapping(
     nomisIdentifierId = NomisIdentifierId(
-      nomisOffenderId = nomisIdentifierId.nomisOffenderId,
+      nomisOffenderId = nomisIdentifierId!!.nomisOffenderId,
       nomisSequence = nomisIdentifierId.nomisSequence,
     ),
     cprIdentifierId = referenceEntity.updateId.toString(),

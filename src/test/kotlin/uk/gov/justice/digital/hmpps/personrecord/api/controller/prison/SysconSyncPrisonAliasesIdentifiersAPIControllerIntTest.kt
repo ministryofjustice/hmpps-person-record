@@ -382,8 +382,8 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
 
   private fun referenceMatcher(request: PrisonIdentifier, entity: ReferenceEntity) = entity.identifierValue == request.formattedValue()
 
-  private fun referenceMatcher(request: PrisonIdentifier, mapping: SysconIdentifierMapping) = mapping.nomisIdentifierId.nomisOffenderId == request.nomisIdentifierId.nomisOffenderId &&
-    mapping.nomisIdentifierId.nomisSequence == request.nomisIdentifierId.nomisSequence
+  private fun referenceMatcher(request: PrisonIdentifier, mapping: SysconIdentifierMapping) = mapping.nomisIdentifierId.nomisOffenderId == request.nomisIdentifierId?.nomisOffenderId &&
+    mapping.nomisIdentifierId.nomisSequence == request.nomisIdentifierId?.nomisSequence
 
   private fun assertReferenceMatches(request: PrisonIdentifier, entity: ReferenceEntity) {
     assertThat(entity.identifierType).isEqualTo(request.type)
