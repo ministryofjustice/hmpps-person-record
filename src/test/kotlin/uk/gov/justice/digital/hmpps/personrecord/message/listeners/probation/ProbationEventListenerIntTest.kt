@@ -36,6 +36,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.UNKNOWN
@@ -81,6 +82,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAlias
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupContact
+import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupSentences
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.probationCaseResponse
 import java.util.UUID
@@ -678,6 +680,25 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
 
       val updatedEmailEntity = updatedPerson.contacts.getEmail()
       assertThat(updatedEmailEntity?.id).isNotEqualTo(mobilePhoneNumberEntity?.id)
+    }
+
+    @Test
+    fun `should update references and not introduce duplicates when deprecated types already exist`() {
+      val nino = randomNationalInsuranceNumber()
+
+      val personDetails = createRandomProbationPersonDetails()
+        .copy(references = listOf(Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = nino)))
+      createPersonWithNewKey(personDetails)
+
+      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = personDetails.crn, nationalInsuranceNumber = nino))
+
+      checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to personDetails.crn))
+
+      val updatedPerson = awaitNotNull { personRepository.findByCrn(personDetails.crn!!) }
+
+      assertThat(updatedPerson.references).hasSize(1)
+      assertThat(updatedPerson.references.first().identifierType).isEqualTo(NINO)
+      assertThat(updatedPerson.references.first().identifierValue).isEqualTo(nino)
     }
 
     @Test
