@@ -161,7 +161,8 @@ class SyncReconciliationAPIControllerIntTest : WebTestBase() {
       val prisonNumber = randomPrisonNumber()
       createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
 
-      val religionsRequest = PrisonReligionRequest(listOf(createPrisonReligionHistory(current = true), createPrisonReligionHistory(current = false)))
+      val currentReligion = createPrisonReligionHistory(current = true)
+      val religionsRequest = PrisonReligionRequest(listOf(currentReligion, createPrisonReligionHistory(current = false)))
       val religionMappings = sendPostRequestAsserted<SysconReligionResponseBody>(
         url = "/syscon-sync/religion/$prisonNumber",
         body = religionsRequest,
@@ -172,6 +173,8 @@ class SyncReconciliationAPIControllerIntTest : WebTestBase() {
       val response = getReconciliation(prisonNumber)
 
       assertThat(response.prisonNumber).isEqualTo(prisonNumber)
+      assertThat(response.religion.code).isEqualTo(currentReligion.religionCode.name)
+      assertThat(response.religion.description).isEqualTo(currentReligion.religionCode.description)
       religionMappings.forEach { religionMapping ->
         val religionRequest = religionsRequest.religions.first { it.nomisReligionId == religionMapping.nomisReligionId }
         val religionResponse = response.religions.first { it.cprReligionId == religionMapping.cprReligionId }
