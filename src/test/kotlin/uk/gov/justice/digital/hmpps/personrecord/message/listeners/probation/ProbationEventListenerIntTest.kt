@@ -36,8 +36,11 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NOMS
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PASS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.UNKNOWN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
@@ -82,6 +85,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAlias
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupContact
+import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupSentences
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.probationCaseResponse
 import java.util.UUID
@@ -584,6 +588,9 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val pnc = randomLongPnc()
       val cro = randomCro()
       val niNumber = randomNationalInsuranceNumber()
+      val passportNumber = randomDigit(10)
+      val prevNomsNumber = randomPrisonNumber()
+      val drivingLicenceNumber = randomDigit(10)
 
       probationCreateEventAndResponseSetup(ApiResponseSetup(crn = crn, pnc = pnc, cro = cro, nationalInsuranceNumber = niNumber))
 
@@ -594,13 +601,17 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val croEntity = person?.references?.getCrosFromReferences()?.first()
 
       val updatedCro = randomCro()
-      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = crn, pnc = pnc, cro = updatedCro, nationalInsuranceNumber = null))
+      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = crn, pnc = pnc, cro = updatedCro, nationalInsuranceNumber = null, additionalIdentifiers = listOf(
+        ApiResponseSetupAdditionalIdentifier("PST", passportNumber),
+        ApiResponseSetupAdditionalIdentifier("AI02", prevNomsNumber),
+        ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumber)
+      )))
 
       checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to crn))
 
       val updatedPerson = awaitNotNull { personRepository.findByCrn(crn) }
 
-      assertThat(updatedPerson.references).hasSize(2)
+      assertThat(updatedPerson.references).hasSize(5)
 
       val updatedPncEntity = updatedPerson.references.getPncsFromReferences().first()
       assertThat(updatedPncEntity.identifierValue).isEqualTo(pnc)
@@ -610,6 +621,10 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val updatedCroEntity = updatedPerson.references.getCrosFromReferences().first()
       assertThat(updatedCroEntity.identifierValue).isEqualTo(updatedCro)
       assertThat(updatedCroEntity.id).isNotEqualTo(croEntity?.id)
+
+      assertThat(updatedPerson.references.getType(PASS).first()).isEqualTo(passportNumber)
+      assertThat(updatedPerson.references.getType(NOMS).first()).isEqualTo(prevNomsNumber)
+      assertThat(updatedPerson.references.getType(DL).first()).isEqualTo(drivingLicenceNumber)
     }
 
     @Test
