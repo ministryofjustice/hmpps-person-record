@@ -122,8 +122,8 @@ class SyncAddressesHandler(
       statusCode = AddressStatusCode.fromPrison(isPrimary, isMail ?: false),
       modifyDateTime = modifyDateTime,
       modifyUserId = modifyUserId,
-      createDateTime = createDateTime!!,
-      createUserId = createUserId!!,
+      createDateTime = createDateTime,
+      createUserId = createUserId,
     )
   }
 }

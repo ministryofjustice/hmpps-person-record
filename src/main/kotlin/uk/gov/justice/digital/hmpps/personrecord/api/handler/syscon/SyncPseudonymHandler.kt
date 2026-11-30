@@ -31,8 +31,8 @@ interface SysconSyncPseudonymHandler {
       ethnicityCode = prisonAlias.ethnicity
       birthplace = prisonAlias.birthPlace
       birthCountryCode = prisonAlias.birthCountry
-      createDateTime = prisonAlias.createDateTime!!
-      createUserId = prisonAlias.createUserId!!
+      createDateTime = prisonAlias.createDateTime
+      createUserId = prisonAlias.createUserId
       modifyDateTime = prisonAlias.modifyDateTime
       modifyUserId = prisonAlias.modifyUserId
       person = personEntity

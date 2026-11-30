@@ -47,7 +47,7 @@ class SyncIdentifiersHandler(
     // only reuse an identifier already on this alias, otherwise create a new one
     val referenceEntity = cprIdentifierId.takeUnless { it.isNullOrBlank() }
       ?.let { id -> pseudonymEntity.references.firstOrNull { it.updateId.toString() == id } }
-      ?: ReferenceEntity(identifierType = type, createDateTime = createDateTime!!, createUserId = createUserId!!)
+      ?: ReferenceEntity(identifierType = type, createDateTime = createDateTime, createUserId = createUserId)
 
     referenceEntity.identifierType = type
     referenceEntity.identifierValue = formattedValue()

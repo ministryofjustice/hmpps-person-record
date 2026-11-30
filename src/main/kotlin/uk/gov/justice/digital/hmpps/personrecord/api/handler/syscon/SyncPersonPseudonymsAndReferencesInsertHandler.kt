@@ -145,8 +145,8 @@ class SyncPersonPseudonymsAndReferencesInsertHandler(
     referenceEntity.pseudonym = pseudonymEntity
     referenceEntity.modifyDateTime = modifyDateTime
     referenceEntity.modifyUserId = modifyUserId
-    referenceEntity.createDateTime = createDateTime!!
-    referenceEntity.createUserId = createUserId!!
+    referenceEntity.createDateTime = createDateTime
+    referenceEntity.createUserId = createUserId
     return referenceEntity
   }
 
