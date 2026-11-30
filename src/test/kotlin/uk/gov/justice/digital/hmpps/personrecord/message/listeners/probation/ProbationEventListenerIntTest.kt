@@ -12,10 +12,15 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Probation
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_ALIAS_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_ALIAS_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_ALIAS_UPDATED
+import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_EQUALITY_MONITORING_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_PERSON_RECOVERED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_REFERENCE_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_REFERENCE_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_REFERENCE_RECOVERED
+import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_SENTENCE_AMENDED
+import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_SENTENCE_CREATED
+import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_SENTENCE_DELETED
+import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_SENTENCE_MOVED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonReference
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.ProbationPersonUpdated
@@ -36,7 +41,13 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NOMS
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PASS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.UNKNOWN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
@@ -50,7 +61,6 @@ import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_UUID_CREATED
-import uk.gov.justice.digital.hmpps.personrecord.test.randomAdditionalIdentifierCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressUsageCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBoolean
@@ -66,6 +76,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomNationalInsuranceNum
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
+import uk.gov.justice.digital.hmpps.personrecord.test.randomProbationAdditionalIdentifierCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomProbationEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.test.randomProbationGenderIdentity
 import uk.gov.justice.digital.hmpps.personrecord.test.randomProbationNationalityCode
@@ -122,8 +133,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val selfDescribedGenderIdentity = randomName()
 
       val additionalIdentifierValueOne = randomName()
-
-      val additionalIdentifierCodeOne = randomAdditionalIdentifierCode()
+      val additionalIdentifierCodeOne = randomProbationAdditionalIdentifierCode()
 
       val identifierNinoValue = randomNationalInsuranceNumber()
       val additionalIdentifierNinoValue = randomNationalInsuranceNumber()
@@ -146,7 +156,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
         selfDescribedGenderIdentity = selfDescribedGenderIdentity,
         additionalIdentifiers = listOf(
           ApiResponseSetupAdditionalIdentifier(
-            additionalIdentifierCodeOne.name,
+            additionalIdentifierCodeOne,
             additionalIdentifierValueOne,
           ),
           ApiResponseSetupAdditionalIdentifier(
@@ -196,12 +206,9 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(populatedReferencesUpdateIdCount).isEqualTo(6)
       assertThat(personEntity.getPnc()).isEqualTo(pnc)
       assertThat(personEntity.getCro()).isEqualTo(cro)
-      assertThat(personEntity.references.getType(additionalIdentifierCodeOne).first()).isEqualTo(additionalIdentifierValueOne)
-      assertThat(personEntity.references.getType(IdentifierType.UNKNOWN).first()).isEqualTo("2222")
-      assertThat(
-        personEntity.references
-          .getType(IdentifierType.NATIONAL_INSURANCE_NUMBER),
-      ).containsExactlyInAnyOrder(identifierNinoValue, additionalIdentifierNinoValue)
+      assertThat(personEntity.references.getType(IdentifierType.fromProbation(additionalIdentifierCodeOne)).first()).isEqualTo(additionalIdentifierValueOne)
+      assertThat(personEntity.references.getType(UNKNOWN).first()).isEqualTo("2222")
+      assertThat(personEntity.references.getType(NINO)).containsExactlyInAnyOrder(identifierNinoValue, additionalIdentifierNinoValue)
 
       assertThat(personEntity.sentenceInfo[0].sentenceDate).isEqualTo(sentenceDate)
       assertThat(personEntity.getAliases().size).isEqualTo(1)
@@ -302,7 +309,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
 
       val personEntity = awaitNotNull { personRepository.findByCrn(crn) }
 
-      assertThat(personEntity.references.getType(IdentifierType.NATIONAL_INSURANCE_NUMBER).first()).isEqualTo(nino)
+      assertThat(personEntity.references.getType(NINO).first()).isEqualTo(nino)
       assertThat(personEntity.references.size).isEqualTo(1)
     }
 
@@ -568,6 +575,9 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val pnc = randomLongPnc()
       val cro = randomCro()
       val niNumber = randomNationalInsuranceNumber()
+      val passportNumber = randomDigit(10)
+      val prevNomsNumber = randomPrisonNumber()
+      val drivingLicenceNumber = randomDigit(10)
 
       probationCreateEventAndResponseSetup(ApiResponseSetup(crn = crn, pnc = pnc, cro = cro, nationalInsuranceNumber = niNumber))
 
@@ -578,13 +588,25 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val croEntity = person?.references?.getCrosFromReferences()?.first()
 
       val updatedCro = randomCro()
-      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = crn, pnc = pnc, cro = updatedCro, nationalInsuranceNumber = null))
+      probationUpdateEventAndResponseSetup(
+        ApiResponseSetup(
+          crn = crn,
+          pnc = pnc,
+          cro = updatedCro,
+          nationalInsuranceNumber = null,
+          additionalIdentifiers = listOf(
+            ApiResponseSetupAdditionalIdentifier("PST", passportNumber),
+            ApiResponseSetupAdditionalIdentifier("AI02", prevNomsNumber),
+            ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumber),
+          ),
+        ),
+      )
 
       checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to crn))
 
       val updatedPerson = awaitNotNull { personRepository.findByCrn(crn) }
 
-      assertThat(updatedPerson.references).hasSize(2)
+      assertThat(updatedPerson.references).hasSize(5)
 
       val updatedPncEntity = updatedPerson.references.getPncsFromReferences().first()
       assertThat(updatedPncEntity.identifierValue).isEqualTo(pnc)
@@ -594,6 +616,10 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val updatedCroEntity = updatedPerson.references.getCrosFromReferences().first()
       assertThat(updatedCroEntity.identifierValue).isEqualTo(updatedCro)
       assertThat(updatedCroEntity.id).isNotEqualTo(croEntity?.id)
+
+      assertThat(updatedPerson.references.getType(PASS).first()).isEqualTo(passportNumber)
+      assertThat(updatedPerson.references.getType(NOMS).first()).isEqualTo(prevNomsNumber)
+      assertThat(updatedPerson.references.getType(DL).first()).isEqualTo(drivingLicenceNumber)
     }
 
     @Test
@@ -666,6 +692,25 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
     }
 
     @Test
+    fun `should update references and not introduce duplicates when deprecated types already exist`() {
+      val nino = randomNationalInsuranceNumber()
+
+      val personDetails = createRandomProbationPersonDetails()
+        .copy(references = listOf(Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = nino)))
+      createPersonWithNewKey(personDetails)
+
+      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = personDetails.crn, nationalInsuranceNumber = nino))
+
+      checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to personDetails.crn))
+
+      val updatedPerson = awaitNotNull { personRepository.findByCrn(personDetails.crn!!) }
+
+      assertThat(updatedPerson.references).hasSize(1)
+      assertThat(updatedPerson.references.first().identifierType).isEqualTo(NINO)
+      assertThat(updatedPerson.references.first().identifierValue).isEqualTo(nino)
+    }
+
+    @Test
     fun `should update person for other update event types`() {
       listOf(
         PROBATION_PERSON_RECOVERED,
@@ -675,6 +720,11 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
         PROBATION_REFERENCE_CREATED,
         PROBATION_REFERENCE_DELETED,
         PROBATION_REFERENCE_RECOVERED,
+        PROBATION_SENTENCE_AMENDED,
+        PROBATION_SENTENCE_CREATED,
+        PROBATION_SENTENCE_DELETED,
+        PROBATION_SENTENCE_MOVED,
+        PROBATION_EQUALITY_MONITORING_UPDATED,
       ).forEach { eventType ->
         val entity = createPersonWithNewKey(createRandomProbationPersonDetails())
         val case = createRandomProbationCase(entity.crn)

@@ -23,10 +23,10 @@ import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ARREST_SUMMONS_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ASN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.COMMON_PLATFORM
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.DELIUS
@@ -325,11 +325,11 @@ class CommonPlatformAPIControllerIntTest : WebTestBase() {
           Reference(identifierType = CRO, identifierValue = personOneCro),
           Reference(identifierType = PNC, identifierValue = personOnePnc),
           Reference(
-            identifierType = NATIONAL_INSURANCE_NUMBER,
+            identifierType = NINO,
             identifierValue = personOneNationalInsuranceNumber,
           ),
           Reference(
-            identifierType = ARREST_SUMMONS_NUMBER,
+            identifierType = ASN,
             identifierValue = personOneArrestSummonNumber,
           ),
           Reference(
@@ -351,11 +351,11 @@ class CommonPlatformAPIControllerIntTest : WebTestBase() {
           Reference(identifierType = CRO, identifierValue = personTwoCro),
           Reference(identifierType = PNC, identifierValue = personTwoPnc),
           Reference(
-            identifierType = NATIONAL_INSURANCE_NUMBER,
+            identifierType = NINO,
             identifierValue = personTwoNationalInsuranceNumber,
           ),
           Reference(
-            identifierType = ARREST_SUMMONS_NUMBER,
+            identifierType = ASN,
             identifierValue = personTwoArrestSummonNumber,
           ),
           Reference(

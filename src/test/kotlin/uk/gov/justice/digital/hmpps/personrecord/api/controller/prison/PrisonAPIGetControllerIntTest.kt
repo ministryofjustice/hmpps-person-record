@@ -23,10 +23,10 @@ import uk.gov.justice.digital.hmpps.personrecord.extensions.toUkLocalDateTime
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Contact
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType.MOBILE
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ARREST_SUMMONS_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ASN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.test.randomArrestSummonsNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
@@ -160,11 +160,11 @@ class PrisonAPIGetControllerIntTest : WebTestBase() {
           Reference(identifierType = CRO, identifierValue = personOneCro),
           Reference(identifierType = PNC, identifierValue = personOnePnc),
           Reference(
-            identifierType = NATIONAL_INSURANCE_NUMBER,
+            identifierType = NINO,
             identifierValue = personOneNationalInsuranceNumber,
           ),
           Reference(
-            identifierType = ARREST_SUMMONS_NUMBER,
+            identifierType = ASN,
             identifierValue = personOneArrestSummonNumber,
           ),
           Reference(
@@ -237,11 +237,11 @@ class PrisonAPIGetControllerIntTest : WebTestBase() {
       Reference(identifierType = CRO, identifierValue = randomCro()),
       Reference(identifierType = PNC, identifierValue = randomLongPnc()),
       Reference(
-        identifierType = NATIONAL_INSURANCE_NUMBER,
+        identifierType = NINO,
         identifierValue = randomNationalInsuranceNumber(),
       ),
       Reference(
-        identifierType = ARREST_SUMMONS_NUMBER,
+        identifierType = ASN,
         identifierValue = randomArrestSummonsNumber(),
       ),
       Reference(
