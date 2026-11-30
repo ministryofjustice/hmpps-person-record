@@ -87,8 +87,8 @@ class SyncContactsHandler(
       cprAddressId = address?.updateId?.toString(),
       modifyDateTime = modifyDateTime,
       modifyUserId = modifyUserId,
-      createDateTime = createDateTime!!,
-      createUserId = createUserId!!,
+      createDateTime = createDateTime,
+      createUserId = createUserId,
       cprContactId = updateId.toString(),
     )
 
