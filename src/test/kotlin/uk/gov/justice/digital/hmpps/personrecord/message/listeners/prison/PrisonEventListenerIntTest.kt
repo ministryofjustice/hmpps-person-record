@@ -84,8 +84,7 @@ class PrisonEventListenerIntTest(
         personReference = PersonReference(listOf(PersonIdentifier("NOMS", prisonNumber))),
       ),
     )
-    waitForMessageToBeProcessedAndDiscarded()
-    expectNoMessagesOnQueueOrDlq(prisonEventsQueue)
+    expectOneMessageOnDlq(prisonEventsQueue)
     assertThat(personRepository.findByPrisonNumber(prisonNumber)).isNull()
     checkTelemetry(CPR_RECORD_CREATED, mapOf("SOURCE_SYSTEM" to NOMIS.name, "PRISON_NUMBER" to prisonNumber), times = 0)
   }
