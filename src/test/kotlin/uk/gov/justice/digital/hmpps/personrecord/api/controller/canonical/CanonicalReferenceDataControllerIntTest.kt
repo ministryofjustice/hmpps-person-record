@@ -328,14 +328,14 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison-pseudonym-suffixes")
-  inner class GetPrisonPseudonymSuffixes {
+  @DisplayName("GET /person/reference-data/prison-alias-suffixes")
+  inner class GetPrisonAliasSuffixes {
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return all prison pseudonym suffixes`() {
+      fun `should return all prison alias suffixes`() {
         val responseBody = webTestClient.get()
-          .uri(prisonPseudonymSuffixesApiUrl())
+          .uri(prisonAliasSuffixesApiUrl())
           .authorised(listOf(API_READ_ONLY))
           .exchange()
           .expectStatus()
@@ -344,9 +344,9 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
           .returnResult()
           .responseBody!!
 
-        val expectedPrisonPseudonymSuffixes = PrisonPseudonymSuffix.entries
+        val expectedPrisonAliasSuffixes = PrisonPseudonymSuffix.entries
           .map { ReferenceDataResponse(it.name, it.name) }
-        assertThat(responseBody).isEqualTo(expectedPrisonPseudonymSuffixes)
+        assertThat(responseBody).isEqualTo(expectedPrisonAliasSuffixes)
       }
     }
 
@@ -355,7 +355,7 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
       @Test
       fun `should return Access Denied 403 when role is wrong`() {
         webTestClient.get()
-          .uri(prisonPseudonymSuffixesApiUrl())
+          .uri(prisonAliasSuffixesApiUrl())
           .authorised(listOf("UNSUPPORTED-ROLE"))
           .exchange()
           .expectStatus()
@@ -365,14 +365,14 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
       @Test
       fun `should return UNAUTHORIZED 401 when role is not set`() {
         webTestClient.get()
-          .uri(prisonPseudonymSuffixesApiUrl())
+          .uri(prisonAliasSuffixesApiUrl())
           .exchange()
           .expectStatus()
           .isUnauthorized
       }
     }
 
-    private fun prisonPseudonymSuffixesApiUrl() = "/person/reference-data/prison-pseudonym-suffixes"
+    private fun prisonAliasSuffixesApiUrl() = "/person/reference-data/prison-alias-suffixes"
   }
 
   @Nested
