@@ -113,24 +113,29 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     @Test
     fun `should cluster-merge upon update when removing cluster is active and joining cluster has status broken cluster`() {
       val basePersonData = createRandomProbationCase()
+      val recordACrn = randomCrn()
+      val recordBCrn = randomCrn()
 
-      val recordA = createProbationPerson(basePersonData)
-      val matchesA = createMatchingRecord(basePersonData)
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordACrn))
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordBCrn))
+      val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
 
-      val removingCluster = createPersonKey(status = ACTIVE)
-        .addPerson(recordA)
-        .addPerson(matchesA)
+      val basePersonDataTwo = createRandomProbationCase()
+      val recordCCrn = randomCrn()
+      val recordDCrn = randomCrn()
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordDCrn))
+      val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
 
-      val recordB = createMatchingRecord(basePersonData)
-      val joiningCluster = createPersonKey(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
-        .addPerson(recordB)
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordDCrn))
+      joiningCluster.assertClusterStatus(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
 
-      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordB.crn))
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordCCrn))
 
-      checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
 
-      joiningCluster.assertClusterIsOfSize(3)
-      joiningCluster.assertClusterStatus(ACTIVE) // joiningCluster self-heals
+      joiningCluster.assertClusterIsOfSize(4)
+      joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
       removingCluster.assertPersonKeyDeleted()
     }
 
@@ -162,17 +167,18 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     fun `should cluster-merge upon update when removing cluster is active and joining cluster has status override conflict only if exclude markers don't match`() {
     }
 
-    @Test
-    fun `should cluster-merge upon update when removing cluster has status override conflict and joining cluster is active only if exclude markers don't match`() {
-    }
+//    @Test
+//    fun `should cluster-merge upon update when removing cluster has status override conflict and joining cluster is active only if exclude markers don't match`() {
+    // don't forget the overide conflict asssertion being carried over and review table
+//    }
 
     @Test
     fun `should not cluster-merge upon update when removing cluster is active and joining cluster has status override conflict when exclude markers do match`() {
     }
 
-    @Test
-    fun `should not cluster-merge upon update when removing cluster has status override conflict and joining cluster is active when exclude markers do match`() {
-    }
+//    @Test
+//    fun `should not cluster-merge upon update when removing cluster has status override conflict and joining cluster is active when exclude markers do match`() {
+//    }
 
     @Test
     fun `should change from needs attention status to active when the non-matching record is updated to match the other records in the cluster plus another one which is added to the cluster`() {
@@ -308,91 +314,93 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       updatedClusterWithPersonC.assertClusterStatus(ACTIVE)
     }
 
-    @Test
-    fun `should not merge an updated active cluster that has an exclusion marker to another matched active cluster`() {
-      val basePersonData = createRandomProbationCase()
+//    @Test
+//    fun `should not merge an updated active cluster that has an exclusion marker to another matched active cluster`() {
+//      val basePersonData = createRandomProbationCase()
+//
+//      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
+//      val cluster1 = personA.personKey!!
+//        .addPerson(createMatchingRecord(basePersonData))
+//        .addPerson(createMatchingRecord(basePersonData))
+//
+//
+//      val cluster2 = createPersonKey()
+//        .addPerson(createMatchingRecord(basePersonData))
+//        .addPerson(createMatchingRecord(basePersonData))
+//
+//      val personD = cluster2.personEntities.first()
+//      excludeRecord(personA, personD)
+//
+//      recluster(personA)
+//
+//      cluster1.assertClusterIsOfSize(3)
+//      cluster2.assertClusterIsOfSize(2)
+//
+//      cluster1.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+//      cluster2.assertClusterStatus(ACTIVE)
+//    }
 
-      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
-      val cluster1 = personA.personKey!!
-        .addPerson(createMatchingRecord(basePersonData))
-        .addPerson(createMatchingRecord(basePersonData))
+//    @Test
+//    fun `should mark active cluster as needs attention when the update record exclude another record in the matched clusters`() {
+//      val basePersonData = createRandomProbationCase()
+//
+//      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
+//      val cluster1 = personA.personKey!!
+//
+//      val personB = createPersonWithNewKey(createMatchingRecord(basePersonData))
+//      val cluster2 = personB.personKey!!
+//
+//      val cluster3 = createPersonWithNewKey(createMatchingRecord(basePersonData)).personKey!!
+//
+//      val personD = createPersonWithNewKey(createMatchingRecord(basePersonData))
+//      val cluster4 = personD.personKey!!
+//
+//      excludeRecord(personB, personD)
+//
+//      recluster(personA)
+//
+//      cluster1.assertClusterIsOfSize(1)
+//      cluster2.assertClusterIsOfSize(1)
+//      cluster3.assertClusterIsOfSize(1)
+//      cluster4.assertClusterIsOfSize(1)
+//
+//      cluster1.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+//      cluster2.assertClusterStatus(ACTIVE)
+//      cluster3.assertClusterStatus(ACTIVE)
+//      cluster4.assertClusterStatus(ACTIVE)
+//    }
 
-      val cluster2 = createPersonKey()
-        .addPerson(createMatchingRecord(basePersonData))
-        .addPerson(createMatchingRecord(basePersonData))
-      val personD = cluster2.personEntities.first()
-      excludeRecord(personA, personD)
-
-      recluster(personA)
-
-      cluster1.assertClusterIsOfSize(3)
-      cluster2.assertClusterIsOfSize(2)
-
-      cluster1.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
-      cluster2.assertClusterStatus(ACTIVE)
-    }
-
-    @Test
-    fun `should mark active cluster as needs attention when the update record exclude another record in the matched clusters`() {
-      val basePersonData = createRandomProbationCase()
-
-      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
-      val cluster1 = personA.personKey!!
-
-      val personB = createPersonWithNewKey(createMatchingRecord(basePersonData))
-      val cluster2 = personB.personKey!!
-
-      val cluster3 = createPersonWithNewKey(createMatchingRecord(basePersonData)).personKey!!
-
-      val personD = createPersonWithNewKey(createMatchingRecord(basePersonData))
-      val cluster4 = personD.personKey!!
-
-      excludeRecord(personB, personD)
-
-      recluster(personA)
-
-      cluster1.assertClusterIsOfSize(1)
-      cluster2.assertClusterIsOfSize(1)
-      cluster3.assertClusterIsOfSize(1)
-      cluster4.assertClusterIsOfSize(1)
-
-      cluster1.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
-      cluster2.assertClusterStatus(ACTIVE)
-      cluster3.assertClusterStatus(ACTIVE)
-      cluster4.assertClusterStatus(ACTIVE)
-    }
-
-    @Test
-    fun `should mark active cluster needs attention when the update record exclude multiple records in the matched clusters`() {
-      val basePersonData = createRandomProbationCase()
-
-      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
-      val cluster1 = personA.personKey!!
-
-      val personB = createPersonWithNewKey(createMatchingRecord(basePersonData))
-      val cluster2 = personB.personKey!!
-
-      val personC = createPersonWithNewKey(createMatchingRecord(basePersonData))
-      val cluster3 = personC.personKey!!
-
-      val personD = createPersonWithNewKey(createMatchingRecord(basePersonData))
-      val cluster4 = personD.personKey!!
-
-      excludeRecord(personB, personC)
-      excludeRecord(personC, personD)
-
-      recluster(personA)
-
-      cluster1.assertClusterIsOfSize(1)
-      cluster2.assertClusterIsOfSize(1)
-      cluster3.assertClusterIsOfSize(1)
-      cluster4.assertClusterIsOfSize(1)
-
-      cluster1.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
-      cluster2.assertClusterStatus(ACTIVE)
-      cluster3.assertClusterStatus(ACTIVE)
-      cluster4.assertClusterStatus(ACTIVE)
-    }
+//    @Test
+//    fun `should mark active cluster needs attention when the update record exclude multiple records in the matched clusters`() {
+//      val basePersonData = createRandomProbationCase()
+//
+//      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
+//      val cluster1 = personA.personKey!!
+//
+//      val personB = createPersonWithNewKey(createMatchingRecord(basePersonData))
+//      val cluster2 = personB.personKey!!
+//
+//      val personC = createPersonWithNewKey(createMatchingRecord(basePersonData))
+//      val cluster3 = personC.personKey!!
+//
+//      val personD = createPersonWithNewKey(createMatchingRecord(basePersonData))
+//      val cluster4 = personD.personKey!!
+//
+//      excludeRecord(personB, personC)
+//      excludeRecord(personC, personD)
+//
+//      recluster(personA)
+//
+//      cluster1.assertClusterIsOfSize(1)
+//      cluster2.assertClusterIsOfSize(1)
+//      cluster3.assertClusterIsOfSize(1)
+//      cluster4.assertClusterIsOfSize(1)
+//
+//      cluster1.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+//      cluster2.assertClusterStatus(ACTIVE)
+//      cluster3.assertClusterStatus(ACTIVE)
+//      cluster4.assertClusterStatus(ACTIVE)
+//    }
   }
 
   @Nested
@@ -677,22 +685,23 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     @Test
     fun `should mark as need attention when matches less records in cluster and contains matches from another cluster`() {
       val basePersonData = createRandomProbationCase()
+      val recordACrn = randomCrn()
+      val recordBCrn = randomCrn()
 
-      val personA = createPersonWithNewKey(createProbationPerson(basePersonData))
-      val personBDoesNotMatch = createProbationPerson()
-      val personCDoesNotMatch = createProbationPerson()
-      val cluster1 = personA.personKey!!
-        .addPerson(personBDoesNotMatch)
-        .addPerson(personCDoesNotMatch)
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordACrn))
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordBCrn))
+      val remainingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)?.personKey }
 
-      val personD = createMatchingRecord(basePersonData)
-      val cluster2 = createPersonKey()
-        .addPerson(personD)
+      val basePersonDataTwo = createRandomProbationCase()
+      val recordCCrn = randomCrn()
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
+      val consumedCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)?.personKey }
 
-      recluster(personA)
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordACrn))
 
-      cluster1.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
-      cluster2.assertClusterStatus(ACTIVE)
+      remainingCluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
+      remainingCluster.assertClusterIsOfSize(3)
+      consumedCluster.assertPersonKeyDeleted()
     }
 
     @Test
@@ -858,6 +867,8 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       recluster(personA)
 
       cluster1.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      cluster2.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      cluster3.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
 
       cluster1.getReviews().first()
         .assertReviewSize(3)

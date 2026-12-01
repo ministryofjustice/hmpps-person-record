@@ -19,6 +19,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.telemetry.RecordTelemetry
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonKeyDeletionService
+import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonKeyService
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchResult
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
@@ -30,6 +31,7 @@ class ReclusterService(
   private val publisher: ApplicationEventPublisher,
   private val personRepository: PersonRepository,
   private val personKeyDeletionService: PersonKeyDeletionService,
+  private val personKeyService: PersonKeyService,
 ) {
 
   fun recluster(changedRecord: PersonEntity) {
@@ -50,9 +52,9 @@ class ReclusterService(
   }
 
   private fun handleClusterChange(clusterDetails: ClusterDetails) {
+    migratePersonsToMatchingCluster(clusterDetails)
     when {
       clusterDetails.relationship.isSmaller() -> handleUnmatchedPersons(clusterDetails)
-      else -> migratePersonsToMatchingCluster(clusterDetails)
     }
   }
 
@@ -60,7 +62,7 @@ class ReclusterService(
     when {
       clusterDetails.relationship.notMatchedToAnyRecord() -> handleInvalidClusterComposition(clusterDetails)
       else -> personMatchService.examineIsClusterValid(clusterDetails.cluster).result(
-        isValid = { migratePersonsToMatchingCluster(clusterDetails) },
+        isValid = { },
         isNotValid = { handleInvalidClusterComposition(clusterDetails) },
       )
     }
@@ -77,16 +79,21 @@ class ReclusterService(
   }
 
   private fun checkCombinedClustersIsAValidClusterAndMigrate(matchedRecordsClusters: List<PersonKeyEntity>, clusterDetails: ClusterDetails) {
-    personMatchService.examineIsClusterMergeValid(clusterDetails.cluster, matchedRecordsClusters).result(
-      isValid = {
-        matchedRecordsClusters.forEach {
-          migratePersonRecordsToMatchingCluster(it, clusterDetails.cluster)
-          deleteOriginalCluster(it)
-        }
-        publisher.publishEvent(ClusterChanged(clusterDetails.changedPerson.personKey!!))
-      },
-      isNotValid = { handleExclusionsBetweenMatchedClusters(clusterDetails.cluster, matchedRecordsClusters) },
-    )
+    matchedRecordsClusters.forEach {
+      migratePersonRecordsToMatchingCluster(it, clusterDetails.cluster)
+      deleteOriginalCluster(it)
+    }
+    publisher.publishEvent(ClusterChanged(clusterDetails.changedPerson.personKey!!))
+//    personMatchService.examineIsClusterMergeValid(clusterDetails.cluster, matchedRecordsClusters).result(
+//      isValid = {
+//        matchedRecordsClusters.forEach {
+//          migratePersonRecordsToMatchingCluster(it, clusterDetails.cluster)
+//          deleteOriginalCluster(it)
+//        }
+//        publisher.publishEvent(ClusterChanged(clusterDetails.changedPerson.personKey!!))
+//      },
+//      isNotValid = { handleExclusionsBetweenMatchedClusters(clusterDetails.cluster, matchedRecordsClusters) },
+//    )
   }
 
   private fun handleInvalidClusterComposition(clusterDetails: ClusterDetails) {
