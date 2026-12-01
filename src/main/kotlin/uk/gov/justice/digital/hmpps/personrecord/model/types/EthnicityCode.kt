@@ -32,7 +32,7 @@ enum class EthnicityCode(val description: String) {
 
   companion object {
 
-    fun prisonEthnicityCodes() = listOf(
+    fun prisonEthnicityCodes() = setOf(
       A1,
       A2,
       A3,

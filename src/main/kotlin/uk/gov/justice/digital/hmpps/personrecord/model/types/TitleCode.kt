@@ -22,7 +22,7 @@ enum class TitleCode(val description: String) {
   ;
 
   companion object {
-    fun prisonTitleCodes() = listOf(
+    fun prisonTitleCodes() = setOf(
       BR,
       DME,
       DR,

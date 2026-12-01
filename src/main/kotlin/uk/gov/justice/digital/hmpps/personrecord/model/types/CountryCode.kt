@@ -269,7 +269,7 @@ enum class CountryCode(val description: String) {
   ;
 
   companion object {
-    fun prisonCountryCodes() = listOf(
+    fun prisonCountryCodes() = setOf(
       ABW,
       AFG,
       AGO,
