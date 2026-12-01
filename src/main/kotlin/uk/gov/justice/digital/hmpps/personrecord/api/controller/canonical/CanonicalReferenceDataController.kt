@@ -93,14 +93,14 @@ class CanonicalReferenceDataController {
     description = "Retrieve list of prison alias suffixes. Role required is **$API_READ_ONLY**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
-  @GetMapping("/prison-alias-suffixes")
+  @GetMapping("/prison/alias-suffixes")
   fun getPrisonAliasSuffixes(): List<ReferenceDataResponse> = PrisonPseudonymSuffix.entries.map { ReferenceDataResponse(it.name, it.name) }
 
   @Operation(
     description = "Retrieve list of prison alias name types. Role required is **$API_READ_ONLY**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
-  @GetMapping("/prison-alias-name-types")
+  @GetMapping("/prison/alias-name-types")
   fun getPrisonAliasNameTypes(): List<ReferenceDataResponse> = PrisonAliasNameType.entries.map { ReferenceDataResponse(it.name, it.name) }
 
   @Operation(

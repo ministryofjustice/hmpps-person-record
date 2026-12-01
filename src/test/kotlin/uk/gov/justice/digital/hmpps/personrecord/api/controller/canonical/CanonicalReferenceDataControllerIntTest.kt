@@ -328,7 +328,7 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison-alias-suffixes")
+  @DisplayName("GET /person/reference-data/prison/alias-suffixes")
   inner class GetPrisonAliasSuffixes {
     @Nested
     inner class SuccessfulProcessing {
@@ -372,11 +372,11 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonAliasSuffixesApiUrl() = "/person/reference-data/prison-alias-suffixes"
+    private fun prisonAliasSuffixesApiUrl() = "/person/reference-data/prison/alias-suffixes"
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison-alias-name-types")
+  @DisplayName("GET /person/reference-data/prison/alias-name-types")
   inner class GetPrisonAliasNameTypes {
     @Nested
     inner class SuccessfulProcessing {
@@ -420,7 +420,7 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonAliasNameTypesApiUrl() = "/person/reference-data/prison-alias-name-types"
+    private fun prisonAliasNameTypesApiUrl() = "/person/reference-data/prison/alias-name-types"
   }
 
   @Nested
