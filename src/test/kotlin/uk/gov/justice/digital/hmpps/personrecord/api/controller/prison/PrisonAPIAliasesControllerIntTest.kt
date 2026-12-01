@@ -273,7 +273,7 @@ class PrisonAPIAliasesControllerIntTest(
             "lastName" to "Smith",
             "dateOfBirth" to "1970-01-01",
             "sex" to "NOT_A_SEX",
-            "isPrimary" to true,
+            "nameType" to "PRIMARY",
             "userId" to "TEST",
           ),
           roles = listOf(PRISON_API_READ_WRITE),
@@ -282,7 +282,7 @@ class PrisonAPIAliasesControllerIntTest(
       }
 
       @Test
-      fun `should return bad request when isPrimary is missing`() {
+      fun `should return bad request when nameType is missing`() {
         sendPostRequestAsserted<String>(
           url = aliasesUrl(randomPrisonNumber()),
           body = mapOf(
@@ -361,6 +361,23 @@ class PrisonAPIAliasesControllerIntTest(
             "lastName" to "Smith",
             "dateOfBirth" to "1970-01-01",
             "sex" to "M",
+            "nameType" to "ALIAS",
+          ),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        )
+      }
+
+      @Test
+      fun `should return bad request when nameType is missing`() {
+        sendPutRequestAsserted<String>(
+          url = aliasUrl(randomPrisonNumber()),
+          body = mapOf(
+            "firstName" to "John",
+            "lastName" to "Smith",
+            "dateOfBirth" to "1970-01-01",
+            "sex" to "M",
+            "userId" to "TEST",
           ),
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = BAD_REQUEST,
@@ -405,8 +422,11 @@ class PrisonAPIAliasesControllerIntTest(
     sex = SexCode.M,
     title = TitleCode.MR,
     ethnicity = EthnicityCode.W1,
-    nameType = PrisonAliasNameType.CN,
-    isPrimary = true,
+    aliasNameType = PrisonAliasNameType.CN,
+    nameType = NameType.PRIMARY,
+    birthPlace = "London",
+    birthCountry = CountryCode.GBR,
+    suffix = PrisonPseudonymSuffix.II,
     userId = "TEST",
   )
 
@@ -418,7 +438,11 @@ class PrisonAPIAliasesControllerIntTest(
     sex = SexCode.M,
     title = TitleCode.MR,
     ethnicity = EthnicityCode.W1,
-    nameType = PrisonAliasNameType.CN,
+    aliasNameType = PrisonAliasNameType.CN,
+    nameType = NameType.ALIAS,
+    birthPlace = "London",
+    birthCountry = CountryCode.GBR,
+    suffix = PrisonPseudonymSuffix.II,
     userId = "TEST",
   )
 }
