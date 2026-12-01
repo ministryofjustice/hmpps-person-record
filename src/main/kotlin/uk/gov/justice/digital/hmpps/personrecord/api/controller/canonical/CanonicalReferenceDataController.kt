@@ -41,11 +41,25 @@ class CanonicalReferenceDataController {
   fun getCountryCodes(): List<ReferenceDataResponse> = CountryCode.entries.map { ReferenceDataResponse(it.name, it.description) }
 
   @Operation(
+    description = "Retrieve list of country codes represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/prison/country-codes")
+  fun getPrisonCountryCodes(): List<ReferenceDataResponse> = CountryCode.prisonCountryCodes().map { ReferenceDataResponse(it.name, it.description) }
+
+  @Operation(
     description = "Retrieve list of title codes. Role required is **$API_READ_ONLY**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
   @GetMapping("/title-codes")
   fun getTitleCodes(): List<ReferenceDataResponse> = TitleCode.entries.map { ReferenceDataResponse(it.name, it.description) }
+
+  @Operation(
+    description = "Retrieve list of title codes represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/prison/title-codes")
+  fun getPrisonTitleCodes(): List<ReferenceDataResponse> = TitleCode.prisonTitleCodes().map { ReferenceDataResponse(it.name, it.description) }
 
   @Operation(
     description = "Retrieve list of sex codes. Role required is **$API_READ_ONLY**. ",
@@ -60,6 +74,13 @@ class CanonicalReferenceDataController {
   )
   @GetMapping("/ethnicity-codes")
   fun getEthnicityCodes(): List<ReferenceDataResponse> = EthnicityCode.entries.map { ReferenceDataResponse(it.name, it.description) }
+
+  @Operation(
+    description = "Retrieve list of ethnicity codes represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/prison/ethnicity-codes")
+  fun getPrisonEthnicityCodes(): List<ReferenceDataResponse> = EthnicityCode.prisonEthnicityCodes().map { ReferenceDataResponse(it.name, it.description) }
 
   @Operation(
     description = "Retrieve list of name types. Role required is **$API_READ_ONLY**. ",
@@ -90,30 +111,9 @@ class CanonicalReferenceDataController {
   fun getIdentifierTypes(): List<ReferenceDataResponse> = IdentifierType.entries.map { ReferenceDataResponse(it.name, it.description) }
 
   @Operation(
-    description = "Retrieve list of title codes represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
-    security = [SecurityRequirement(name = "api-role")],
-  )
-  @GetMapping("/prison/title-codes")
-  fun getPrisonTitleCodes(): List<ReferenceDataResponse> = TitleCode.prisonTitleCodes().map { ReferenceDataResponse(it.name, it.description) }
-
-  @Operation(
-    description = "Retrieve list of ethnicity codes represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
-    security = [SecurityRequirement(name = "api-role")],
-  )
-  @GetMapping("/prison/ethnicity-codes")
-  fun getPrisonEthnicityCodes(): List<ReferenceDataResponse> = EthnicityCode.prisonEthnicityCodes().map { ReferenceDataResponse(it.name, it.description) }
-
-  @Operation(
     description = "Retrieve list of identifier types represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
   @GetMapping("/prison/identifier-types")
   fun getPrisonIdentifierTypes(): List<ReferenceDataResponse> = IdentifierType.prisonIdentifiers().map { ReferenceDataResponse(it.name, it.description) }
-
-  @Operation(
-    description = "Retrieve list of country codes represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
-    security = [SecurityRequirement(name = "api-role")],
-  )
-  @GetMapping("/prison/country-codes")
-  fun getPrisonCountryCodes(): List<ReferenceDataResponse> = CountryCode.prisonCountryCodes().map { ReferenceDataResponse(it.name, it.description) }
 }
