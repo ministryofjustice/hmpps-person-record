@@ -742,8 +742,8 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val updatedPerson = awaitNotNull { personRepository.findByCrn(personDetails.crn!!) }
 
       assertThat(updatedPerson.references).hasSize(3)
-      assertThat(updatedPerson.references.first().identifierType).isEqualTo(NINO)
-      assertThat(updatedPerson.references.first().identifierValue).isEqualTo(nino)
+      val updatedNinos = updatedPerson.references.getType(NINO)
+      assertThat(updatedNinos.first()).isEqualTo(nino)
 
       val updatedPassportNumbers = updatedPerson.references.getType(PASS)
       assertThat(updatedPassportNumbers).containsExactlyInAnyOrder(passportNumber)
