@@ -121,7 +121,6 @@ class CanonicalAPIIntTest : WebTestBase() {
         nationalities = listOf(nationality),
         religion = religion,
         cId = cid,
-        ethnicityCode = EthnicityCode.fromPrison(ethnicity),
         defendantId = defendantId,
         aliases = listOf(Alias(firstName = firstName, middleNames = middleNames, lastName = lastName, dateOfBirth = randomDate(), titleCode = title.value, sexCode = sex.value)),
         addresses = listOf(

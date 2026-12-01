@@ -22,8 +22,6 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.builder.ContactBuild
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.builder.ReferenceBuilder.buildReferences
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.builder.SentenceInfoBuilder.buildSentenceInfo
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
-import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
-import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.ALIAS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
@@ -96,13 +94,6 @@ class PersonEntity(
   @Column(name = "prison_number")
   var prisonNumber: String? = null,
 
-  @Column(name = "birth_place")
-  var birthplace: String? = null,
-
-  @Column(name = "birth_country_code")
-  @Enumerated(STRING)
-  var birthCountryCode: CountryCode? = null,
-
   @Column
   @OneToMany(mappedBy = "person", cascade = [ALL], fetch = EAGER, orphanRemoval = true)
   var nationalities: MutableList<NationalityEntity> = mutableListOf(),
@@ -117,10 +108,6 @@ class PersonEntity(
   @Column(name = "sexual_orientation")
   @Enumerated(STRING)
   var sexualOrientation: SexualOrientation? = null,
-
-  @Column(name = "ethnicity_code")
-  @Enumerated(STRING)
-  var ethnicityCode: EthnicityCode? = null,
 
   @Column(name = "gender_identity")
   @Enumerated(STRING)

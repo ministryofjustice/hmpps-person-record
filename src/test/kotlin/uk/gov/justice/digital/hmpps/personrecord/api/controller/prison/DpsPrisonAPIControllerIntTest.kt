@@ -181,7 +181,7 @@ class DpsPrisonAPIControllerIntTest : WebTestBase() {
         val canonicalContacts = person.contacts.map { CanonicalContact(cprContactId = it.updateId.toString(), type = CanonicalContactType.from(it.contactType), value = it.contactValue, extension = it.extension) }
 
         val canonicalReligion = CanonicalReligion(code = prisonPerson.religion?.name, description = prisonPerson.religion?.description)
-        val canonicalEthnicity = CanonicalEthnicity.from(prisonPerson.ethnicityCode)
+        val canonicalEthnicity = CanonicalEthnicity.from(person.getPrimaryName().ethnicityCode)
         assertThat(responseBody.cprUUID).isNull()
         assertThat(responseBody.firstName).isEqualTo(person.getPrimaryName().firstName)
         assertThat(responseBody.middleNames).isEqualTo(person.getPrimaryName().middleNames)

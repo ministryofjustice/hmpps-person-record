@@ -141,7 +141,6 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
             prisonNumber = prisonNumber,
             nationalities = listOf(nationality),
             religion = religion,
-            ethnicityCode = EthnicityCode.fromCommonPlatform(ethnicity),
             aliases = listOf(
               Alias(
                 firstName = firstName,
@@ -555,7 +554,6 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
 
         val offender = awaitNotNull { personRepository.findByCrn(probationCase.identifiers.crn!!) }
         assertThat(offender.getPnc()).isEqualTo(probationCase.identifiers.pnc)
-        assertThat(offender.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(probationCase.ethnicity?.value))
         assertThat(offender.getCro()).isEqualTo(probationCase.identifiers.cro)
         assertThat(offender.getAliases().size).isEqualTo(1)
         val firstOffenderAlias = offender.getAliases()[0]

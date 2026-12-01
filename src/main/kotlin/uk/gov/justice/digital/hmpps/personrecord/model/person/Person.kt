@@ -9,8 +9,6 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.Prisoner.
 import uk.gov.justice.digital.hmpps.personrecord.extensions.nullIfBlank
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
-import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ASN
@@ -47,7 +45,6 @@ data class Person(
   var nationalities: List<NationalityCode> = emptyList(),
   var nationalityNotes: String? = null,
   val religion: ReligionCode? = null,
-  val ethnicityCode: EthnicityCode? = null,
   val contacts: List<Contact> = emptyList(),
   var addresses: List<Address> = emptyList(),
   val references: List<Reference> = emptyList(),
@@ -60,8 +57,6 @@ data class Person(
   val sexualOrientation: SexualOrientation? = null,
   val disability: Boolean? = null,
   val immigrationStatus: Boolean? = null,
-  val birthplace: String? = null,
-  val birthCountryCode: CountryCode? = null,
 ) {
 
   companion object {
@@ -88,7 +83,6 @@ data class Person(
         dateOfBirth = probationCase.dateOfBirth,
         dateOfDeath = probationCase.dateOfDeath,
         crn = probationCase.identifiers.crn,
-        ethnicityCode = EthnicityCode.fromProbation(probationCase.ethnicity?.value),
         nationalities = nationalities,
         aliases = probationCase.aliases?.map { Alias.from(it) } ?: emptyList(),
         contacts = contacts,
@@ -140,7 +134,6 @@ data class Person(
         lastName = defendant.personDefendant?.personDetails?.lastName.nullIfBlank(),
         middleNames = defendant.personDefendant?.personDetails?.middleName.nullIfBlank(),
         dateOfBirth = defendant.personDefendant?.personDetails?.dateOfBirth,
-        ethnicityCode = EthnicityCode.fromCommonPlatform(defendant.personDefendant?.personDetails?.ethnicity?.selfDefinedEthnicityCode),
         defendantId = defendant.id.nullIfBlank(),
         masterDefendantId = defendant.masterDefendantId.nullIfBlank(),
         contacts = contacts,
@@ -198,7 +191,6 @@ data class Person(
         middleNames = prisoner.middleNames.nullIfBlank(),
         lastName = prisoner.lastName.nullIfBlank(),
         dateOfBirth = prisoner.dateOfBirth,
-        ethnicityCode = EthnicityCode.fromPrison(prisoner.ethnicity.nullIfBlank()),
         aliases = prisoner.aliases.map { Alias.from(it) },
         references = references,
         sourceSystem = NOMIS,
@@ -224,7 +216,6 @@ data class Person(
       nationalities = existingPersonEntity.nationalities.map { it.nationalityCode },
       nationalityNotes = existingPersonEntity.nationalityNotes,
       religion = existingPersonEntity.religion,
-      ethnicityCode = existingPersonEntity.ethnicityCode,
       contacts = existingPersonEntity.contacts.map { Contact.from(it) },
       addresses = existingPersonEntity.addresses.map { Address.from(it) },
       references = existingPersonEntity.references.map { Reference.from(it) }.sortedBy { it.identifierValue },
@@ -237,8 +228,6 @@ data class Person(
       sexualOrientation = existingPersonEntity.sexualOrientation,
       disability = existingPersonEntity.disability,
       immigrationStatus = existingPersonEntity.immigrationStatus,
-      birthplace = existingPersonEntity.birthplace,
-      birthCountryCode = existingPersonEntity.birthCountryCode,
     )
   }
 

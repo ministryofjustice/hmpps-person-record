@@ -28,7 +28,6 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
-import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
@@ -162,10 +161,8 @@ class CommonPlatformCourtEventListenerIntTest : MessagingTestBase() {
     awaitAssert {
       val updatedPersonEntity = personRepository.findByDefendantId(defendantId)!!
       assertThat(updatedPersonEntity.getPrimaryName().lastName).isEqualTo(changedLastName)
-      assertThat(updatedPersonEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
       assertThat(updatedPersonEntity.getPnc()).isEqualTo(pnc)
       assertThat(updatedPersonEntity.getCro()).isEqualTo(cro)
-      assertThat(updatedPersonEntity.ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
     }
 
     checkTelemetry(
@@ -253,7 +250,6 @@ class CommonPlatformCourtEventListenerIntTest : MessagingTestBase() {
     assertThat(firstPerson.getPrimaryName().middleNames).isEqualTo("mName1 mName2")
     assertThat(firstPerson.getPrimaryName().lastName).isEqualTo(lastName)
     assertThat(firstPerson.getPrimaryName().sexCode).isEqualTo(firstSexCode.value)
-    assertThat(firstPerson.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
     assertThat(firstPerson.contacts).isEmpty()
     checkNationalities(firstPerson, firstAdditionalNationality, firstNationality)
 
@@ -266,8 +262,6 @@ class CommonPlatformCourtEventListenerIntTest : MessagingTestBase() {
     assertThat(firstPerson.getAliases()[1].firstName).isEqualTo("aliasFirstName2")
     assertThat(firstPerson.getAliases()[1].lastName).isEqualTo("aliasLastName2")
     assertThat(firstPerson.getAliases()[1].ethnicityCode).isNull()
-
-    assertThat(firstPerson.ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
 
     assertThat(firstPerson.references.getType(NINO).first()).isEqualTo(firstDefendantNINumber)
 

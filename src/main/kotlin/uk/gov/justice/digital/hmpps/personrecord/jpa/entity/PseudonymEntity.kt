@@ -114,7 +114,6 @@ class PseudonymEntity(
       titleCode = person.titleCode,
       dateOfBirth = person.dateOfBirth,
       sexCode = person.sexCode,
-      ethnicityCode = person.ethnicityCode,
     )
 
     fun aliasFrom(alias: Alias): PseudonymEntity? = when {

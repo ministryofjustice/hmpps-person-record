@@ -28,7 +28,6 @@ class SyncAliasesHandler(
     personService.processUpdateAndPublish(pseudonymEntity.person!!) { personEntity ->
       prisonAlias.updateFields(pseudonymEntity)
       prisonAlias.updatePrisonFields(pseudonymEntity)
-      if (pseudonymEntity.nameType == PRIMARY) personEntity.ethnicityCode = prisonAlias.ethnicity
     }
   }
 
