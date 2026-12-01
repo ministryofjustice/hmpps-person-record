@@ -32,6 +32,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceReposit
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
@@ -151,12 +152,12 @@ class PrisonAPIAliasesControllerIntTest(
           PrisonAliasResponse(
             prisonNumber = prisonNumber,
             cprAliasId = aliasId,
-            isPrimary = false,
+            nameType = NameType.ALIAS,
             firstName = alias.firstName!!,
             middleNames = alias.middleNames,
             lastName = alias.lastName!!,
             dateOfBirth = LocalDate.of(1980, 2, 28),
-            nameType = PrisonAliasNameType.CN,
+            aliasNameType = PrisonAliasNameType.CN,
             title = CanonicalTitle.from(TitleCode.MR),
             sex = CanonicalSex.from(SexCode.M),
             ethnicity = CanonicalEthnicity.from(EthnicityCode.W1),
@@ -193,11 +194,11 @@ class PrisonAPIAliasesControllerIntTest(
         ).returnResult().responseBody!!
 
         assertThat(response.cprAliasId).isEqualTo(primaryNameId)
-        assertThat(response.isPrimary).isTrue()
+        assertThat(response.nameType).isEqualTo(NameType.PRIMARY)
         assertThat(response.firstName).isEqualTo(primaryName.firstName)
         assertThat(response.lastName).isEqualTo(primaryName.lastName)
         assertThat(response.dateOfBirth).isEqualTo(primaryName.dateOfBirth)
-        assertThat(response.nameType).isNull()
+        assertThat(response.aliasNameType).isNull()
       }
     }
 

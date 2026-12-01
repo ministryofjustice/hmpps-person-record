@@ -12,7 +12,6 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasRes
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
-import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
 import java.util.UUID
 
 @Component
@@ -31,12 +30,12 @@ class PrisonAliasesHandler(
     return PrisonAliasResponse(
       prisonNumber = prisonNumber,
       cprAliasId = updateId.toString(),
-      isPrimary = nameType == PRIMARY,
+      nameType = nameType,
       firstName = firstName!!,
       middleNames = middleNames,
       lastName = lastName!!,
       dateOfBirth = dateOfBirth!!,
-      nameType = prisonPseudonym?.nameType,
+      aliasNameType = prisonPseudonym?.nameType,
       title = titleCode?.let { CanonicalTitle.from(it) },
       sex = sexCode?.let { CanonicalSex.from(it) },
       ethnicity = ethnicityCode?.let { CanonicalEthnicity.from(it) },

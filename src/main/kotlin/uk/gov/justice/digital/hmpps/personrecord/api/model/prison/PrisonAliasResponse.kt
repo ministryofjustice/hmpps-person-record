@@ -5,6 +5,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalEt
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSex
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import java.time.LocalDate
@@ -16,8 +17,8 @@ data class PrisonAliasResponse(
   val prisonNumber: String,
   @Schema(description = "The alias id", example = "4f2b1d8a-9f3c-4a1f-8b2d-112233445566")
   val cprAliasId: String,
-  @Schema(description = "Boolean flag to indicate if the alias is the primary name", example = "true")
-  val isPrimary: Boolean,
+  @Schema(description = "Type of name, will be either the primary or an alias", example = "PRIMARY")
+  val nameType: NameType,
   @Schema(description = "First name", example = "John")
   val firstName: String,
   @Schema(description = "Middle names", example = "Middleone Middletwo")
@@ -26,8 +27,8 @@ data class PrisonAliasResponse(
   val lastName: String,
   @Schema(description = "Date of birth", example = "1980-02-28")
   val dateOfBirth: LocalDate,
-  @Schema(description = "Name type", example = "CN")
-  val nameType: PrisonAliasNameType? = null,
+  @Schema(description = "Alias name type", example = "CN")
+  val aliasNameType: PrisonAliasNameType? = null,
   @Schema(description = "Title")
   val title: CanonicalTitle? = null,
   @Schema(description = "Sex")
