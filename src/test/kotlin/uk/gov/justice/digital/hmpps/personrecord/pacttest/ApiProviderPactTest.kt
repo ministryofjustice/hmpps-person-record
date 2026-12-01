@@ -21,6 +21,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomDefendantId
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
+import uk.gov.justice.digital.hmpps.personrecord.test.randomReligionCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomUprn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomZonedDateTime
 
@@ -76,7 +77,10 @@ class ApiProviderPactTest : AbstractApiProviderPactTests() {
   )
 
   private fun createPrisonPersonWithLinkedCommonPlatformPerson(): Map<String, String> {
-    val prisonPerson = createPersonWithNewKey(createRandomPrisonPersonDetails())
+    val prisonPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(), configure = {
+      religion =
+        randomReligionCode()
+    })
     prisonPerson.personKey!!.addPerson(createRandomCommonPlatformPersonDetails())
     return mapOf(
       "prisonerNumber" to prisonPerson.prisonNumber!!,

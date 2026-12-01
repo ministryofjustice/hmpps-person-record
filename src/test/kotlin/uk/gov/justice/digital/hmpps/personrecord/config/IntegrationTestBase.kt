@@ -296,7 +296,6 @@ class IntegrationTestBase {
         postTown = randomName(), startDate = randomZonedDateTime(), statusCode = randomAddressStatusCode(), thoroughfareName = randomName(), postcode = randomPostcode(),
       ),
     ),
-    religion = randomReligionCode(),
     ethnicityCode = randomPrisonEthnicityCode(),
   )
 
@@ -416,7 +415,7 @@ class IntegrationTestBase {
 
   internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity.new(
     person.sourceSystem,
-  ).updatePersonEntity(person)
+  ).updatePersonEntity(person) // TODO actually set all the values instead of delegating here
     .apply(configure)
     .let {
       it.personKey = personKeyEntity
