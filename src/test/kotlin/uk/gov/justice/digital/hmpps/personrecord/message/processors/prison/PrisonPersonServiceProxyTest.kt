@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.ActiveProfiles
@@ -115,12 +114,12 @@ class PrisonPersonServiceProxyTest {
     }
 
     @Test
-    fun `create is a no-op`() {
+    fun `delegates create to the personService`() {
       prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
 
-      verify(personService, never()).processPerson(
-        person = any(),
-        childrenToIgnore = any(),
+      verify(personService).processPerson(
+        person = eq(person),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
         findPerson = any(),
       )
     }
