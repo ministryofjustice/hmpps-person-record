@@ -10,7 +10,14 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.ReferenceDa
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.ReferenceDataWithActiveResponse
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 
 class CanonicalReferenceDataControllerIntTest : WebTestBase() {
 
@@ -126,5 +133,341 @@ class CanonicalReferenceDataControllerIntTest : WebTestBase() {
     }
 
     private fun countryCodesApiUrl() = "/person/reference-data/country-codes"
+  }
+
+  @Nested
+  @DisplayName("GET /person/reference-data/title-codes")
+  inner class GetTitleCodes {
+    @Nested
+    inner class SuccessfulProcessing {
+      @Test
+      fun `should return all title codes`() {
+        val responseBody = webTestClient.get()
+          .uri(titleCodesApiUrl())
+          .authorised(listOf(API_READ_ONLY))
+          .exchange()
+          .expectStatus()
+          .isOk
+          .expectBody<List<ReferenceDataResponse>>()
+          .returnResult()
+          .responseBody!!
+
+        val expectedTitleCodes = TitleCode.entries
+          .map { ReferenceDataResponse(it.name, it.description) }
+        assertThat(responseBody).isEqualTo(expectedTitleCodes)
+      }
+    }
+
+    @Nested
+    inner class ErrorScenarios {
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.get()
+          .uri(titleCodesApiUrl())
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.get()
+          .uri(titleCodesApiUrl())
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+
+    private fun titleCodesApiUrl() = "/person/reference-data/title-codes"
+  }
+
+  @Nested
+  @DisplayName("GET /person/reference-data/sex-codes")
+  inner class GetSexCodes {
+    @Nested
+    inner class SuccessfulProcessing {
+      @Test
+      fun `should return all sex codes`() {
+        val responseBody = webTestClient.get()
+          .uri(sexCodesApiUrl())
+          .authorised(listOf(API_READ_ONLY))
+          .exchange()
+          .expectStatus()
+          .isOk
+          .expectBody<List<ReferenceDataResponse>>()
+          .returnResult()
+          .responseBody!!
+
+        val expectedSexCodes = SexCode.entries
+          .map { ReferenceDataResponse(it.name, it.description) }
+        assertThat(responseBody).isEqualTo(expectedSexCodes)
+      }
+    }
+
+    @Nested
+    inner class ErrorScenarios {
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.get()
+          .uri(sexCodesApiUrl())
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.get()
+          .uri(sexCodesApiUrl())
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+
+    private fun sexCodesApiUrl() = "/person/reference-data/sex-codes"
+  }
+
+  @Nested
+  @DisplayName("GET /person/reference-data/ethnicity-codes")
+  inner class GetEthnicityCodes {
+    @Nested
+    inner class SuccessfulProcessing {
+      @Test
+      fun `should return all ethnicity codes`() {
+        val responseBody = webTestClient.get()
+          .uri(ethnicityCodesApiUrl())
+          .authorised(listOf(API_READ_ONLY))
+          .exchange()
+          .expectStatus()
+          .isOk
+          .expectBody<List<ReferenceDataResponse>>()
+          .returnResult()
+          .responseBody!!
+
+        val expectedEthnicityCodes = EthnicityCode.entries
+          .map { ReferenceDataResponse(it.name, it.description) }
+        assertThat(responseBody).isEqualTo(expectedEthnicityCodes)
+      }
+    }
+
+    @Nested
+    inner class ErrorScenarios {
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.get()
+          .uri(ethnicityCodesApiUrl())
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.get()
+          .uri(ethnicityCodesApiUrl())
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+
+    private fun ethnicityCodesApiUrl() = "/person/reference-data/ethnicity-codes"
+  }
+
+  @Nested
+  @DisplayName("GET /person/reference-data/name-types")
+  inner class GetNameTypes {
+    @Nested
+    inner class SuccessfulProcessing {
+      @Test
+      fun `should return all name types`() {
+        val responseBody = webTestClient.get()
+          .uri(nameTypesApiUrl())
+          .authorised(listOf(API_READ_ONLY))
+          .exchange()
+          .expectStatus()
+          .isOk
+          .expectBody<List<ReferenceDataResponse>>()
+          .returnResult()
+          .responseBody!!
+
+        val expectedNameTypes = NameType.entries
+          .map { ReferenceDataResponse(it.name, it.name) }
+        assertThat(responseBody).isEqualTo(expectedNameTypes)
+      }
+    }
+
+    @Nested
+    inner class ErrorScenarios {
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.get()
+          .uri(nameTypesApiUrl())
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.get()
+          .uri(nameTypesApiUrl())
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+
+    private fun nameTypesApiUrl() = "/person/reference-data/name-types"
+  }
+
+  @Nested
+  @DisplayName("GET /person/reference-data/prison-pseudonym-suffixes")
+  inner class GetPrisonPseudonymSuffixes {
+    @Nested
+    inner class SuccessfulProcessing {
+      @Test
+      fun `should return all prison pseudonym suffixes`() {
+        val responseBody = webTestClient.get()
+          .uri(prisonPseudonymSuffixesApiUrl())
+          .authorised(listOf(API_READ_ONLY))
+          .exchange()
+          .expectStatus()
+          .isOk
+          .expectBody<List<ReferenceDataResponse>>()
+          .returnResult()
+          .responseBody!!
+
+        val expectedPrisonPseudonymSuffixes = PrisonPseudonymSuffix.entries
+          .map { ReferenceDataResponse(it.name, it.name) }
+        assertThat(responseBody).isEqualTo(expectedPrisonPseudonymSuffixes)
+      }
+    }
+
+    @Nested
+    inner class ErrorScenarios {
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.get()
+          .uri(prisonPseudonymSuffixesApiUrl())
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.get()
+          .uri(prisonPseudonymSuffixesApiUrl())
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+
+    private fun prisonPseudonymSuffixesApiUrl() = "/person/reference-data/prison-pseudonym-suffixes"
+  }
+
+  @Nested
+  @DisplayName("GET /person/reference-data/prison-alias-name-types")
+  inner class GetPrisonAliasNameTypes {
+    @Nested
+    inner class SuccessfulProcessing {
+      @Test
+      fun `should return all prison alias name types`() {
+        val responseBody = webTestClient.get()
+          .uri(prisonAliasNameTypesApiUrl())
+          .authorised(listOf(API_READ_ONLY))
+          .exchange()
+          .expectStatus()
+          .isOk
+          .expectBody<List<ReferenceDataResponse>>()
+          .returnResult()
+          .responseBody!!
+
+        val expectedPrisonAliasNameTypes = PrisonAliasNameType.entries
+          .map { ReferenceDataResponse(it.name, it.name) }
+        assertThat(responseBody).isEqualTo(expectedPrisonAliasNameTypes)
+      }
+    }
+
+    @Nested
+    inner class ErrorScenarios {
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.get()
+          .uri(prisonAliasNameTypesApiUrl())
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.get()
+          .uri(prisonAliasNameTypesApiUrl())
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+
+    private fun prisonAliasNameTypesApiUrl() = "/person/reference-data/prison-alias-name-types"
+  }
+
+  @Nested
+  @DisplayName("GET /person/reference-data/identifier-types")
+  inner class GetIdentifierTypes {
+    @Nested
+    inner class SuccessfulProcessing {
+      @Test
+      fun `should return all identifier types`() {
+        val responseBody = webTestClient.get()
+          .uri(identifierTypesApiUrl())
+          .authorised(listOf(API_READ_ONLY))
+          .exchange()
+          .expectStatus()
+          .isOk
+          .expectBody<List<ReferenceDataResponse>>()
+          .returnResult()
+          .responseBody!!
+
+        val expectedIdentifierTypes = IdentifierType.entries
+          .map { ReferenceDataResponse(it.name, it.description) }
+        assertThat(responseBody).isEqualTo(expectedIdentifierTypes)
+      }
+    }
+
+    @Nested
+    inner class ErrorScenarios {
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.get()
+          .uri(identifierTypesApiUrl())
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.get()
+          .uri(identifierTypesApiUrl())
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+
+    private fun identifierTypesApiUrl() = "/person/reference-data/identifier-types"
   }
 }
