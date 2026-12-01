@@ -18,6 +18,8 @@ data class PrisonIdentifierResponse(
   val prisonNumber: String,
   @Schema(description = "Comment", example = "Important Auth")
   val comment: String? = null,
+  @Schema(description = "Whether the identifier has been verified", example = "true")
+  val verified: Boolean? = null,
   @Schema(description = "Date identifier was modified", example = "2024-01-01T12:00:00")
   val modifyDateTime: LocalDateTime? = null,
   @Schema(description = "Username of staff member that modified identifier")

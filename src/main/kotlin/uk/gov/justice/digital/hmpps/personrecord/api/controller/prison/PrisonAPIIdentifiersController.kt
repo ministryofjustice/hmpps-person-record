@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
@@ -35,19 +34,15 @@ class PrisonAPIIdentifiersController {
   @GetMapping("/{prisonNumber}/identifiers")
   fun getIdentifiersByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-    @RequestParam(name = "includeAliases", required = false, defaultValue = "false")
-    @Parameter(description = "Whether to include identifiers on aliases")
-    includeAliases: Boolean,
   ): ResponseEntity<List<PrisonIdentifierResponse>> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
 
   @Operation(
     description = "Retrieve a single identifier for the prisoner's alias by Prison Number, alias id and identifier id. Role required is **$API_READ_ONLY**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
-  @GetMapping("/{prisonNumber}/aliases/{cprAliasId}/identifiers/{cprIdentifierId}")
+  @GetMapping("/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
   fun getAliasIdentifierByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-    @PathVariable(name = "cprAliasId") @Parameter(description = "The CPR alias id") cprAliasId: String,
     @PathVariable(name = "cprIdentifierId") @Parameter(description = "The CPR identifier id") cprIdentifierId: String,
   ): ResponseEntity<PrisonIdentifierResponse> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
 
@@ -56,10 +51,9 @@ class PrisonAPIIdentifiersController {
     security = [SecurityRequirement(name = "api-role")],
   )
   @PreAuthorize("hasRole('$PRISON_API_READ_WRITE')")
-  @PutMapping("/{prisonNumber}/aliases/{cprAliasId}/identifiers/{cprIdentifierId}")
+  @PutMapping("/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
   fun updateAliasIdentifierByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-    @PathVariable(name = "cprAliasId") @Parameter(description = "The CPR alias id") cprAliasId: String,
     @PathVariable(name = "cprIdentifierId") @Parameter(description = "The CPR identifier id") cprIdentifierId: String,
     @Valid @RequestBody request: PrisonIdentifierUpdateRequest,
   ): ResponseEntity<Void> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
