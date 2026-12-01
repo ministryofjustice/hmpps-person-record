@@ -28,6 +28,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
@@ -250,6 +251,7 @@ class CommonPlatformCourtEventListenerIntTest : MessagingTestBase() {
     assertThat(firstPerson.getPrimaryName().middleNames).isEqualTo("mName1 mName2")
     assertThat(firstPerson.getPrimaryName().lastName).isEqualTo(lastName)
     assertThat(firstPerson.getPrimaryName().sexCode).isEqualTo(firstSexCode.value)
+    assertThat(firstPerson.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
     assertThat(firstPerson.contacts).isEmpty()
     checkNationalities(firstPerson, firstAdditionalNationality, firstNationality)
 
