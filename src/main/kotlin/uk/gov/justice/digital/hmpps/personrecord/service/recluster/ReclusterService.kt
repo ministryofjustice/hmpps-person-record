@@ -51,19 +51,14 @@ class ReclusterService(
 
   private fun handleClusterChange(clusterDetails: ClusterDetails) {
     migratePersonsToMatchingCluster(clusterDetails)
-    when {
-      clusterDetails.relationship.isSmaller() -> handleUnmatchedPersons(clusterDetails)
-    }
+    handleUnmatchedPersons(clusterDetails)
   }
 
   private fun handleUnmatchedPersons(clusterDetails: ClusterDetails) {
-    when {
-      clusterDetails.relationship.notMatchedToAnyRecord() -> handleInvalidClusterComposition(clusterDetails)
-      else -> personMatchService.examineIsClusterValid(clusterDetails.cluster).result(
-        isValid = { },
-        isNotValid = { handleInvalidClusterComposition(clusterDetails) },
-      )
-    }
+    personMatchService.examineIsClusterValid(clusterDetails.cluster).result(
+      isValid = { },
+      isNotValid = { handleInvalidClusterComposition(clusterDetails) },
+    )
   }
 
   private fun migratePersonsToMatchingCluster(clusterDetails: ClusterDetails) {

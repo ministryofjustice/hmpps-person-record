@@ -142,24 +142,26 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     @Test
     fun `should cluster-merge upon update when removing cluster has status broken cluster and joining cluster is active`() {
       val basePersonData = createRandomProbationCase()
+      val recordACrn = randomCrn()
+      val recordBCrn = randomCrn()
 
-      val recordA = createProbationPerson(basePersonData)
-      val matchesA = createMatchingRecord(basePersonData)
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordACrn))
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordBCrn))
+      val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordBCrn))
+      removingCluster.assertClusterStatus(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
 
-      val removingCluster = createPersonKey(status = NEEDS_ATTENTION, BROKEN_CLUSTER)
-        .addPerson(recordA)
-        .addPerson(matchesA)
+      val basePersonDataTwo = createRandomProbationCase()
+      val recordCCrn = randomCrn()
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
+      val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
 
-      val recordB = createMatchingRecord(basePersonData)
-      val joiningCluster = createPersonKey(status = ACTIVE)
-        .addPerson(recordB)
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordCCrn))
 
-      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordB.crn))
-
-      checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
 
       joiningCluster.assertClusterIsOfSize(3)
-      joiningCluster.assertClusterStatus(ACTIVE)
+      joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
       removingCluster.assertPersonKeyDeleted()
     }
 
