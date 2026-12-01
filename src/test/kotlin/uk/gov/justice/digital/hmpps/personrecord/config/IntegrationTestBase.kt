@@ -89,6 +89,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.person.OverrideService
 import uk.gov.justice.digital.hmpps.personrecord.service.person.updatePersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 import uk.gov.justice.digital.hmpps.personrecord.telemetry.TelemetryTestRepository
+import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressUsageCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBoolean
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBuildingNumber
@@ -105,6 +106,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
+import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonEthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNationalityCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomProbationEthnicity
@@ -283,7 +285,20 @@ class IntegrationTestBase {
       nationality = randomPrisonNationalityCode(),
       gender = randomLowerCaseString(),
     ),
-  ).copy(addresses = mutableListOf(Address(postcode = randomPostcode()), Address(postcode = randomPostcode())))
+  ).copy(
+    addresses = mutableListOf(
+      Address(
+        buildingName = randomName(), buildingNumber = randomName(), comment = randomName(), county = randomName(), dependentLocality = randomName(),
+        postTown = randomName(), startDate = randomZonedDateTime(), statusCode = randomAddressStatusCode(), thoroughfareName = randomName(), postcode = randomPostcode(),
+      ),
+      Address(
+        buildingName = randomName(), buildingNumber = randomName(), comment = randomName(), county = randomName(), dependentLocality = randomName(),
+        postTown = randomName(), startDate = randomZonedDateTime(), statusCode = randomAddressStatusCode(), thoroughfareName = randomName(), postcode = randomPostcode(),
+      ),
+    ),
+    religion = randomReligionCode(),
+    ethnicityCode = randomPrisonEthnicityCode(),
+  )
 
   internal fun createRandomLibraPersonDetails(cId: String = randomCId()): Person = Person.from(LibraHearingEvent(name = LibraName(firstName = randomName(), lastName = randomName()), cId = cId, defendantAddress = uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.Address(postcode = randomPostcode())))
 
