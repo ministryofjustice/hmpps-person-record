@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
+import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonAliasesHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasCreateRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpdateRequest
@@ -25,7 +26,9 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpd
 @RestController
 @PreAuthorize("hasRole('$API_READ_ONLY')")
 @RequestMapping("/person/prison")
-class PrisonAPIAliasesController {
+class PrisonAPIAliasesController(
+  private val prisonAliasesHandler: PrisonAliasesHandler,
+) {
 
   @Operation(
     description = "Retrieve all aliases (including the primary name) for the prisoner by Prison Number. Role required is **$API_READ_ONLY**. ",
@@ -44,7 +47,7 @@ class PrisonAPIAliasesController {
   fun getAliasByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
     @PathVariable(name = "cprAliasId") @Parameter(description = "The CPR alias id") cprAliasId: String,
-  ): ResponseEntity<PrisonAliasResponse> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ): PrisonAliasResponse = prisonAliasesHandler.get(prisonNumber, cprAliasId)
 
   @Operation(
     description = "Create a new alias for the prisoner by Prison Number. Role required is **$PRISON_API_READ_WRITE**. ",
