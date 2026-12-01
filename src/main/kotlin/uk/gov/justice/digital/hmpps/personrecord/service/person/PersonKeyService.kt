@@ -71,6 +71,7 @@ class PersonKeyService(
       val otherClusters = this.filter { it != cluster }
       otherClusters.forEach { otherCluster ->
         val otherClusterScopes = otherCluster.getExcludeScopes()
+        // TODO: This probably doesn't work due to using object reference equality checks
         if (otherClusterScopes.any { thisClusterScopes.contains(it) }) {
           return true
         }
