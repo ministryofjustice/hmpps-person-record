@@ -111,7 +111,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should cluster-merge upon update when removing cluster is active and joining cluster is broken`() {
+    fun `should cluster-merge upon update when removing cluster is active and joining cluster has status broken cluster`() {
       val basePersonData = createRandomProbationCase()
 
       val recordA = createProbationPerson(basePersonData)
@@ -122,7 +122,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
         .addPerson(matchesA)
 
       val recordB = createMatchingRecord(basePersonData)
-      val joiningCluster = createPersonKey(status = NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      val joiningCluster = createPersonKey(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
         .addPerson(recordB)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordB.crn))
@@ -130,18 +130,18 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
 
       joiningCluster.assertClusterIsOfSize(3)
-      joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = OVERRIDE_CONFLICT)
+      joiningCluster.assertClusterStatus(ACTIVE) // joiningCluster self-heals
       removingCluster.assertPersonKeyDeleted()
     }
 
     @Test
-    fun `should cluster-merge upon update when removing cluster is broken and joining cluster is active`() {
+    fun `should cluster-merge upon update when removing cluster has status broken cluster and joining cluster is active`() {
       val basePersonData = createRandomProbationCase()
 
       val recordA = createProbationPerson(basePersonData)
       val matchesA = createMatchingRecord(basePersonData)
 
-      val removingCluster = createPersonKey(status = NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+      val removingCluster = createPersonKey(status = NEEDS_ATTENTION, BROKEN_CLUSTER)
         .addPerson(recordA)
         .addPerson(matchesA)
 
@@ -154,8 +154,24 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       checkEventLogExist(recordB.crn!!, CPRLogEvents.CPR_RECORD_UPDATED)
 
       joiningCluster.assertClusterIsOfSize(3)
-      joiningCluster.assertClusterStatus(ACTIVE) // NEEDS_ATTENTION should be carried over into this cluster
+      joiningCluster.assertClusterStatus(ACTIVE)
       removingCluster.assertPersonKeyDeleted()
+    }
+
+    @Test
+    fun `should cluster-merge upon update when removing cluster is active and joining cluster has status override conflict only if exclude markers don't match`() {
+    }
+
+    @Test
+    fun `should cluster-merge upon update when removing cluster has status override conflict and joining cluster is active only if exclude markers don't match`() {
+    }
+
+    @Test
+    fun `should not cluster-merge upon update when removing cluster is active and joining cluster has status override conflict when exclude markers do match`() {
+    }
+
+    @Test
+    fun `should not cluster-merge upon update when removing cluster has status override conflict and joining cluster is active when exclude markers do match`() {
     }
 
     @Test
