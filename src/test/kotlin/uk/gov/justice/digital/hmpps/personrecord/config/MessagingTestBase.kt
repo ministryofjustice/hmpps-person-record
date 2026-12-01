@@ -282,8 +282,8 @@ abstract class MessagingTestBase : IntegrationTestBase() {
   }
 
   fun receiveDomainEventMessage(eventType: String, eventSource: DomainEventSource? = null): DomainEvent {
-    val rawDomainEventMessage = consumeMessages(listOf(eventType))
-    val sqsMessage = rawDomainEventMessage.first().let { jsonMapper.readValue<SQSMessage>(it.body()) }
+    val rawDomainEventMessage = awaitNotNull { consumeMessages(listOf(eventType)).firstOrNull() }
+    val sqsMessage = rawDomainEventMessage.let { jsonMapper.readValue<SQSMessage>(it.body()) }
     assertThat(sqsMessage.messageAttributes?.eventType).isEqualTo(MessageAttribute(eventType))
     eventSource?.let {
       assertThat(sqsMessage.messageAttributes?.eventSource).isEqualTo(MessageAttribute(eventSource.identifier))
