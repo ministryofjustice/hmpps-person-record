@@ -221,6 +221,7 @@ data class Person(
       nationalities = existingPersonEntity.nationalities.map { it.nationalityCode },
       nationalityNotes = existingPersonEntity.nationalityNotes,
       religion = existingPersonEntity.religion,
+      ethnicityCode = existingPersonEntity.getPrimaryName().ethnicityCode,
       contacts = existingPersonEntity.contacts.map { Contact.from(it) },
       addresses = existingPersonEntity.addresses.map { Address.from(it) },
       references = existingPersonEntity.references.map { Reference.from(it) }.sortedBy { it.identifierValue },

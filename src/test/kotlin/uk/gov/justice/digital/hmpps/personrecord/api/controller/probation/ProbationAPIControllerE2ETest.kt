@@ -141,6 +141,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
             prisonNumber = prisonNumber,
             nationalities = listOf(nationality),
             religion = religion,
+            ethnicityCode = EthnicityCode.fromProbation(ethnicity),
             aliases = listOf(
               Alias(
                 firstName = firstName,
