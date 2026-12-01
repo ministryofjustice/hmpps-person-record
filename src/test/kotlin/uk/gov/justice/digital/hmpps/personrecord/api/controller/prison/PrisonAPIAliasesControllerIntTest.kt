@@ -18,25 +18,33 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSex
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.DpsPrisonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasCreateRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 class PrisonAPIAliasesControllerIntTest(
   @Autowired private val pseudonymRepository: PseudonymRepository,
   @Autowired private val prisonPseudonymRepository: PrisonPseudonymRepository,
+  @Autowired private val referenceRepository: ReferenceRepository,
 ) : WebTestBase() {
 
   @Nested
@@ -88,6 +96,7 @@ class PrisonAPIAliasesControllerIntTest(
     private lateinit var primaryNameId: String
     private lateinit var alias: PseudonymEntity
     private lateinit var primaryName: PseudonymEntity
+    private lateinit var identifier: ReferenceEntity
 
     @BeforeAll
     fun beforeAll() {
@@ -97,9 +106,31 @@ class PrisonAPIAliasesControllerIntTest(
         titleCode = TitleCode.MR
         sexCode = SexCode.M
         ethnicityCode = EthnicityCode.W1
+        birthplace = "London"
+        birthCountryCode = CountryCode.GBR
+        createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0)
+        createUserId = "aliasCreateUser"
+        modifyDateTime = LocalDateTime.of(2021, 2, 2, 13, 0)
+        modifyUserId = "aliasModifyUser"
       }
       pseudonymRepository.saveAndFlush(alias)
-      prisonPseudonymRepository.saveAndFlush(PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN))
+      prisonPseudonymRepository.saveAndFlush(
+        PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN, suffix = PrisonPseudonymSuffix.II),
+      )
+      identifier = referenceRepository.saveAndFlush(
+        ReferenceEntity(
+          person = person,
+          pseudonym = alias,
+          identifierType = IdentifierType.PNC,
+          identifierValue = "2000/1234567A",
+          comment = "Some comment",
+          isVerified = true,
+          createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+          createUserId = "identifierCreateUser",
+          modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
+          modifyUserId = "identifierModifyUser",
+        ),
+      )
       aliasId = alias.updateId.toString()
 
       primaryName = person.getPrimaryName()
@@ -109,7 +140,7 @@ class PrisonAPIAliasesControllerIntTest(
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return the alias with prison name type`() {
+      fun `should return the alias with all alias and identifier fields`() {
         val response = sendGetRequestAsserted<PrisonAliasResponse>(
           url = aliasUrl(prisonNumber, aliasId),
           roles = listOf(API_READ_ONLY),
@@ -129,6 +160,26 @@ class PrisonAPIAliasesControllerIntTest(
             title = CanonicalTitle.from(TitleCode.MR),
             sex = CanonicalSex.from(SexCode.M),
             ethnicity = CanonicalEthnicity.from(EthnicityCode.W1),
+            birthPlace = "London",
+            birthCountry = CountryCode.GBR,
+            suffix = PrisonPseudonymSuffix.II,
+            identifiers = listOf(
+              DpsPrisonIdentifier(
+                cprIdentifierId = identifier.updateId.toString(),
+                type = IdentifierType.PNC,
+                value = "2000/1234567A",
+                comment = "Some comment",
+                verified = true,
+                createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+                createUserId = "identifierCreateUser",
+                modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
+                modifyUserId = "identifierModifyUser",
+              ),
+            ),
+            createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
+            createUserId = "aliasCreateUser",
+            modifyDateTime = LocalDateTime.of(2021, 2, 2, 13, 0),
+            modifyUserId = "aliasModifyUser",
           ),
         )
       }
