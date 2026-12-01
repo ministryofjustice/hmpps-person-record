@@ -31,6 +31,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomDefendantId
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
 import uk.gov.justice.digital.hmpps.personrecord.test.randomNationalityCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
+import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonEthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonSexualOrientation
 import uk.gov.justice.digital.hmpps.personrecord.test.randomReligionCode
@@ -142,7 +143,16 @@ class PersonEntityMappingTest {
   private fun createPersonEntity(): PersonEntity = PersonEntity(
     personKey = PersonKeyEntity(personUUID = randomUUID()),
     pseudonyms = mutableListOf(
-      PseudonymEntity(nameType = NameType.PRIMARY, firstName = randomName(), lastName = randomName(), middleNames = randomName(), titleCode = randomTitleCode().value, dateOfBirth = randomDate(), sexCode = SexCode.F),
+      PseudonymEntity(
+        nameType = NameType.PRIMARY,
+        firstName = randomName(),
+        lastName = randomName(),
+        middleNames = randomName(),
+        titleCode = randomTitleCode().value,
+        dateOfBirth = randomDate(),
+        sexCode = SexCode.F,
+        ethnicityCode = randomPrisonEthnicityCode(),
+      ),
       PseudonymEntity(nameType = NameType.ALIAS, firstName = randomName(), lastName = randomName(), middleNames = randomName(), titleCode = randomTitleCode().value, dateOfBirth = randomDate(), sexCode = SexCode.M),
     ),
     addresses = mutableListOf(AddressEntity(buildingNumber = randomBuildingNumber(), postcode = randomPostcode())),

@@ -116,6 +116,7 @@ class CommonPlatformAPIControllerIntTest : WebTestBase() {
           titleCode = title.value,
           sexCode = sex.value,
           nationalities = listOf(nationality),
+          ethnicityCode = EthnicityCode.fromCommonPlatform(ethnicity),
           defendantId = defendantId,
           aliases = listOf(
             Alias(
