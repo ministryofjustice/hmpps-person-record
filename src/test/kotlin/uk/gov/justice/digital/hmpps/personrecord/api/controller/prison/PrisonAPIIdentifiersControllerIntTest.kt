@@ -1,22 +1,35 @@
 package uk.gov.justice.digital.hmpps.personrecord.api.controller.prison
 
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.http.HttpStatus.FORBIDDEN
+import org.springframework.http.HttpStatus.NOT_FOUND
 import org.springframework.http.HttpStatus.NOT_IMPLEMENTED
+import org.springframework.http.HttpStatus.OK
 import org.springframework.http.HttpStatus.UNAUTHORIZED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
+import java.time.LocalDateTime
 import java.util.UUID
 
-class PrisonAPIIdentifiersControllerIntTest : WebTestBase() {
+class PrisonAPIIdentifiersControllerIntTest(
+  @Autowired private val referenceRepository: ReferenceRepository,
+) : WebTestBase() {
 
   @Nested
   @DisplayName("GET /person/prison/{prisonNumber}/identifiers")
@@ -58,17 +71,91 @@ class PrisonAPIIdentifiersControllerIntTest : WebTestBase() {
   }
 
   @Nested
+  @TestInstance(TestInstance.Lifecycle.PER_CLASS)
   @DisplayName("GET /person/prison/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
   inner class GetAliasIdentifierByPrisonNumber {
+
+    private val prisonNumber = randomPrisonNumber()
+    private lateinit var alias: PseudonymEntity
+    private lateinit var identifier: ReferenceEntity
+    private lateinit var personLevelIdentifier: ReferenceEntity
+
+    @BeforeAll
+    fun beforeAll() {
+      val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      alias = person.getAliases().first()
+      identifier = referenceRepository.saveAndFlush(
+        ReferenceEntity(
+          person = person,
+          pseudonym = alias,
+          identifierType = PNC,
+          identifierValue = "2000/1234567A",
+          comment = "Some comment",
+          isVerified = true,
+          createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+          createUserId = "identifierCreateUser",
+          modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
+          modifyUserId = "identifierModifyUser",
+        ),
+      )
+      personLevelIdentifier = referenceRepository.saveAndFlush(
+        ReferenceEntity(
+          person = person,
+          identifierType = PNC,
+          identifierValue = "2001/7654321B",
+          createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+          createUserId = "identifierCreateUser",
+        ),
+      )
+    }
 
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return not implemented`() {
-        sendGetRequestAsserted<Unit>(
-          url = aliasIdentifierUrl(randomPrisonNumber()),
+      fun `should return the alias identifier with all fields`() {
+        val response = sendGetRequestAsserted<PrisonIdentifierResponse>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
           roles = listOf(API_READ_ONLY),
-          expectedStatus = NOT_IMPLEMENTED,
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response).isEqualTo(
+          PrisonIdentifierResponse(
+            cprAliasId = alias.updateId.toString(),
+            cprIdentifierId = identifier.updateId.toString(),
+            type = PNC,
+            value = "2000/1234567A",
+            prisonNumber = prisonNumber,
+            comment = "Some comment",
+            verified = true,
+            createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+            createUserId = "identifierCreateUser",
+            modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
+            modifyUserId = "identifierModifyUser",
+          ),
+        )
+      }
+    }
+
+    @Nested
+    inner class Validation {
+      @Test
+      fun `should return not found when the identifier does not exist`() {
+        val cprIdentifierId = UUID.randomUUID().toString()
+        val response = sendGetRequestAsserted<String>(
+          url = aliasIdentifierUrl(prisonNumber, cprIdentifierId),
+          roles = listOf(API_READ_ONLY),
+          expectedStatus = NOT_FOUND,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Identifier with $cprIdentifierId not found for person with $prisonNumber")
+      }
+
+      @Test
+      fun `should return not found when the identifier is not linked to an alias`() {
+        sendGetRequestAsserted<String>(
+          url = aliasIdentifierUrl(prisonNumber, personLevelIdentifier.updateId.toString()),
+          roles = listOf(API_READ_ONLY),
+          expectedStatus = NOT_FOUND,
         )
       }
     }
@@ -218,7 +305,7 @@ class PrisonAPIIdentifiersControllerIntTest : WebTestBase() {
 
   private fun identifiersUrl(prisonNumber: String) = "/person/prison/$prisonNumber/identifiers"
 
-  private fun aliasIdentifierUrl(prisonNumber: String) = "/person/prison/$prisonNumber/aliases/identifiers/${UUID.randomUUID()}"
+  private fun aliasIdentifierUrl(prisonNumber: String, cprIdentifierId: String = UUID.randomUUID().toString()) = "/person/prison/$prisonNumber/aliases/identifiers/$cprIdentifierId"
 
   private fun validCreateRequest() = PrisonIdentifierCreateRequest(
     identifierType = PNC,
