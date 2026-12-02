@@ -18,10 +18,9 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NO
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxy
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxyImpl
-import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxyProd
 
 @Suppress("SpringJavaInjectionPointsAutowiringInspection")
-@SpringJUnitConfig(PrisonPersonServiceProxyImpl::class, PrisonPersonServiceProxyProd::class)
+@SpringJUnitConfig(PrisonPersonServiceProxyImpl::class)
 class PrisonPersonServiceProxyTest {
   private val person = Person(sourceSystem = NOMIS)
   private val personEntity = PersonEntity.new(NOMIS)
@@ -35,7 +34,7 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `uses the correct prison person service proxy for the active profile`() {
-      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyProd::class.java)
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
     }
 
     @Test
@@ -67,7 +66,7 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `uses the correct prison person service proxy for the active profile`() {
-      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyProd::class.java)
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
     }
 
     @Test
