@@ -36,7 +36,9 @@ import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ASN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRL
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.OTHR
@@ -322,7 +324,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
               identifierValue = personOneArrestSummonNumber,
             ),
             Reference(
-              identifierType = DRIVER_LICENSE_NUMBER,
+              identifierType = DL,
               identifierValue = personOneDriversLicenseNumber,
             ),
             Reference(
@@ -352,7 +354,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
               identifierValue = personTwoArrestSummonNumber,
             ),
             Reference(
-              identifierType = DRIVER_LICENSE_NUMBER,
+              identifierType = DL,
               identifierValue = personTwoDriversLicenseNumber,
             ),
             Reference(
@@ -393,6 +395,8 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
         val expectedPnc = randomLongPnc()
         val expectedDeprecatedNino = randomNationalInsuranceNumber()
         val expectedNewNino = randomNationalInsuranceNumber()
+        val expectedDeprecatedDrivingLicence = randomDriverLicenseNumber()
+        val expectedNewDrivingLicence = randomDriverLicenseNumber()
 
         val personDetails = createRandomProbationPersonDetails()
           .copy(
@@ -401,6 +405,9 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
               Reference(identifierType = PNC, identifierValue = expectedPnc),
               Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = expectedDeprecatedNino),
               Reference(identifierType = NINO, identifierValue = expectedNewNino),
+              Reference(identifierType = DRIVER_LICENSE_NUMBER, identifierValue = expectedDeprecatedDrivingLicence),
+              Reference(identifierType = DRL, identifierValue = expectedDeprecatedDrivingLicence),
+              Reference(identifierType = DL, identifierValue = expectedNewDrivingLicence),
             ),
           )
         createPersonWithNewKey(personDetails)
@@ -418,6 +425,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
         assertThat(responseBody.identifiers.cros).containsExactly(expectedCro)
         assertThat(responseBody.identifiers.pncs).containsExactly(expectedPnc)
         assertThat(responseBody.identifiers.nationalInsuranceNumbers).containsExactlyInAnyOrder(expectedDeprecatedNino, expectedNewNino)
+        assertThat(responseBody.identifiers.driverLicenseNumbers).containsExactlyInAnyOrder(expectedDeprecatedDrivingLicence, expectedDeprecatedDrivingLicence, expectedNewDrivingLicence)
       }
 
       @Test
