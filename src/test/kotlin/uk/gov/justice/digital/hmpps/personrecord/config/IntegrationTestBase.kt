@@ -615,8 +615,8 @@ class IntegrationTestBase {
     }
   }
 
-  internal fun PersonKeyEntity.getReviews(): List<ReviewEntity> {
-    awaitAssert { assertThat(reviewRepository.findByClustersPersonKey(this)).hasSizeGreaterThan(0) }
+  internal fun PersonKeyEntity.getReviews(reviewCount: Int = 1): List<ReviewEntity> {
+    awaitAssert { assertThat(reviewRepository.findByClustersPersonKey(this)).hasSize(reviewCount) }
     return reviewRepository.findByClustersPersonKey(this)!!
   }
 
