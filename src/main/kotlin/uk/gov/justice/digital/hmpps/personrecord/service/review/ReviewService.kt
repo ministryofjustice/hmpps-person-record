@@ -28,8 +28,5 @@ class ReviewService(
     return reviewRepository.save(review)
   }
 
-  private fun PersonKeyEntity.getReviewOrNull(): ReviewEntity? {
-    val x = reviewRepository.findByClustersClusterTypeAndClustersPersonKey(ClusterType.PRIMARY, this)
-    return x
-  }
+  private fun PersonKeyEntity.getReviewOrNull() = reviewRepository.findByClustersClusterTypeAndClustersPersonKey(ClusterType.PRIMARY, this)
 }
