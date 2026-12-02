@@ -32,27 +32,6 @@ class PrisonAPIIdentifiersControllerIntTest : WebTestBase() {
           expectedStatus = NOT_IMPLEMENTED,
         )
       }
-
-      @Test
-      fun `should return not implemented when including aliases`() {
-        sendGetRequestAsserted<Unit>(
-          url = "${identifiersUrl(randomPrisonNumber())}?includeAliases=true",
-          roles = listOf(API_READ_ONLY),
-          expectedStatus = NOT_IMPLEMENTED,
-        )
-      }
-    }
-
-    @Nested
-    inner class Validation {
-      @Test
-      fun `should return bad request when includeAliases is not a boolean`() {
-        sendGetRequestAsserted<String>(
-          url = "${identifiersUrl(randomPrisonNumber())}?includeAliases=notABoolean",
-          roles = listOf(API_READ_ONLY),
-          expectedStatus = BAD_REQUEST,
-        )
-      }
     }
 
     @Nested
@@ -79,7 +58,7 @@ class PrisonAPIIdentifiersControllerIntTest : WebTestBase() {
   }
 
   @Nested
-  @DisplayName("GET /person/prison/{prisonNumber}/aliases/{cprAliasId}/identifiers/{cprIdentifierId}")
+  @DisplayName("GET /person/prison/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
   inner class GetAliasIdentifierByPrisonNumber {
 
     @Nested
@@ -118,7 +97,7 @@ class PrisonAPIIdentifiersControllerIntTest : WebTestBase() {
   }
 
   @Nested
-  @DisplayName("PUT /person/prison/{prisonNumber}/aliases/{cprAliasId}/identifiers/{cprIdentifierId}")
+  @DisplayName("PUT /person/prison/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
   inner class UpdateAliasIdentifierByPrisonNumber {
 
     @Nested
@@ -239,18 +218,20 @@ class PrisonAPIIdentifiersControllerIntTest : WebTestBase() {
 
   private fun identifiersUrl(prisonNumber: String) = "/person/prison/$prisonNumber/identifiers"
 
-  private fun aliasIdentifierUrl(prisonNumber: String) = "/person/prison/$prisonNumber/aliases/${UUID.randomUUID()}/identifiers/${UUID.randomUUID()}"
+  private fun aliasIdentifierUrl(prisonNumber: String) = "/person/prison/$prisonNumber/aliases/identifiers/${UUID.randomUUID()}"
 
   private fun validCreateRequest() = PrisonIdentifierCreateRequest(
     identifierType = PNC,
     identifier = "1231/XX/121",
     comment = "Important info",
+    verified = true,
     userId = "TEST",
   )
 
   private fun validUpdateRequest() = PrisonIdentifierUpdateRequest(
     identifier = "1231/XX/121",
     comment = "Important info",
+    verified = true,
     userId = "TEST",
   )
 }
