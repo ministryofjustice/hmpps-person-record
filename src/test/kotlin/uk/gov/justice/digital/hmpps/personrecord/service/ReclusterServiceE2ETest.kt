@@ -281,10 +281,21 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
       clusterThree.assertClusterIsOfSize(1)
       clusterThree.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+      val clusterThreeReviews = clusterThree.getReviews()
+      assertThat(clusterThreeReviews).hasSize(1)
+      clusterThreeReviews.first().assertReviewSize(3)
+
       clusterOne.assertClusterIsOfSize(1)
       clusterOne.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+      val clusterOneReviews = clusterOne.getReviews()
+      assertThat(clusterOneReviews).hasSize(1)
+      clusterOneReviews.first().assertReviewSize(3)
+
       clusterTwo.assertClusterIsOfSize(1)
       clusterTwo.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+      val clusterTwoReviews = clusterTwo.getReviews()
+      assertThat(clusterTwoReviews).hasSize(1)
+      clusterTwoReviews.first().assertReviewSize(3)
     }
 
     @Test
