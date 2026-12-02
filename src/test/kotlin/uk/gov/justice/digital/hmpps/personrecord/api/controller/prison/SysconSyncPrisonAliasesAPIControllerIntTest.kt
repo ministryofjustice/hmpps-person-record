@@ -377,6 +377,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)!!
         assertThat(updatedPerson.getPrimaryName().updateId).isEqualTo(primaryName.updateId)
         assertThat(updatedPerson.getPrimaryName().lastName).isEqualTo(request.lastName)
+        assertThat(updatedPerson.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.W9)
       }
     }
 
