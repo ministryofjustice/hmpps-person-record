@@ -211,7 +211,6 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(populatedReferencesUpdateIdCount).isEqualTo(6)
       assertThat(personEntity.getPnc()).isEqualTo(pnc)
       assertThat(personEntity.getCro()).isEqualTo(cro)
-      print(additionalIdentifierCodeOne) // this will occasionally fail if the identifierType is CRO or PNC
       assertThat(personEntity.references.getType(IdentifierType.fromProbation(additionalIdentifierCodeOne)).first()).isEqualTo(additionalIdentifierValueOne)
       assertThat(personEntity.references.getType(UNKNOWN).first()).isEqualTo("2222")
       assertThat(personEntity.references.getType(NINO)).containsExactlyInAnyOrder(identifierNinoValue, additionalIdentifierNinoValue)
