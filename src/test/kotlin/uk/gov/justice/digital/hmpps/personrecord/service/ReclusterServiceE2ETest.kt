@@ -242,7 +242,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should not cluster-merge upon update when two clusters both have exclude markers that match`() {
+    fun `should not cluster-merge upon update when clusters have exclude markers that match and should raise all for review`() {
       val recordACrn = randomCrn()
       val recordBCrn = randomCrn()
       val basePersonDataOne = createRandomProbationCase()
@@ -266,23 +266,25 @@ class ReclusterServiceE2ETest : E2ETestBase() {
         unmergedSetup = ApiResponseSetup.from(basePersonDataOne, recordBCrn),
       )
       checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UNMERGED)
-
-      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne.withChangedMatchDetails(), recordACrn))
-      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UPDATED)
-
       val clusterTwo = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+
       clusterOne.assertClusterIsOfSize(1)
       clusterOne.assertClusterStatus(ACTIVE)
       clusterTwo.assertClusterIsOfSize(1)
       clusterTwo.assertClusterStatus(ACTIVE)
-    }
 
-    @Test
-    fun `should cluster-merge upon update when one of three clusters has status of override conflict`() {
-    }
+      val recordCCrn = randomCrn()
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordCCrn))
+      val clusterThree = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
 
-    @Test
-    fun `should not cluster-merge upon update when two of three clusters has status of override conflict`() {
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordCCrn))
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
+      clusterThree.assertClusterIsOfSize(1)
+      clusterThree.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+      clusterOne.assertClusterIsOfSize(1)
+      clusterOne.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
+      clusterTwo.assertClusterIsOfSize(1)
+      clusterTwo.assertClusterStatus(NEEDS_ATTENTION, OVERRIDE_CONFLICT)
     }
 
     @Test
