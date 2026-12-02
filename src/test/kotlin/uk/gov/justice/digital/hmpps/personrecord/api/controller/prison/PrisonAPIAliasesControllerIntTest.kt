@@ -18,7 +18,6 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSex
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.DpsPrisonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasCreateRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpdateRequest
@@ -164,19 +163,6 @@ class PrisonAPIAliasesControllerIntTest(
             birthPlace = "London",
             birthCountry = CountryCode.GBR,
             suffix = PrisonPseudonymSuffix.II,
-            identifiers = listOf(
-              DpsPrisonIdentifier(
-                cprIdentifierId = identifier.updateId.toString(),
-                type = IdentifierType.PNC,
-                value = "2000/1234567A",
-                comment = "Some comment",
-                verified = true,
-                createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
-                createUserId = "identifierCreateUser",
-                modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
-                modifyUserId = "identifierModifyUser",
-              ),
-            ),
             createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
             createUserId = "aliasCreateUser",
             modifyDateTime = LocalDateTime.of(2021, 2, 2, 13, 0),
