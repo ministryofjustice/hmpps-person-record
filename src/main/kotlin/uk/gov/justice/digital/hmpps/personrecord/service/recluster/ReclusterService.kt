@@ -140,6 +140,7 @@ class ReclusterService(
 
   private fun List<PersonEntity>.collectDistinctClusters(): List<PersonKeyEntity> = this.groupBy { it.personKey!! }.map { it.key }.distinctBy { it.id }
 
+  // TODO: once PersonKeyService.containsExcludeOverrides fucntion is fixed/review, move it there
   private fun List<PersonKeyEntity>.containsExcludeOverrides(): Boolean {
     this.forEach { cluster ->
       val thisClusterScopes = cluster.getExcludeScopes().map { it.scope }
