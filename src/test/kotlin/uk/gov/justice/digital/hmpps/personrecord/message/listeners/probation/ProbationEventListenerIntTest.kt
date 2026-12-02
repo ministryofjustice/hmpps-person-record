@@ -205,7 +205,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(personEntity.personKey?.status).isEqualTo(UUIDStatusType.ACTIVE)
       assertThat(personEntity.crn).isEqualTo(crn)
       assertThat(personEntity.dateOfDeath).isEqualTo(dateOfDeath)
-      assertThat(personEntity.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(ethnicity))
+      assertThat(personEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(ethnicity))
 
       val populatedReferencesUpdateIdCount = personEntity.references.count { it.updateId != null }
       assertThat(populatedReferencesUpdateIdCount).isEqualTo(6)
@@ -327,8 +327,8 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(personEntity.getPnc()).isEqualTo(originalDetails.identifiers.pnc)
       assertThat(personEntity.getPrimaryName().sexCode).isEqualTo(SexCode.from(originalDetails))
       assertThat(personEntity.dateOfDeath).isNull()
-      assertThat(personEntity.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(originalDetails.ethnicity?.value))
       assertThat(personEntity.religion).isNull()
+      assertThat(personEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(originalDetails.ethnicity?.value))
       assertThat(personEntity.genderIdentity).isNull()
       assertThat(personEntity.selfDescribedGenderIdentity).isNull()
       assertThat(personEntity.getPrimaryName().titleCode).isEqualTo(TitleCode.from(originalDetails.title?.value))
@@ -352,11 +352,10 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(updatedLastModified).isAfter(createdLastModified)
       assertThat(updatedPersonEntity.getPrimaryName().dateOfBirth).isEqualTo(changedPersonDetails.dateOfBirth)
 
-      assertThat(updatedPersonEntity.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(changedPersonDetails.ethnicity?.value))
-
       checkNationalities(updatedPersonEntity.nationalities, listOfNotNull(changedPersonDetails.nationality?.value, changedPersonDetails.secondNationality?.value))
 
       assertThat(updatedPersonEntity.getPrimaryName().titleCode).isEqualTo(TitleCode.from(changedPersonDetails.title?.value))
+      assertThat(updatedPersonEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(changedPersonDetails.ethnicity?.value))
       assertThat(updatedPersonEntity.sexualOrientation).isEqualTo(SexualOrientation.fromProbation(changedPersonDetails))
       assertThat(updatedPersonEntity.religion!!.name).isEqualTo(changedPersonDetails.religion?.value)
       assertThat(updatedPersonEntity.genderIdentity).isEqualTo(GenderIdentityCode.from(changedPersonDetails))

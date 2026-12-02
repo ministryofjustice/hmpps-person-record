@@ -225,7 +225,7 @@ class PrisonEventListenerIntTest(
         assertThat(personEntity.nationalities.size).isEqualTo(1)
         assertThat(personEntity.nationalities.first().nationalityCode.name).isEqualTo(NationalityCode.fromPrisonMapping(nationality)?.name)
         assertThat(personEntity.nationalities.first().nationalityCode.description).isEqualTo(NationalityCode.fromPrisonMapping(nationality)?.description)
-        assertThat(personEntity.ethnicityCode).isEqualTo(EthnicityCode.fromPrison(ethnicity))
+        assertThat(personEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromPrison(ethnicity))
       }
 
       checkEventLogExist(prisonNumber, CPRLogEvents.CPR_RECORD_UPDATED)

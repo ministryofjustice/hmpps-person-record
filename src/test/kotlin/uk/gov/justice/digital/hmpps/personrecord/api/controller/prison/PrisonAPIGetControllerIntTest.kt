@@ -112,7 +112,7 @@ class PrisonAPIGetControllerIntTest : WebTestBase() {
       )
 
       val canonicalReligion = CanonicalReligion(code = prisonPerson.religion?.name, description = prisonPerson.religion?.description)
-      val canonicalEthnicity = CanonicalEthnicity.from(prisonPerson.ethnicityCode)
+      val canonicalEthnicity = CanonicalEthnicity.from(person.getPrimaryName().ethnicityCode)
       assertThat(responseBody.cprUUID).isNull()
       assertThat(responseBody.firstName).isEqualTo(person.getPrimaryName().firstName)
       assertThat(responseBody.middleNames).isEqualTo(person.getPrimaryName().middleNames)

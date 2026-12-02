@@ -55,7 +55,6 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressUsageCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomArrestSummonsNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBoolean
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBuildingNumber
-import uk.gov.justice.digital.hmpps.personrecord.test.randomCommonPlatformEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCountryCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
@@ -104,7 +103,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
         val postcode = randomPostcode()
         val nationality = randomNationalityCode()
         val religion = ReligionCode.entries.random()
-        val ethnicity = randomCommonPlatformEthnicity()
+        val ethnicity = randomProbationEthnicity()
         val primarySex = randomProbationSexCode()
         val aliasSex1 = randomProbationSexCode()
         val aliasSex2 = randomProbationSexCode()
@@ -143,7 +142,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
             prisonNumber = prisonNumber,
             nationalities = listOf(nationality),
             religion = religion,
-            ethnicityCode = EthnicityCode.fromCommonPlatform(ethnicity),
+            ethnicityCode = EthnicityCode.fromProbation(ethnicity),
             aliases = listOf(
               Alias(
                 firstName = firstName,
@@ -563,8 +562,8 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
 
         val offender = awaitNotNull { personRepository.findByCrn(probationCase.identifiers.crn!!) }
         assertThat(offender.getPnc()).isEqualTo(probationCase.identifiers.pnc)
-        assertThat(offender.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(probationCase.ethnicity?.value))
         assertThat(offender.getCro()).isEqualTo(probationCase.identifiers.cro)
+        assertThat(offender.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(probationCase.ethnicity?.value))
         assertThat(offender.getAliases().size).isEqualTo(1)
         val firstOffenderAlias = offender.getAliases()[0]
         val firstProbationCaseAlias = probationCase.aliases?.get(0)

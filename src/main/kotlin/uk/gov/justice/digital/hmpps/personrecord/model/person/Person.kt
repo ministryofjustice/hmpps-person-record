@@ -9,7 +9,6 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.Prisoner.
 import uk.gov.justice.digital.hmpps.personrecord.extensions.nullIfBlank
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
@@ -60,8 +59,6 @@ data class Person(
   val sexualOrientation: SexualOrientation? = null,
   val disability: Boolean? = null,
   val immigrationStatus: Boolean? = null,
-  val birthplace: String? = null,
-  val birthCountryCode: CountryCode? = null,
 ) {
 
   companion object {
@@ -224,7 +221,7 @@ data class Person(
       nationalities = existingPersonEntity.nationalities.map { it.nationalityCode },
       nationalityNotes = existingPersonEntity.nationalityNotes,
       religion = existingPersonEntity.religion,
-      ethnicityCode = existingPersonEntity.ethnicityCode,
+      ethnicityCode = existingPersonEntity.getPrimaryName().ethnicityCode,
       contacts = existingPersonEntity.contacts.map { Contact.from(it) },
       addresses = existingPersonEntity.addresses.map { Address.from(it) },
       references = existingPersonEntity.references.map { Reference.from(it) }.sortedBy { it.identifierValue },
@@ -237,8 +234,6 @@ data class Person(
       sexualOrientation = existingPersonEntity.sexualOrientation,
       disability = existingPersonEntity.disability,
       immigrationStatus = existingPersonEntity.immigrationStatus,
-      birthplace = existingPersonEntity.birthplace,
-      birthCountryCode = existingPersonEntity.birthCountryCode,
     )
   }
 

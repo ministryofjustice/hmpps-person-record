@@ -19,8 +19,8 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymReposit
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.ALIAS
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
@@ -355,7 +355,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
 
         val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)!!
         assertThat(updatedPerson.getPrimaryName().updateId).isEqualTo(primaryName.updateId)
-        assertThat(updatedPerson.ethnicityCode).isEqualTo(personEntity.ethnicityCode)
+        assertThat(updatedPerson.getPrimaryName().ethnicityCode).isEqualTo(personEntity.getPrimaryName().ethnicityCode)
         assertThat(updatedPerson.references.filter { it.pseudonym?.id == alias.id }).isEmpty()
       }
 
@@ -379,7 +379,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)!!
         assertThat(updatedPerson.getPrimaryName().updateId).isEqualTo(primaryName.updateId)
         assertThat(updatedPerson.getPrimaryName().lastName).isEqualTo(request.lastName)
-        assertThat(updatedPerson.ethnicityCode).isEqualTo(EthnicityCode.W9)
+        assertThat(updatedPerson.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.W9)
       }
     }
 
@@ -656,7 +656,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     }
 
     fun assertPseudonymMatches(request: PrisonAlias, entity: PseudonymEntity) {
-      assertThat(entity.nameType).isEqualTo(if (request.isPrimary) NameType.PRIMARY else NameType.ALIAS)
+      assertThat(entity.nameType).isEqualTo(if (request.isPrimary) PRIMARY else ALIAS)
       assertThat(entity.titleCode).isEqualTo(request.titleCode)
       assertThat(entity.firstName).isEqualTo(request.firstName)
       assertThat(entity.middleNames).isEqualTo(request.middleNames)
