@@ -138,7 +138,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val selfDescribedGenderIdentity = randomName()
 
       val additionalIdentifierValueOne = randomName()
-      val additionalIdentifierCodeOne = randomProbationAdditionalIdentifierCode()
+      val additionalIdentifierCodeOne = getRandomAdditionalIdentifierNotPncOrCroOrUnknown()
 
       val identifierNinoValue = randomNationalInsuranceNumber()
       val additionalIdentifierNinoValue = randomNationalInsuranceNumber()
@@ -211,6 +211,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(populatedReferencesUpdateIdCount).isEqualTo(6)
       assertThat(personEntity.getPnc()).isEqualTo(pnc)
       assertThat(personEntity.getCro()).isEqualTo(cro)
+      print(additionalIdentifierCodeOne) // this will occasionally fail if the identifierType is CRO or PNC
       assertThat(personEntity.references.getType(IdentifierType.fromProbation(additionalIdentifierCodeOne)).first()).isEqualTo(additionalIdentifierValueOne)
       assertThat(personEntity.references.getType(UNKNOWN).first()).isEqualTo("2222")
       assertThat(personEntity.references.getType(NINO)).containsExactlyInAnyOrder(identifierNinoValue, additionalIdentifierNinoValue)
@@ -258,6 +259,8 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       checkEventLogExist(crn, CPRLogEvents.CPR_RECORD_CREATED)
       checkTelemetry(CPR_UUID_CREATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to crn))
     }
+
+    private fun getRandomAdditionalIdentifierNotPncOrCroOrUnknown(): String = randomProbationAdditionalIdentifierCode().takeUnless { it in listOf("PNC", "CRO", "UNKNOWN") } ?: getRandomAdditionalIdentifierNotPncOrCroOrUnknown()
 
     @Test
     fun `should not save addresses when saving person level data`() {
