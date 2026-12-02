@@ -9,15 +9,27 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSe
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import java.util.UUID
 
 @Component
 class PrisonAliasesHandler(
+  private val personRepository: PersonRepository,
   private val pseudonymRepository: PseudonymRepository,
   private val prisonPseudonymRepository: PrisonPseudonymRepository,
 ) {
+
+  @Transactional(readOnly = true)
+  fun getAll(prisonNumber: String): List<PrisonAliasResponse> {
+    val person = personRepository.findByPrisonNumber(prisonNumber)
+      ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
+    return person.pseudonyms
+      // same sort order as Prison API
+      .sortedByDescending { it.createDateTime }
+      .map { it.toPrisonAliasResponse(prisonNumber) }
+  }
 
   @Transactional(readOnly = true)
   fun get(prisonNumber: String, cprAliasId: String): PrisonAliasResponse = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))

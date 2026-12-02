@@ -37,7 +37,7 @@ class PrisonAPIAliasesController(
   @GetMapping("/{prisonNumber}/aliases")
   fun getAliasesByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-  ): ResponseEntity<List<PrisonAliasResponse>> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ): List<PrisonAliasResponse> = prisonAliasesHandler.getAll(prisonNumber)
 
   @Operation(
     description = "Retrieve a single alias for the prisoner by Prison Number and alias id. Role required is **$API_READ_ONLY**. ",
