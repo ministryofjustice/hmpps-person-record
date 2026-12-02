@@ -40,7 +40,7 @@ dependencies {
 
   testImplementation("org.wiremock:wiremock-standalone:3.13.2")
 
-  testImplementation("org.awaitility:awaitility-kotlin:4.3.0")
+  testImplementation("org.awaitility:awaitility-kotlin:4.4.0")
   testImplementation("org.jmock:jmock:2.13.1")
   testImplementation("uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter-test:3.1.0")
   testImplementation("org.springframework.boot:spring-boot-starter-webclient-test")
@@ -99,7 +99,6 @@ tasks.register<Test>("pactTest") {
   systemProperty("pactbroker.url", System.getenv("PACT_BROKER_URL"))
   systemProperty("pactbroker.auth.username", System.getenv("PACT_BROKER_USERNAME") ?: "")
   systemProperty("pactbroker.auth.password", System.getenv("PACT_BROKER_PASSWORD") ?: "")
-  systemProperty("pactbroker.enablePending", System.getenv("PACT_ENABLE_PENDING") ?: "false")
 
   val consumerBranch = System.getenv("PACT_CONSUMER_BRANCH") ?: ""
   val requestedConsumerName = System.getenv("PACT_CONSUMER_NAME") ?: ""

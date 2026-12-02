@@ -15,7 +15,7 @@ enum class IdentifierType(val description: String) {
   URN("CPS Unique Reference Number"),
   CRO("Criminal Records Office Number"),
   TBRI("Did Not Enter Prison Tagged Bail Rel"),
-  DRIVER_LICENSE_NUMBER("Driving Licence"), // DL in the spreadsheet - 75170 records in production
+  DL("Driving Licence"),
   DNOMS("Duplicate NOMIS Number"),
   XIMMN("Former Immigration Number"),
   XNOMS("Former NOMS Number"),
@@ -53,15 +53,15 @@ enum class IdentifierType(val description: String) {
   YJAF("Young Justice Application Framework Identifier"),
   YCRN("Youth Offending Team Identifier/CRN"),
 
-  // existing CPR types have duplicate mappings - require migration
-  DRL("Driving Licence"), // DELIUS USE - 1621 records in production - maps to our existing DRIVER_LICENSE_NUMBER and DL in the spreadsheet
-
-  // new types that replace existing ones - require migration
-  DL("Driving Licence"), // replaces existing DRIVER_LICENSE_NUMBER and DRL
-
   // deprecated - to be migrated
   @Deprecated("Use NINO instead")
   NATIONAL_INSURANCE_NUMBER("National Insurance Number"), // NINO in the spreadsheet - 248603 records in production
+
+  @Deprecated("Use DL instead")
+  DRIVER_LICENSE_NUMBER("Driving Licence"), // DL in the spreadsheet - 75170 records in production
+
+  @Deprecated("Use DL instead")
+  DRL("Driving Licence"), // DELIUS USE - 1621 records in production - maps to our existing DRIVER_LICENSE_NUMBER and DL in the spreadsheet
 
   @Deprecated("Use PASS instead")
   PST("Passport Number"), // PASS in the spreadsheet - 129 records in production
