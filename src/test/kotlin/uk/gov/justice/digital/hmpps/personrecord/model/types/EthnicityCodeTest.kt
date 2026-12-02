@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.personrecord.model.types
 
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -58,6 +59,7 @@ class EthnicityCodeTest {
       name = OffenderName(firstName = randomName()),
     )
     val person = Person.from(probationCase)
+    assertThat(person.ethnicityCode).isEqualTo(cprEthnicityCode)
   }
 
   @ParameterizedTest
@@ -71,6 +73,7 @@ class EthnicityCodeTest {
       dateOfBirth = randomDate(),
     )
     val person = Person.from(prisoner)
+    assertThat(person.ethnicityCode).isEqualTo(cprEthnicityCode)
   }
 
   @ParameterizedTest
@@ -86,6 +89,7 @@ class EthnicityCodeTest {
       ),
     )
     val person = Person.from(defendant)
+    assertThat(person.ethnicityCode).isEqualTo(cprEthnicityCode)
   }
 
   companion object {
