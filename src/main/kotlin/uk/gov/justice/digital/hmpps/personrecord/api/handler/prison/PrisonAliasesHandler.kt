@@ -7,7 +7,6 @@ import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.Resou
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSex
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.DpsPrisonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
@@ -42,7 +41,6 @@ class PrisonAliasesHandler(
       birthPlace = birthplace,
       birthCountry = birthCountryCode,
       suffix = prisonPseudonym?.suffix,
-      identifiers = references.map { DpsPrisonIdentifier.from(it) },
       createDateTime = createDateTime,
       createUserId = createUserId,
       modifyDateTime = modifyDateTime,

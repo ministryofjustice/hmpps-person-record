@@ -41,8 +41,6 @@ data class PrisonAliasResponse(
   val birthCountry: CountryCode? = null,
   @Schema(description = "Suffix")
   val suffix: PrisonPseudonymSuffix? = null,
-  @Schema(description = "List of identifiers associated with this alias")
-  val identifiers: List<DpsPrisonIdentifier> = emptyList(),
   @Schema(description = "The alias create date and time", example = "2000-01-01T12:00:00")
   val createDateTime: LocalDateTime? = null,
   @Schema(description = "The alias create user id", example = "jdoe")
