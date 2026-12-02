@@ -241,13 +241,8 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       clusterFour.assertClusterStatus(ACTIVE)
     }
 
-//    @Test
-//    fun `should cluster-merge upon update when removing cluster has status override conflict and joining cluster is active only if exclude markers don't match`() {
-    // don't forget the overide conflict asssertion being carried over and review table
-//    }
-
     @Test
-    fun `should not cluster-merge upon update when removing cluster is active and joining cluster has status override conflict when exclude markers do match`() {
+    fun `should not cluster-merge upon update when two clusters both have exclude markers that match`() {
       val recordACrn = randomCrn()
       val recordBCrn = randomCrn()
       val basePersonDataOne = createRandomProbationCase()
@@ -264,33 +259,31 @@ class ReclusterServiceE2ETest : E2ETestBase() {
         ),
       )
 
-      val baseDateForUnmergedARecord = createRandomProbationCase()
       probationUnmergeEventAndResponseSetup(
         recordACrn,
         recordBCrn,
-        reactivatedSetup = ApiResponseSetup.from(baseDateForUnmergedARecord),
-        unmergedSetup = ApiResponseSetup.from(basePersonDataOne),
+        reactivatedSetup = ApiResponseSetup.from(basePersonDataOne, recordACrn),
+        unmergedSetup = ApiResponseSetup.from(basePersonDataOne, recordBCrn),
       )
       checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UNMERGED)
+
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne.withChangedMatchDetails(), recordACrn))
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UPDATED)
 
       val clusterTwo = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
       clusterOne.assertClusterIsOfSize(1)
       clusterOne.assertClusterStatus(ACTIVE)
       clusterTwo.assertClusterIsOfSize(1)
       clusterTwo.assertClusterStatus(ACTIVE)
-
-      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordACrn))
-      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UPDATED)
-
-      clusterOne.assertClusterIsOfSize(1)
-//      clusterOne.assertClusterStatus()
-      clusterTwo.assertClusterIsOfSize(1)
-//      clusterTwo.assertClusterStatus()
     }
 
-//    @Test
-//    fun `should not cluster-merge upon update when removing cluster has status override conflict and joining cluster is active when exclude markers do match`() {
-//    }
+    @Test
+    fun `should cluster-merge upon update when one of three clusters has status of override conflict`() {
+    }
+
+    @Test
+    fun `should not cluster-merge upon update when two of three clusters has status of override conflict`() {
+    }
 
     @Test
     fun `should change from needs attention status to active when the non-matching record is updated to match the other records in the cluster plus another one which is added to the cluster`() {
