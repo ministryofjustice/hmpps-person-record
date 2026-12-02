@@ -9,6 +9,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECO
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.NomisIdentifierId
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
@@ -448,13 +449,94 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     inner class SuccessfulProcessing {
 
       @Test
-      fun `should respond with 501 as not currently implemented`() {
-        webTestClient.delete()
-          .uri(aliasUrl(randomPrisonNumber(), randomCprAliasId()))
+      fun `should delete the alias along with its identifiers and prison fields, leaving the primary name untouched`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val prisonNumber = randomPrisonNumber()
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val alias = personEntity.getAliases().single()
+        val primaryName = personEntity.getPrimaryName()
+        prisonPseudonymRepository.saveAndFlush(PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN, suffix = PrisonPseudonymSuffix.I))
+        webTestClient.put()
+          .uri("${aliasUrl(prisonNumber, alias.updateId.toString())}/identifiers")
+          .bodyValue(PrisonIdentifiersRequest(identifiers = prisonAlias().identifiers))
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
-          .isEqualTo(501)
+          .is2xxSuccessful
+        assertThat(personRepository.findByPrisonNumber(prisonNumber)!!.references.filter { it.pseudonym?.id == alias.id }).isNotEmpty()
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, alias.updateId.toString()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isNoContent
+
+        assertThat(pseudonymRepository.findByUpdateId(alias.updateId!!)).isNull()
+        assertThat(prisonPseudonymRepository.findById(alias.id!!)).isEmpty()
+        val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)!!
+        assertThat(updatedPerson.pseudonyms).hasSize(1)
+        assertThat(updatedPerson.getPrimaryName().updateId).isEqualTo(primaryName.updateId)
+        assertThat(updatedPerson.references.filter { it.pseudonym?.id == alias.id }).isEmpty()
+      }
+    }
+
+    @Nested
+    inner class Validation {
+
+      @Test
+      fun `should return bad request when deleting the primary alias`() {
+        val prisonNumber = randomPrisonNumber()
+        val primaryName = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)).getPrimaryName()
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, primaryName.updateId.toString()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isBadRequest
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Bad request: Cannot delete primary alias ${primaryName.updateId} for person with $prisonNumber")
+
+        assertThat(pseudonymRepository.findByUpdateId(primaryName.updateId!!)).isNotNull()
+      }
+
+      @Test
+      fun `should return bad request when deleting the last alias`() {
+        val prisonNumber = randomPrisonNumber()
+        val onlyName = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber).copy(aliases = emptyList())).getPrimaryName()
+        onlyName.nameType = ALIAS
+        pseudonymRepository.saveAndFlush(onlyName)
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, onlyName.updateId.toString()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isBadRequest
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Bad request: Cannot delete last alias ${onlyName.updateId} for person with $prisonNumber")
+
+        assertThat(pseudonymRepository.findByUpdateId(onlyName.updateId!!)).isNotNull()
+      }
+
+      @Test
+      fun `should return not found when the alias does not exist`() {
+        val prisonNumber = randomPrisonNumber()
+        val cprAliasId = randomCprAliasId()
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, cprAliasId))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isNotFound
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Not found: Alias with $cprAliasId not found for person with $prisonNumber")
       }
     }
 
@@ -478,6 +560,50 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       fun `should return UNAUTHORIZED 401 when role is not set`() {
         webTestClient.delete()
           .uri(aliasUrl(randomPrisonNumber(), randomCprAliasId()))
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+  }
+
+  @Nested
+  inner class Delete {
+
+    @Nested
+    inner class SuccessfulProcessing {
+
+      @Test
+      fun `should respond with 501 as not currently implemented`() {
+        webTestClient.delete()
+          .uri(deleteUrl(randomPrisonNumber()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isEqualTo(501)
+      }
+    }
+
+    @Nested
+    inner class Auth {
+
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.delete()
+          .uri(deleteUrl(randomPrisonNumber()))
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Forbidden: Access Denied")
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.delete()
+          .uri(deleteUrl(randomPrisonNumber()))
           .exchange()
           .expectStatus()
           .isUnauthorized
@@ -519,6 +645,8 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
   private fun aliasesUrl(prisonNumber: String) = "/syscon-sync/person/$prisonNumber/alias"
 
   private fun aliasUrl(prisonNumber: String, cprAliasId: String) = "/syscon-sync/person/$prisonNumber/alias/$cprAliasId"
+
+  private fun deleteUrl(prisonNumber: String) = "/syscon-sync/person/$prisonNumber"
 
   companion object {
 

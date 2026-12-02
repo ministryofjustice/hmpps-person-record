@@ -32,6 +32,23 @@ class SyncAliasesHandler(
     }
   }
 
+  @Transactional
+  fun handleDelete(prisonNumber: String, cprAliasId: String) {
+    val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
+      ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
+    if (pseudonymEntity.nameType == PRIMARY) {
+      throw IllegalArgumentException("Cannot delete primary alias $cprAliasId for person with $prisonNumber")
+    }
+    if (pseudonymEntity.person!!.pseudonyms.size <= 1) {
+      throw IllegalArgumentException("Cannot delete last alias $cprAliasId for person with $prisonNumber")
+    }
+
+    personService.processUpdateAndPublish(pseudonymEntity.person!!) { personEntity ->
+      personEntity.references.removeIf { it.pseudonym?.id == pseudonymEntity.id }
+      personEntity.pseudonyms.removeIf { it.id == pseudonymEntity.id }
+    }
+  }
+
   @Transactional(readOnly = true)
   fun handleGet(prisonNumber: String, cprAliasId: String): PrisonAlias {
     val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
