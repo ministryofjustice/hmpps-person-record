@@ -18,6 +18,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.recluster.ReclusterServ
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECLUSTER_CLUSTER_RECORDS_NOT_LINKED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECLUSTER_MERGE
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECLUSTER_SELF_HEALED
+import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_MERGED
 import uk.gov.justice.digital.hmpps.personrecord.test.messages.CommonPlatformHearingSetup
 import uk.gov.justice.digital.hmpps.personrecord.test.messages.CommonPlatformHearingSetupAddress
 import uk.gov.justice.digital.hmpps.personrecord.test.messages.CommonPlatformHearingSetupAlias
@@ -166,7 +167,78 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should cluster-merge upon update when removing cluster is active and joining cluster has status override conflict only if exclude markers don't match`() {
+    fun `should cluster-merge upon update when two clusters both have exclude markers but exclude markers don't match`() {
+      // person create, merge and unmerge on cluster one
+      val recordACrn = randomCrn()
+      val recordBCrn = randomCrn()
+      val basePersonDataOne = createRandomProbationCase()
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordACrn))
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordBCrn))
+      val clusterOne = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+
+      probationMergeEventAndResponseSetup(recordACrn, recordBCrn)
+      checkTelemetry(
+        CPR_RECORD_MERGED,
+        mapOf(
+          "FROM_SOURCE_SYSTEM_ID" to recordACrn,
+          "TO_SOURCE_SYSTEM_ID" to recordBCrn,
+        ),
+      )
+
+      val baseDateForUnmergedARecord = createRandomProbationCase()
+      probationUnmergeEventAndResponseSetup(
+        recordACrn,
+        recordBCrn,
+        reactivatedSetup = ApiResponseSetup.from(baseDateForUnmergedARecord, recordACrn), // update recordA during unmerge so we can match recordC later
+        unmergedSetup = ApiResponseSetup.from(basePersonDataOne, recordBCrn),
+      )
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UNMERGED)
+
+      val clusterTwo = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      clusterOne.assertClusterIsOfSize(1)
+      clusterOne.assertClusterStatus(ACTIVE)
+      clusterTwo.assertClusterIsOfSize(1)
+      clusterTwo.assertClusterStatus(ACTIVE)
+
+      // person create, merge and unmerge on cluster two
+      val recordCCrn = randomCrn()
+      val recordDCrn = randomCrn()
+      val basePersonDataTwo = createRandomProbationCase()
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordDCrn))
+      val clusterThree = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+
+      probationMergeEventAndResponseSetup(recordCCrn, recordDCrn)
+      checkTelemetry(
+        CPR_RECORD_MERGED,
+        mapOf(
+          "FROM_SOURCE_SYSTEM_ID" to recordCCrn,
+          "TO_SOURCE_SYSTEM_ID" to recordDCrn,
+        ),
+      )
+
+      probationUnmergeEventAndResponseSetup(
+        recordCCrn,
+        recordDCrn,
+        reactivatedSetup = ApiResponseSetup.from(basePersonDataTwo, recordCCrn),
+        unmergedSetup = ApiResponseSetup.from(basePersonDataTwo, recordDCrn),
+      )
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UNMERGED)
+
+      val clusterFour = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+      clusterThree.assertClusterIsOfSize(1)
+      clusterThree.assertClusterStatus(ACTIVE)
+      clusterFour.assertClusterIsOfSize(1)
+      clusterFour.assertClusterStatus(ACTIVE)
+
+      // update recordC to match recordA (different exclude markers - should join)
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(baseDateForUnmergedARecord, recordCCrn))
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
+
+      clusterThree.assertClusterIsOfSize(1)
+      clusterThree.assertClusterStatus(ACTIVE)
+      clusterFour.assertClusterIsOfSize(2)
+      clusterFour.assertClusterStatus(ACTIVE)
     }
 
 //    @Test
@@ -176,6 +248,44 @@ class ReclusterServiceE2ETest : E2ETestBase() {
 
     @Test
     fun `should not cluster-merge upon update when removing cluster is active and joining cluster has status override conflict when exclude markers do match`() {
+      val recordACrn = randomCrn()
+      val recordBCrn = randomCrn()
+      val basePersonDataOne = createRandomProbationCase()
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordACrn))
+      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordBCrn))
+      val clusterOne = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+
+      probationMergeEventAndResponseSetup(recordACrn, recordBCrn)
+      checkTelemetry(
+        CPR_RECORD_MERGED,
+        mapOf(
+          "FROM_SOURCE_SYSTEM_ID" to recordACrn,
+          "TO_SOURCE_SYSTEM_ID" to recordBCrn,
+        ),
+      )
+
+      val baseDateForUnmergedARecord = createRandomProbationCase()
+      probationUnmergeEventAndResponseSetup(
+        recordACrn,
+        recordBCrn,
+        reactivatedSetup = ApiResponseSetup.from(baseDateForUnmergedARecord),
+        unmergedSetup = ApiResponseSetup.from(basePersonDataOne),
+      )
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UNMERGED)
+
+      val clusterTwo = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      clusterOne.assertClusterIsOfSize(1)
+      clusterOne.assertClusterStatus(ACTIVE)
+      clusterTwo.assertClusterIsOfSize(1)
+      clusterTwo.assertClusterStatus(ACTIVE)
+
+      probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordACrn))
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_UPDATED)
+
+      clusterOne.assertClusterIsOfSize(1)
+//      clusterOne.assertClusterStatus()
+      clusterTwo.assertClusterIsOfSize(1)
+//      clusterTwo.assertClusterStatus()
     }
 
 //    @Test
