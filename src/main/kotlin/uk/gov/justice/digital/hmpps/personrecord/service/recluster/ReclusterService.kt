@@ -2,7 +2,6 @@ package uk.gov.justice.digital.hmpps.personrecord.service.recluster
 
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
-import uk.gov.justice.digital.hmpps.personrecord.client.model.match.isclustervalid.IsClusterValidResponse.Companion.result
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonKeyRepository
@@ -19,7 +18,6 @@ import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.telemetry.RecordTelemetry
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonKeyDeletionService
-import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchResult
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 
@@ -34,59 +32,32 @@ class ReclusterService(
 
   fun recluster(changedRecord: PersonEntity) {
     val cluster = changedRecord.personKey!!
-    when {
-      cluster.clusterIsBrokenAndCanBecomeActive() -> cluster.selfHeal()
-    }
+    selfHealIfBroken(cluster)
     processRecluster(cluster, changedRecord)
   }
 
   private fun processRecluster(cluster: PersonKeyEntity, changedPerson: PersonEntity) {
-    val matchesToChangedRecord: List<PersonMatchResult> =
-      personMatchService.findPersonRecordsAboveFractureThresholdByMatchWeightDesc(changedPerson)
+    val matchesToChangedRecord = personMatchService.findPersonMatches(changedPerson)
     val clusterDetails = ClusterDetails(cluster, changedPerson, matchesToChangedRecord)
-    when {
-      clusterDetails.relationship.isDifferent() -> handleClusterChange(clusterDetails)
+    if (clusterDetails.relationship.isDifferent()) {
+      migratePersonsToMatchingCluster(clusterDetails)
+      handleUnmatchedPersons(clusterDetails)
     }
-  }
-
-  private fun handleClusterChange(clusterDetails: ClusterDetails) {
-    migratePersonsToMatchingCluster(clusterDetails)
-    handleUnmatchedPersons(clusterDetails)
-  }
-
-  private fun handleUnmatchedPersons(clusterDetails: ClusterDetails) {
-    personMatchService.examineIsClusterValid(clusterDetails.cluster).result(
-      isValid = { },
-      isNotValid = { handleInvalidClusterComposition(clusterDetails) },
-    )
   }
 
   private fun migratePersonsToMatchingCluster(clusterDetails: ClusterDetails) {
-    val matchedRecordsClusters: List<PersonKeyEntity> =
-      clusterDetails.shouldJoinRecords
-        .collectDistinctClusters()
-        .removeUpdatedCluster(clusterDetails.cluster)
-    when {
-      matchedRecordsClusters.isNotEmpty() -> checkCombinedClustersIsAValidClusterAndMigrate(matchedRecordsClusters, clusterDetails)
-    }
-  }
-
-  private fun checkCombinedClustersIsAValidClusterAndMigrate(matchedRecordsClusters: List<PersonKeyEntity>, clusterDetails: ClusterDetails) {
+    val matchedRecordsClusters: List<PersonKeyEntity> = clusterDetails.shouldJoinRecords.collectDistinctClusters().removeUpdatedCluster(clusterDetails.cluster)
     if (matchedRecordsClusters.containsExcludeOverrides()) {
       handleExclusionsBetweenMatchedClusters(clusterDetails.cluster, matchedRecordsClusters)
       return
     }
-
-    matchedRecordsClusters.forEach {
-      migratePersonRecordsToMatchingCluster(it, clusterDetails.cluster)
-      deleteOriginalCluster(it)
+    if (matchedRecordsClusters.isNotEmpty()) {
+      matchedRecordsClusters.forEach {
+        migratePersonRecordsToMatchingCluster(it, clusterDetails.cluster)
+        deleteOriginalCluster(it)
+      }
+      publisher.publishEvent(ClusterChanged(clusterDetails.changedPerson.personKey!!))
     }
-    publisher.publishEvent(ClusterChanged(clusterDetails.changedPerson.personKey!!))
-  }
-
-  private fun handleInvalidClusterComposition(clusterDetails: ClusterDetails) {
-    clusterDetails.cluster.setToNeedsAttention(BROKEN_CLUSTER)
-    publisher.publishEvent(BrokenCluster(clusterDetails.cluster))
   }
 
   private fun handleExclusionsBetweenMatchedClusters(cluster: PersonKeyEntity, matchedRecords: List<PersonKeyEntity>) {
@@ -121,9 +92,25 @@ class ReclusterService(
     personKeyDeletionService.deletePersonKey(originalCluster, personEntity)
   }
 
+  private fun handleUnmatchedPersons(clusterDetails: ClusterDetails) {
+    val isClusterValid = personMatchService.examineIsClusterValid(clusterDetails.cluster)
+    if (!isClusterValid.isClusterValid) {
+      handleInvalidClusterComposition(clusterDetails)
+    }
+  }
+
+  private fun handleInvalidClusterComposition(clusterDetails: ClusterDetails) {
+    clusterDetails.cluster.setToNeedsAttention(BROKEN_CLUSTER)
+    publisher.publishEvent(BrokenCluster(clusterDetails.cluster))
+  }
+
   private fun PersonKeyEntity.setToNeedsAttention(reason: UUIDStatusReasonType) {
     this.setAsNeedsAttention(reason)
     personKeyRepository.save(this)
+  }
+
+  private fun selfHealIfBroken(cluster: PersonKeyEntity) {
+    if (cluster.isNotOverrideConflict() && cluster.clusterIsValid()) cluster.selfHeal()
   }
 
   private fun PersonKeyEntity.selfHeal() {
@@ -131,8 +118,6 @@ class ReclusterService(
     personKeyRepository.save(this)
     publisher.publishEvent(SelfHealed(this))
   }
-
-  private fun PersonKeyEntity.clusterIsBrokenAndCanBecomeActive() = this.isNotOverrideConflict() && this.clusterIsValid()
 
   private fun PersonKeyEntity.clusterIsValid() = if (this.hasOneRecord()) true else personMatchService.examineIsClusterValid(this).isClusterValid
 

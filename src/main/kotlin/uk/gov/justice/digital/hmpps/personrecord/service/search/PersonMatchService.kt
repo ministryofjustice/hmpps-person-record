@@ -31,11 +31,11 @@ class PersonMatchService(
   private val jsonMapper: JsonMapper,
 ) {
 
-  fun findClustersToJoin(personEntity: PersonEntity): List<PersonKeyEntity> = findPersonRecordsAboveFractureThresholdByMatchWeightDesc(personEntity)
+  fun findClustersToJoin(personEntity: PersonEntity): List<PersonKeyEntity> = findPersonMatches(personEntity)
     .getClustersThatItCanJoin()
     .collectDistinctClusters()
 
-  fun findPersonRecordsAboveFractureThresholdByMatchWeightDesc(personEntity: PersonEntity): List<PersonMatchResult> {
+  fun findPersonMatches(personEntity: PersonEntity): List<PersonMatchResult> {
     val personScores = collectPersonScores(personEntity)
     val aboveFractureThresholdPersonRecords = getPersonRecords(personScores.getClustersAboveFractureThreshold())
       .allowMatchesWithUUID()
