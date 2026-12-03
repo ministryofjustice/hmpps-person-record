@@ -1,6 +1,5 @@
 package uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon
 
-import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SysconSyncPseudonymHandler.Companion.update
@@ -47,14 +46,6 @@ interface SysconSyncPseudonymHandler {
   }
 }
 
-@Profile("prod | preprod")
-@Component
-@Transactional
-class SysconSyncPseudonymHandlerProd : SysconSyncPseudonymHandler {
-  override fun handleInsert(prisonNumber: String, prisonAlias: PrisonAlias) = SysconAliasMapping()
-}
-
-@Profile("!prod & !preprod")
 @Component
 @Transactional
 class SysconSyncPseudonymHandlerImpl(

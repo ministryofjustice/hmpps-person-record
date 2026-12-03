@@ -12,7 +12,6 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
@@ -23,7 +22,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDateTime
 
 @Suppress("SpringJavaInjectionPointsAutowiringInspection")
-@SpringJUnitConfig(SysconSyncPseudonymHandlerImpl::class, SysconSyncPseudonymHandlerProd::class)
+@SpringJUnitConfig(SysconSyncPseudonymHandlerImpl::class)
 class SysconSyncPseudonymHandlerTest {
   private val prisonNumber = randomPrisonNumber()
   private val prisonAlias = PrisonAlias(
@@ -51,14 +50,17 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `uses the correct pseudonym handler for the active profile`() {
-      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerProd::class.java)
+      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerImpl::class.java)
     }
 
     @Test
-    fun `insert returns an empty alias mapping`() {
-      val result = sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
+    fun `insert creates a person when the person does not exist`() {
+      whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(null)
+      whenever(personService.processCreate(eq(NOMIS), any())).thenReturn(PersonEntity.new(NOMIS))
 
-      assertThat(result).isEqualTo(SysconAliasMapping())
+      sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
+
+      verify(personService).processCreate(eq(NOMIS), any())
     }
   }
 
@@ -68,14 +70,17 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `uses the correct pseudonym handler for the active profile`() {
-      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerProd::class.java)
+      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerImpl::class.java)
     }
 
     @Test
-    fun `insert returns an empty alias mapping`() {
-      val result = sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
+    fun `insert creates a person when the person does not exist`() {
+      whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(null)
+      whenever(personService.processCreate(eq(NOMIS), any())).thenReturn(PersonEntity.new(NOMIS))
 
-      assertThat(result).isEqualTo(SysconAliasMapping())
+      sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
+
+      verify(personService).processCreate(eq(NOMIS), any())
     }
   }
 
