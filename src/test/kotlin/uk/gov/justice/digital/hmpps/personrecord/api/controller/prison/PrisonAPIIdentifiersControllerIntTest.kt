@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.http.HttpStatus.FORBIDDEN
 import org.springframework.http.HttpStatus.NOT_FOUND
 import org.springframework.http.HttpStatus.NOT_IMPLEMENTED
+import org.springframework.http.HttpStatus.NO_CONTENT
 import org.springframework.http.HttpStatus.OK
 import org.springframework.http.HttpStatus.UNAUTHORIZED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
@@ -19,11 +20,19 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifi
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
+import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
+import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
+import uk.gov.justice.digital.hmpps.personrecord.test.randomShortPnc
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -184,18 +193,183 @@ class PrisonAPIIdentifiersControllerIntTest(
   }
 
   @Nested
+  @TestInstance(TestInstance.Lifecycle.PER_CLASS)
   @DisplayName("PUT /person/prison/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
   inner class UpdateAliasIdentifierByPrisonNumber {
+
+    private val prisonNumber = randomPrisonNumber()
+    private lateinit var person: PersonEntity
+    private lateinit var alias: PseudonymEntity
+
+    @BeforeAll
+    fun beforeAll() {
+      person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      alias = person.getAliases().first()
+    }
+
+    private fun createAliasIdentifier(type: IdentifierType = PNC, value: String = PNCIdentifier.from(randomLongPnc()).pncId) = referenceRepository.saveAndFlush(
+      ReferenceEntity(
+        person = person,
+        pseudonym = alias,
+        identifierType = type,
+        identifierValue = value,
+        comment = "Old comment",
+        isVerified = false,
+        createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+        createUserId = "identifierCreateUser",
+      ),
+    )
 
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return not implemented`() {
+      fun `should update the alias identifier`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val identifier = createAliasIdentifier()
+        val newPnc = randomLongPnc()
+
         sendPutRequestAsserted<Unit>(
-          url = aliasIdentifierUrl(randomPrisonNumber()),
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = PrisonIdentifierUpdateRequest(identifier = newPnc, comment = "New comment", verified = true, userId = "updateUser"),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NO_CONTENT,
+        )
+
+        val updated = referenceRepository.findByUpdateId(identifier.updateId!!)!!
+        assertThat(updated.identifierValue).isEqualTo(PNCIdentifier.from(newPnc).pncId)
+        assertThat(updated.comment).isEqualTo("New comment")
+        assertThat(updated.isVerified).isTrue()
+        assertThat(updated.modifyUserId).isEqualTo("updateUser")
+        assertThat(updated.modifyDateTime).isNotNull()
+        assertThat(updated.createUserId).isEqualTo("identifierCreateUser")
+        assertThat(updated.createDateTime).isEqualTo(LocalDateTime.of(2022, 3, 3, 14, 0))
+      }
+
+      @Test
+      fun `should update a CRO alias identifier`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val identifier = createAliasIdentifier(type = CRO, value = CROIdentifier.from(randomCro()).croId)
+        val newCro = randomCro()
+
+        sendPutRequestAsserted<Unit>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = PrisonIdentifierUpdateRequest(identifier = newCro, userId = "updateUser"),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NO_CONTENT,
+        )
+
+        val updated = referenceRepository.findByUpdateId(identifier.updateId!!)!!
+        assertThat(updated.identifierValue).isEqualTo(CROIdentifier.from(newCro).croId)
+        assertThat(updated.comment).isNull()
+        assertThat(updated.isVerified).isFalse()
+      }
+
+      @Test
+      fun `should accept a short form PNC`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val identifier = createAliasIdentifier()
+        val newPnc = randomShortPnc()
+
+        sendPutRequestAsserted<Unit>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = validUpdateRequest().copy(identifier = newPnc),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NO_CONTENT,
+        )
+
+        assertThat(referenceRepository.findByUpdateId(identifier.updateId!!)!!.identifierValue).isEqualTo(PNCIdentifier.from(newPnc).pncId)
+      }
+    }
+
+    @Nested
+    inner class NotFound {
+      @Test
+      fun `should return not found when the identifier does not exist`() {
+        val cprIdentifierId = UUID.randomUUID().toString()
+        val response = sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(prisonNumber, cprIdentifierId),
           body = validUpdateRequest(),
           roles = listOf(PRISON_API_READ_WRITE),
-          expectedStatus = NOT_IMPLEMENTED,
+          expectedStatus = NOT_FOUND,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Identifier with $cprIdentifierId not found for person with $prisonNumber")
+      }
+
+      @Test
+      fun `should return not found when the identifier is not linked to an alias`() {
+        val personLevelIdentifier = referenceRepository.saveAndFlush(
+          ReferenceEntity(person = person, identifierType = PNC, identifierValue = PNCIdentifier.from(randomLongPnc()).pncId),
+        )
+        sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(prisonNumber, personLevelIdentifier.updateId.toString()),
+          body = validUpdateRequest(),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NOT_FOUND,
+        )
+      }
+
+      @Test
+      fun `should return not found when the identifier belongs to a different prisoner`() {
+        val identifier = createAliasIdentifier()
+        sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(randomPrisonNumber(), identifier.updateId.toString()),
+          body = validUpdateRequest(),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NOT_FOUND,
+        )
+      }
+    }
+
+    @Nested
+    inner class BusinessValidation {
+      @Test
+      fun `should return bad request when PNC is invalid`() {
+        val identifier = createAliasIdentifier()
+        val response = sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = validUpdateRequest().copy(identifier = "1231/XX/121"),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Identifier 1231/XX/121 is not valid")
+      }
+
+      @Test
+      fun `should return bad request when CRO is invalid`() {
+        val identifier = createAliasIdentifier(type = CRO, value = CROIdentifier.from(randomCro()).croId)
+        sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = validUpdateRequest().copy(identifier = "not a cro"),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        )
+      }
+
+      @Test
+      fun `should return bad request when the prisoner already has the identifier`() {
+        val existingPnc = randomLongPnc()
+        createAliasIdentifier(value = PNCIdentifier.from(existingPnc).pncId)
+        val identifier = createAliasIdentifier()
+        val response = sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = validUpdateRequest().copy(identifier = existingPnc),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("PNC number $existingPnc already exists for prisoner $prisonNumber")
+      }
+
+      @Test
+      fun `should allow updating an identifier to its existing value`() {
+        val identifier = createAliasIdentifier()
+        sendPutRequestAsserted<Unit>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = validUpdateRequest().copy(identifier = identifier.identifierValue!!),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NO_CONTENT,
         )
       }
     }
