@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.person.PersonDeleted
 import uk.gov.justice.digital.hmpps.personrecord.service.recluster.ReclusterService
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
@@ -16,6 +17,7 @@ class PersonDeletionService(
   private val publisher: ApplicationEventPublisher,
   private val reclusterService: ReclusterService,
   private val personKeyDeletionService: PersonKeyDeletionService,
+  private val prisonReligionRepository: PrisonReligionRepository,
 ) {
 
   @Transactional
@@ -37,6 +39,7 @@ class PersonDeletionService(
   private fun PersonEntity.delete() {
     val cluster = this.personKey
     this.removePersonKeyLink()
+    this.prisonNumber?.let { prisonReligionRepository.deleteAllByPrisonNumber(it) }
     personRepository.delete(this)
     publisher.publishEvent(PersonDeleted(this, cluster))
   }
