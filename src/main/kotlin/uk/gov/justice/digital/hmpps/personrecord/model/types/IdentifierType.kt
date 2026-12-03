@@ -74,6 +74,29 @@ enum class IdentifierType(val description: String) {
   ;
 
   companion object {
+
+    fun prisonIdentifiers() = setOf(
+      CID,
+      CRO,
+      DL,
+      HMPS,
+      HOREF,
+      MERGED,
+      MERGE_HMPS,
+      NINO,
+      NOMS,
+      NPD,
+      PARK,
+      PASS,
+      PNC,
+      PORT_REF,
+      SPNC,
+      STAFF,
+      TBRI,
+      ULN,
+      YJAF,
+    )
+
     fun createProbationIdentifierReferences(probationCase: ProbationCase): List<Reference> {
       val identifiers = createBaseIdentifierReferences(probationCase)
 

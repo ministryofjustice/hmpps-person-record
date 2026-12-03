@@ -22,6 +22,24 @@ enum class TitleCode(val description: String) {
   ;
 
   companion object {
+    fun prisonTitleCodes() = setOf(
+      BR,
+      DME,
+      DR,
+      FR,
+      IMAM,
+      LDY,
+      LRD,
+      MISS,
+      MR,
+      MRS,
+      MS,
+      RABBI,
+      REV,
+      SIR,
+      SR,
+    )
+
     val titleCodeMap: Map<String, TitleCode> = mapOf(
       "MR" to MR,
       "MRS" to MRS,
