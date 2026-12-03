@@ -9,9 +9,6 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domai
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonCreated
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonUpdated
 import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
-import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
-import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
-import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
@@ -23,6 +20,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
 import uk.gov.justice.digital.hmpps.personrecord.test.randomEmail
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
+import uk.gov.justice.digital.hmpps.personrecord.test.randomNationalInsuranceNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonEthnicity
@@ -34,7 +32,9 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomShortPnc
 import uk.gov.justice.digital.hmpps.personrecord.test.randomTitleCode
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
+import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAlias
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupContact
+import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupIdentifier
 import java.lang.Thread.sleep
 
 class PrisonEventListenerIntTest : MessagingTestBase() {
@@ -104,6 +104,39 @@ class PrisonEventListenerIntTest : MessagingTestBase() {
       val actualPersonEntity = personRepository.findByPrisonNumber(prisonNumber)!!
       assertThat(actualPersonEntity.addresses).isEmpty()
       assertThat(actualPersonEntity.contacts).isEmpty()
+    }
+  }
+
+  @Nested
+  inner class PseudonymsAndReferences {
+    @Test
+    fun `should not save pseudonyms and references when saving person level data`() {
+      val prisonNumber = randomPrisonNumber()
+      val existingPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber).copy(aliases = emptyList(), references = emptyList()))
+
+      val pseudonymResponse = ApiResponseSetupAlias(firstName = randomName(), middleName = randomName(), lastName = randomName(), dateOfBirth = randomDate())
+      val referenceResponse = ApiResponseSetupIdentifier(type = "NINO", value = randomNationalInsuranceNumber())
+
+      stubNoMatchesPersonMatch()
+      stubPersonMatchUpsert()
+      prisonUpdateEventAndResponseSetup(
+        ApiResponseSetup(
+          prisonNumber = prisonNumber,
+          firstName = randomName(),
+          pnc = randomShortPnc(),
+          cro = randomCro(),
+          aliases = listOf(pseudonymResponse),
+          identifiers = listOf(referenceResponse),
+        ),
+      )
+
+      checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "NOMIS", "PRISON_NUMBER" to prisonNumber))
+      val actualPersonEntity = personRepository.findByPrisonNumber(prisonNumber)!!
+      assertThat(actualPersonEntity.getAliases()).isEmpty()
+      assertThat(actualPersonEntity.references).isEmpty()
+      assertThat(actualPersonEntity.pseudonyms).hasSize(1)
+      assertThat(actualPersonEntity.getPrimaryName().updateId).isEqualTo(existingPerson.getPrimaryName().updateId)
+      assertThat(actualPersonEntity.getPrimaryName().firstName).isEqualTo(existingPerson.getPrimaryName().firstName)
     }
   }
 
@@ -296,15 +329,4 @@ class PrisonEventListenerIntTest : MessagingTestBase() {
 
     publishPrisonPersonUpdatedEvent(apiResponseSetup.prisonNumber!!)
   }
-
-  private fun assertPseudonymsAndReferencesUnchanged(before: PersonEntity, after: PersonEntity) {
-    assertThat(after.pseudonyms.map { it.pseudonymFields() })
-      .containsExactlyInAnyOrderElementsOf(before.pseudonyms.map { it.pseudonymFields() })
-    assertThat(after.references.map { it.referenceFields() })
-      .containsExactlyInAnyOrderElementsOf(before.references.map { it.referenceFields() })
-  }
-
-  private fun PseudonymEntity.pseudonymFields() = listOf(updateId, nameType, titleCode, firstName, middleNames, lastName, dateOfBirth, sexCode, ethnicityCode)
-
-  private fun ReferenceEntity.referenceFields() = listOf(updateId, identifierType, identifierValue)
 }
