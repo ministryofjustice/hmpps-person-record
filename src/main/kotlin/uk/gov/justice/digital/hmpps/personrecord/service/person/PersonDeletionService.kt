@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
-import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.person.PersonDeleted
 import uk.gov.justice.digital.hmpps.personrecord.service.recluster.ReclusterService
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
@@ -17,16 +16,16 @@ class PersonDeletionService(
   private val publisher: ApplicationEventPublisher,
   private val reclusterService: ReclusterService,
   private val personKeyDeletionService: PersonKeyDeletionService,
-  private val prisonReligionRepository: PrisonReligionRepository,
 ) {
 
+  // beforeDelete is invoked for the person and every record merged into it, for source specific clean up
   @Transactional
-  fun processDelete(personCallback: () -> PersonEntity?) = personCallback()?.let { personEntity ->
+  fun processDelete(beforeDelete: (PersonEntity) -> Unit = {}, personCallback: () -> PersonEntity?) = personCallback()?.let { personEntity ->
     val personsOnCluster = personEntity.personKey?.personEntities?.filter { it.matchId != personEntity.matchId }
     personEntity.deleteClusterIfNoRecordsLeft()
-    personEntity.delete()
+    personEntity.delete(beforeDelete)
     personEntity.deleteFromPersonMatch()
-    personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively()
+    personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
     reclusterRemainingPeopleInCluster(personsOnCluster)
   }
 
@@ -36,20 +35,20 @@ class PersonDeletionService(
     }
   }
 
-  private fun PersonEntity.delete() {
+  private fun PersonEntity.delete(beforeDelete: (PersonEntity) -> Unit) {
     val cluster = this.personKey
     this.removePersonKeyLink()
-    this.prisonNumber?.let { prisonReligionRepository.deleteAllByPrisonNumber(it) }
+    beforeDelete(this)
     personRepository.delete(this)
     publisher.publishEvent(PersonDeleted(this, cluster))
   }
 
   private fun PersonEntity.deleteFromPersonMatch() = personMatchService.deleteFromPersonMatch(this)
 
-  private fun PersonEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively() {
+  private fun PersonEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete: (PersonEntity) -> Unit) {
     personRepository.findByMergedTo(this.id!!).filterNotNull().forEach { personEntity ->
-      personEntity.delete()
-      personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively()
+      personEntity.delete(beforeDelete)
+      personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
     }
   }
 
