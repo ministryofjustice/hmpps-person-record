@@ -12,13 +12,12 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domai
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonUpdated
 import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
 import uk.gov.justice.digital.hmpps.personrecord.config.TransactionalLookup
-import uk.gov.justice.digital.hmpps.personrecord.extensions.getType
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
-import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
@@ -134,7 +133,7 @@ class PrisonEventListenerIntTest(
     @Test
     fun `should receive the message successfully when prisoner updated event published`() {
       val prisonNumber = randomPrisonNumber()
-      createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val existingPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
       val title = randomTitleCode()
       val firstName = randomName()
       val middleName = randomName()
@@ -192,40 +191,13 @@ class PrisonEventListenerIntTest(
         val personEntity = personRepository.findByPrisonNumber(prisonNumber)!!
         assertThat(personEntity.personKey).isNotNull()
         assertThat(personEntity.personKey?.status).isEqualTo(UUIDStatusType.ACTIVE)
-        assertThat(personEntity.getPrimaryName().titleCode).isEqualTo(title.value)
-        assertThat(personEntity.getPrimaryName().firstName).isEqualTo(firstName)
-        assertThat(personEntity.getPrimaryName().middleNames).isEqualTo("$middleName $middleName")
-        assertThat(personEntity.getPrimaryName().lastName).isEqualTo(lastName)
-        assertThat(personEntity.getPrimaryName().sexCode).isEqualTo(gender.value)
-        assertThat(personEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromPrison(ethnicity))
         assertThat(personEntity.religion).isNull()
-
-        val populatedReferencesUpdateIdCount = personEntity.references.count { it.updateId != null }
-        assertThat(populatedReferencesUpdateIdCount).isEqualTo(4)
-        assertThat(personEntity.getPnc()).isEqualTo(PNCIdentifier.from(pnc).pncId)
-        assertThat(personEntity.getCro()).isEqualTo(cro)
-        assertThat(personEntity.references.getType(NINO).first()).isEqualTo(nationalInsuranceNumber)
-        assertThat(personEntity.references.getType(DL).first()).isEqualTo(driverLicenseNumber)
-
-        assertThat(personEntity.getPrimaryName().dateOfBirth).isEqualTo(personDateOfBirth)
-
-        assertThat(personEntity.getAliases().size).isEqualTo(1)
-        assertThat(personEntity.getAliases()[0].titleCode).isEqualTo(title.value)
-        assertThat(personEntity.getAliases()[0].firstName).isEqualTo(aliasFirstName)
-        assertThat(personEntity.getAliases()[0].middleNames).isEqualTo(aliasMiddleName)
-        assertThat(personEntity.getAliases()[0].lastName).isEqualTo(aliasLastName)
-        assertThat(personEntity.getAliases()[0].dateOfBirth).isEqualTo(aliasDateOfBirth)
-        assertThat(personEntity.getAliases()[0].sexCode).isEqualTo(aliasGender.value)
-        assertThat(personEntity.getAliases()[0].ethnicityCode).isNull()
-        assertThat(personEntity.pseudonyms.size).isEqualTo(2)
-        val populatedPseudonymsUpdateIdCount = personEntity.pseudonyms.count { it.updateId != null }
-        assertThat(populatedPseudonymsUpdateIdCount).isEqualTo(2)
+        assertPseudonymsAndReferencesUnchanged(existingPerson, personEntity)
 
         assertThat(personEntity.sentenceInfo[0].sentenceDate).isEqualTo(sentenceStartDate)
         assertThat(personEntity.nationalities.size).isEqualTo(1)
         assertThat(personEntity.nationalities.first().nationalityCode.name).isEqualTo(NationalityCode.fromPrisonMapping(nationality)?.name)
         assertThat(personEntity.nationalities.first().nationalityCode.description).isEqualTo(NationalityCode.fromPrisonMapping(nationality)?.description)
-        assertThat(personEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromPrison(ethnicity))
       }
 
       checkEventLogExist(prisonNumber, CPRLogEvents.CPR_RECORD_UPDATED)
@@ -252,13 +224,10 @@ class PrisonEventListenerIntTest(
     }
 
     @Test
-    fun `should update prisoner when an existing reference is linked to a pseudonym`() {
+    fun `should not update pseudonyms or references when prisoner updated event published`() {
       val prisonNumber = randomPrisonNumber()
       val nationalInsuranceNumber = randomNationalInsuranceNumber()
 
-      // Create a person with a reference that will be reused.
-      // It is attached to a pseudonym.
-      // The pseudonym will be removed in the update.
       val person = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber)
           .copy(
@@ -276,17 +245,16 @@ class PrisonEventListenerIntTest(
       )
 
       val savedPerson = transactionalLookup.findByPrisonNumberWithReferences(person.prisonNumber!!)
-      val referenceToBeReused = savedPerson.references.single { it.identifierType == NINO }
-      val pseudonymLinkedToReferenceToBeRemoved = referenceToBeReused.pseudonym
-      assertThat(referenceToBeReused.pseudonym).isNotNull()
-      assertThat(pseudonymLinkedToReferenceToBeRemoved).isNotNull()
+      val existingReference = savedPerson.references.single { it.identifierType == NINO }
+      val pseudonymLinkedToReference = existingReference.pseudonym!!
 
       stubNoMatchesPersonMatch()
       prisonUpdateEventAndResponseSetup(
         ApiResponseSetup(
           prisonNumber = prisonNumber,
           firstName = randomName(),
-          identifiers = listOf(ApiResponseSetupIdentifier(type = "NINO", value = nationalInsuranceNumber)),
+          aliases = listOf(ApiResponseSetupAlias(firstName = randomName(), lastName = randomName())),
+          identifiers = listOf(ApiResponseSetupIdentifier(type = "NINO", value = randomNationalInsuranceNumber())),
         ),
       )
 
@@ -298,8 +266,11 @@ class PrisonEventListenerIntTest(
 
       awaitAssert {
         val personUpdated = transactionalLookup.findByPrisonNumberWithReferences(person.prisonNumber!!)
-        assertThat(personUpdated.references.single { it.identifierType == NINO }.id).isEqualTo(referenceToBeReused.id)
-        assertThat(pseudonymRepository.findByIdOrNull(pseudonymLinkedToReferenceToBeRemoved!!.id!!)).isNull()
+        val reference = personUpdated.references.single { it.identifierType == NINO }
+        assertThat(reference.id).isEqualTo(existingReference.id)
+        assertThat(reference.identifierValue).isEqualTo(nationalInsuranceNumber)
+        assertThat(pseudonymRepository.findByIdOrNull(pseudonymLinkedToReference.id!!)).isNotNull()
+        assertPseudonymsAndReferencesUnchanged(savedPerson, personUpdated)
       }
     }
 
@@ -345,7 +316,7 @@ class PrisonEventListenerIntTest(
     @Test
     fun `should save record details in event log on update`() {
       val prisonNumber = randomPrisonNumber()
-      createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val existingPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
       val firstName = randomName()
       val middleName = randomName()
       val lastName = randomName()
@@ -383,17 +354,19 @@ class PrisonEventListenerIntTest(
       checkEventLog(prisonNumber, CPRLogEvents.CPR_RECORD_UPDATED) { eventLogs ->
         assertThat(eventLogs.size).isEqualTo(1)
         val createdLog = eventLogs.first()
-        assertThat(createdLog.pncs).isEqualTo(listOf(PNCIdentifier.from(pnc).pncId))
-        assertThat(createdLog.cros).isEqualTo(listOf(cro))
-        assertThat(createdLog.firstName).isEqualTo(firstName)
-        assertThat(createdLog.middleNames).isEqualTo("$middleName $middleName")
-        assertThat(createdLog.lastName).isEqualTo(lastName)
-        assertThat(createdLog.dateOfBirth).isEqualTo(personDateOfBirth)
+        val existingPrimaryName = existingPerson.getPrimaryName()
+        val existingAliases = existingPerson.getAliases()
+        assertThat(createdLog.pncs).isEqualTo(listOf(existingPerson.getPnc()))
+        assertThat(createdLog.cros).isEqualTo(listOf(existingPerson.getCro()))
+        assertThat(createdLog.firstName).isEqualTo(existingPrimaryName.firstName)
+        assertThat(createdLog.middleNames).isEqualTo(existingPrimaryName.middleNames)
+        assertThat(createdLog.lastName).isEqualTo(existingPrimaryName.lastName)
+        assertThat(createdLog.dateOfBirth).isEqualTo(existingPrimaryName.dateOfBirth)
         assertThat(createdLog.sourceSystem).isEqualTo(NOMIS)
         assertThat(createdLog.sentenceDates).isEqualTo(listOf(sentenceStartDate))
-        assertThat(createdLog.firstNameAliases).isEqualTo(listOf(aliasFirstName, secondAliasFirstName).sorted())
-        assertThat(createdLog.lastNameAliases).isEqualTo(listOf(aliasLastName, secondAliasLastName).sorted())
-        assertThat(createdLog.dateOfBirthAliases).isEqualTo(listOf(aliasDateOfBirth, secondAliasDateOfBirth).sorted())
+        assertThat(createdLog.firstNameAliases).isEqualTo(existingAliases.mapNotNull { it.firstName }.sorted().distinct())
+        assertThat(createdLog.lastNameAliases).isEqualTo(existingAliases.mapNotNull { it.lastName }.sorted().distinct())
+        assertThat(createdLog.dateOfBirthAliases).isEqualTo(existingAliases.mapNotNull { it.dateOfBirth }.sorted().distinct())
         assertThat(createdLog.personUUID).isNotNull()
         assertThat(createdLog.uuidStatusType).isEqualTo(UUIDStatusType.ACTIVE)
       }
@@ -417,4 +390,15 @@ class PrisonEventListenerIntTest(
 
     publishPrisonPersonUpdatedEvent(apiResponseSetup.prisonNumber!!)
   }
+
+  private fun assertPseudonymsAndReferencesUnchanged(before: PersonEntity, after: PersonEntity) {
+    assertThat(after.pseudonyms.map { it.pseudonymFields() })
+      .containsExactlyInAnyOrderElementsOf(before.pseudonyms.map { it.pseudonymFields() })
+    assertThat(after.references.map { it.referenceFields() })
+      .containsExactlyInAnyOrderElementsOf(before.references.map { it.referenceFields() })
+  }
+
+  private fun PseudonymEntity.pseudonymFields() = listOf(updateId, nameType, titleCode, firstName, middleNames, lastName, dateOfBirth, sexCode, ethnicityCode)
+
+  private fun ReferenceEntity.referenceFields() = listOf(updateId, identifierType, identifierValue)
 }
