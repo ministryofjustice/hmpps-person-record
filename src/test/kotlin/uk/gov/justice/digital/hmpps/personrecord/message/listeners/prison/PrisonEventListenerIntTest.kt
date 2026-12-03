@@ -4,17 +4,14 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonReference
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonCreated
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonUpdated
 import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
-import uk.gov.justice.digital.hmpps.personrecord.config.TransactionalLookup
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
-import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
@@ -24,11 +21,8 @@ import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
-import uk.gov.justice.digital.hmpps.personrecord.test.randomDriverLicenseNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomEmail
-import uk.gov.justice.digital.hmpps.personrecord.test.randomFullAddress
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
-import uk.gov.justice.digital.hmpps.personrecord.test.randomNationalInsuranceNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonEthnicity
@@ -40,16 +34,10 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomShortPnc
 import uk.gov.justice.digital.hmpps.personrecord.test.randomTitleCode
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
-import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAlias
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupContact
-import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupIdentifier
 import java.lang.Thread.sleep
-import java.time.LocalDate
 
-class PrisonEventListenerIntTest(
-  @Autowired private val transactionalLookup: TransactionalLookup,
-  @Autowired private val pseudonymRepository: PseudonymRepository,
-) : MessagingTestBase() {
+class PrisonEventListenerIntTest : MessagingTestBase() {
 
   @Test
   fun `should put message on dlq when exception thrown`() {
@@ -138,21 +126,12 @@ class PrisonEventListenerIntTest(
       val pnc = randomShortPnc()
       val email = randomEmail()
       val cro = randomCro()
-      val postcode = randomPostcode()
-      val fullAddress = randomFullAddress()
       val nationality = randomPrisonNationalityCode()
       val religion = randomReligionCode()
       val personDateOfBirth = randomDate()
-      val nationalInsuranceNumber = randomNationalInsuranceNumber()
-      val driverLicenseNumber = randomDriverLicenseNumber()
       val ethnicity = randomPrisonEthnicity()
       val sentenceStartDate = randomDate()
       val primarySentence = true
-      val aliasFirstName = randomName()
-      val aliasMiddleName = randomName()
-      val aliasLastName = randomName()
-      val aliasDateOfBirth = randomDate()
-      val aliasGender = randomPrisonSexCode()
       val gender = randomPrisonSexCode()
 
       stubNoMatchesPersonMatch()
@@ -160,7 +139,7 @@ class PrisonEventListenerIntTest(
         ApiResponseSetup(
           title = title.key,
           gender = gender.key,
-          aliases = listOf(ApiResponseSetupAlias(title.key, aliasFirstName, aliasMiddleName, aliasLastName, aliasDateOfBirth, aliasGender.key)),
+          aliases = listOf(), // These are ignored
           firstName = firstName,
           middleName = middleName,
           lastName = lastName,
@@ -170,13 +149,13 @@ class PrisonEventListenerIntTest(
           sentenceStartDate = sentenceStartDate,
           primarySentence = primarySentence,
           cro = cro,
-          addresses = listOf(ApiResponseSetupAddress(postcode = postcode, fullAddress = fullAddress, startDate = LocalDate.of(1970, 1, 1), noFixedAbode = true)),
+          addresses = listOf(), // These are ignored
           dateOfBirth = personDateOfBirth,
           nationality = nationality,
           ethnicity = ethnicity,
           religion = religion.name,
-          contacts = listOf(ApiResponseSetupContact(type = ContactType.MOBILE, value = "01141234567"), ApiResponseSetupContact(type = ContactType.HOME, value = "01141234568")),
-          identifiers = listOf(ApiResponseSetupIdentifier(type = "NINO", value = nationalInsuranceNumber), ApiResponseSetupIdentifier(type = "DL", value = driverLicenseNumber)),
+          contacts = listOf(), // These are ignored
+          identifiers = listOf(), // These are ignored
         ),
       )
 
@@ -274,7 +253,7 @@ class PrisonEventListenerIntTest(
           dateOfBirth = personDateOfBirth,
           prisonNumber = prisonNumber,
           sentenceStartDate = sentenceStartDate,
-          primarySentence = true
+          primarySentence = true,
         ),
       )
 
