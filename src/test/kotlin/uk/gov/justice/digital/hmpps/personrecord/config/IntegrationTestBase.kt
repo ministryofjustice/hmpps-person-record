@@ -89,6 +89,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.person.OverrideService
 import uk.gov.justice.digital.hmpps.personrecord.service.person.updatePersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 import uk.gov.justice.digital.hmpps.personrecord.telemetry.TelemetryTestRepository
+import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressUsageCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBoolean
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBuildingNumber
@@ -101,9 +102,11 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomDateTime
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDefendantId
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDigit
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
+import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonEthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNationalityCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomProbationEthnicity
@@ -263,6 +266,7 @@ class IntegrationTestBase {
       pnc = PNCIdentifier.from(randomLongPnc()),
       cro = CROIdentifier.from(randomCro()),
       firstName = randomName(),
+      middleNames = randomName(),
       lastName = randomName(),
       dateOfBirth = randomDate(),
       aliases = listOf(
@@ -279,8 +283,21 @@ class IntegrationTestBase {
         ),
       ),
       nationality = randomPrisonNationalityCode(),
+      gender = randomLowerCaseString(),
     ),
-  ).copy(addresses = mutableListOf(Address(postcode = randomPostcode()), Address(postcode = randomPostcode())))
+  ).copy(
+    addresses = mutableListOf(
+      Address(
+        buildingName = randomName(), buildingNumber = randomName(), comment = randomName(), county = randomName(), dependentLocality = randomName(),
+        postTown = randomName(), startDate = randomZonedDateTime(), statusCode = randomAddressStatusCode(), thoroughfareName = randomName(), postcode = randomPostcode(),
+      ),
+      Address(
+        buildingName = randomName(), buildingNumber = randomName(), comment = randomName(), county = randomName(), dependentLocality = randomName(),
+        postTown = randomName(), startDate = randomZonedDateTime(), statusCode = randomAddressStatusCode(), thoroughfareName = randomName(), postcode = randomPostcode(),
+      ),
+    ),
+    ethnicityCode = randomPrisonEthnicityCode(),
+  )
 
   internal fun createRandomLibraPersonDetails(cId: String = randomCId()): Person = Person.from(LibraHearingEvent(name = LibraName(firstName = randomName(), lastName = randomName()), cId = cId, defendantAddress = uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.Address(postcode = randomPostcode())))
 
@@ -398,7 +415,7 @@ class IntegrationTestBase {
 
   internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity.new(
     person.sourceSystem,
-  ).updatePersonEntity(person)
+  ).updatePersonEntity(person) // TODO actually set all the values instead of delegating here
     .apply(configure)
     .let {
       it.personKey = personKeyEntity
@@ -598,8 +615,8 @@ class IntegrationTestBase {
     }
   }
 
-  internal fun PersonKeyEntity.getReviews(): List<ReviewEntity> {
-    awaitAssert { assertThat(reviewRepository.findByClustersPersonKey(this)).hasSizeGreaterThan(0) }
+  internal fun PersonKeyEntity.getReviews(reviewCount: Int = 1): List<ReviewEntity> {
+    awaitAssert { assertThat(reviewRepository.findByClustersPersonKey(this)).hasSize(reviewCount) }
     return reviewRepository.findByClustersPersonKey(this)!!
   }
 

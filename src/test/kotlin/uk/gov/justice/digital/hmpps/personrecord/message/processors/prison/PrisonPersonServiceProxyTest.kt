@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.ActiveProfiles
@@ -19,10 +18,9 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NO
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxy
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxyImpl
-import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxyProd
 
 @Suppress("SpringJavaInjectionPointsAutowiringInspection")
-@SpringJUnitConfig(PrisonPersonServiceProxyImpl::class, PrisonPersonServiceProxyProd::class)
+@SpringJUnitConfig(PrisonPersonServiceProxyImpl::class)
 class PrisonPersonServiceProxyTest {
   private val person = Person(sourceSystem = NOMIS)
   private val personEntity = PersonEntity.new(NOMIS)
@@ -36,7 +34,7 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `uses the correct prison person service proxy for the active profile`() {
-      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyProd::class.java)
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
     }
 
     @Test
@@ -68,7 +66,7 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `uses the correct prison person service proxy for the active profile`() {
-      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyProd::class.java)
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
     }
 
     @Test
@@ -115,12 +113,12 @@ class PrisonPersonServiceProxyTest {
     }
 
     @Test
-    fun `create is a no-op`() {
+    fun `delegates create to the personService`() {
       prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
 
-      verify(personService, never()).processPerson(
-        person = any(),
-        childrenToIgnore = any(),
+      verify(personService).processPerson(
+        person = eq(person),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
         findPerson = any(),
       )
     }

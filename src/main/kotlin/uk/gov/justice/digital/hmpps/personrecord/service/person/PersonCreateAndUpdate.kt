@@ -29,13 +29,10 @@ private fun PersonEntity.fieldsToUpdatePrison(person: Person, childrenToIgnore: 
   this.sexualOrientation = person.sexualOrientation
   this.lastModified = LocalDateTime.now()
   this.dateOfDeath = person.dateOfDeath
-  this.ethnicityCode = person.ethnicityCode
   this.genderIdentity = person.genderIdentity
   this.selfDescribedGenderIdentity = person.selfDescribedGenderIdentity
   this.disability = person.disability
   this.immigrationStatus = person.immigrationStatus
-  this.birthplace = person.birthplace
-  this.birthCountryCode = person.birthCountryCode
   this.nationalityNotes = person.nationalityNotes
   this.updateChildEntities(person, childrenToIgnore)
 }
@@ -50,13 +47,10 @@ private fun PersonEntity.fieldsToUpdate(person: Person) {
   this.sexualOrientation = person.sexualOrientation
   this.lastModified = LocalDateTime.now()
   this.dateOfDeath = person.dateOfDeath
-  this.ethnicityCode = person.ethnicityCode
   this.genderIdentity = person.genderIdentity
   this.selfDescribedGenderIdentity = person.selfDescribedGenderIdentity
   this.disability = person.disability
   this.immigrationStatus = person.immigrationStatus
-  this.birthplace = person.birthplace
-  this.birthCountryCode = person.birthCountryCode
   this.nationalityNotes = person.nationalityNotes
   this.updateChildEntities(person)
 }
@@ -70,13 +64,10 @@ private fun PersonEntity.fieldsToUpdateProbation(person: Person) {
   this.sexualOrientation = person.sexualOrientation
   this.lastModified = LocalDateTime.now()
   this.dateOfDeath = person.dateOfDeath
-  this.ethnicityCode = person.ethnicityCode
   this.genderIdentity = person.genderIdentity
   this.selfDescribedGenderIdentity = person.selfDescribedGenderIdentity
   this.disability = person.disability
   this.immigrationStatus = person.immigrationStatus
-  this.birthplace = person.birthplace
-  this.birthCountryCode = person.birthCountryCode
   this.nationalityNotes = person.nationalityNotes
   this.updateChildEntities(person, setOf(AddressEntity::class))
 }

@@ -9,6 +9,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECO
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.NomisIdentifierId
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
@@ -18,8 +19,8 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymReposit
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.ALIAS
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
@@ -49,7 +50,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val request = prisonAlias().copy(
+        val request = prisonPseudonym().copy(
           identifiers = emptyList(),
           modifyDateTime = LocalDateTime.of(2024, 2, 2, 2, 0),
           modifyUserId = "modifyUserId",
@@ -150,7 +151,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val request = prisonAlias().copy(identifiers = emptyList())
+        val request = prisonPseudonym().copy(identifiers = emptyList())
 
         val responseBody = sendPostRequestAsserted<SysconAliasMapping>(
           url = aliasesUrl(prisonNumber),
@@ -179,7 +180,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
           url = aliasesUrl(prisonNumber),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.CREATED,
-          body = prisonAlias().copy(identifiers = emptyList()),
+          body = prisonPseudonym().copy(identifiers = emptyList()),
         )
 
         val personEntity = personRepository.findByPrisonNumber(prisonNumber)!!
@@ -200,7 +201,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         val prisonNumber = randomPrisonNumber()
         webTestClient.post()
           .uri(aliasesUrl(prisonNumber))
-          .bodyValue(prisonAlias())
+          .bodyValue(prisonPseudonym())
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
@@ -213,7 +214,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         val prisonNumber = randomPrisonNumber()
         webTestClient.post()
           .uri(aliasesUrl(prisonNumber))
-          .bodyValue(prisonAlias().copy(isPrimary = false, identifiers = emptyList()))
+          .bodyValue(prisonPseudonym().copy(isPrimary = false, identifiers = emptyList()))
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
@@ -230,22 +231,51 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     inner class SuccessfulProcessing {
 
       @Test
-      fun `should return an empty response when the person already exists`() {
+      fun `should add a non primary pseudonym to an existing person, leaving the primary pseudonym untouched`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val existingPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
-        val pseudonymCountBefore = personRepository.findByPrisonNumber(prisonNumber)!!.pseudonyms.size
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val originalPrimaryPseudonym = personEntity.getPrimaryName()
+        val request = prisonPseudonym().copy(isPrimary = false, identifiers = emptyList())
 
         val responseBody = sendPostRequestAsserted<SysconAliasMapping>(
           url = aliasesUrl(prisonNumber),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.CREATED,
-          body = prisonAlias().copy(isPrimary = false, identifiers = emptyList()),
+          body = request,
         ).returnResult().responseBody!!
 
-        assertThat(responseBody).isEqualTo(SysconAliasMapping())
-        val personEntity = personRepository.findByPrisonNumber(prisonNumber)!!
-        assertThat(personEntity.id).isEqualTo(existingPerson.id)
-        assertThat(personEntity.pseudonyms).hasSize(pseudonymCountBefore)
+        val updatedPersonEntity = personRepository.findByPrisonNumber(prisonNumber)!!
+        assertThat(updatedPersonEntity.getPrimaryName().updateId).isEqualTo(originalPrimaryPseudonym.updateId) // The primary has not changed.
+
+        assertThat(responseBody.nomisOffenderId).isEqualTo(request.nomisOffenderId)
+        val created = updatedPersonEntity.pseudonyms.single { it.updateId.toString() == responseBody.cprAliasId }
+        assertPseudonymMatches(request, created)
+        assertPrisonPseudonymMatches(request, prisonPseudonymRepository.findByPseudonym(created))
+      }
+
+      @Test
+      fun `should add a primary alias to an existing person and make the existing primary name an alias`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val prisonNumber = randomPrisonNumber()
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val originalPrimaryPseudonym = personEntity.getPrimaryName()
+        val request = prisonPseudonym().copy(isPrimary = true, identifiers = emptyList())
+
+        val responseBody = sendPostRequestAsserted<SysconAliasMapping>(
+          url = aliasesUrl(prisonNumber),
+          roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+          expectedStatus = HttpStatus.CREATED,
+          body = request,
+        ).returnResult().responseBody!!
+
+        val updatedPersonEntity = personRepository.findByPrisonNumber(prisonNumber)!!
+        assertThat(updatedPersonEntity.getPrimaryName().updateId.toString()).isEqualTo(responseBody.cprAliasId)
+        assertThat(updatedPersonEntity.pseudonyms.filter { it.nameType == PRIMARY }).hasSize(1)
+        assertPseudonymMatches(request, updatedPersonEntity.getPrimaryName())
+        assertThat(updatedPersonEntity.pseudonyms.single { it.updateId == originalPrimaryPseudonym.updateId }.nameType).isEqualTo(ALIAS)
       }
     }
 
@@ -263,10 +293,24 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       }
 
       @Test
+      fun `should return bad request when identifiers are provided for an existing person`() {
+        val prisonNumber = randomPrisonNumber()
+        val existingPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        webTestClient.post()
+          .uri(aliasesUrl(prisonNumber))
+          .bodyValue(prisonPseudonym().copy(isPrimary = false))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isBadRequest
+        assertThat(personRepository.findByPrisonNumber(prisonNumber)!!.pseudonyms).hasSize(existingPerson.pseudonyms.size)
+      }
+
+      @Test
       fun `should return bad request when nomis offender id is missing`() {
         webTestClient.post()
           .uri(aliasesUrl(randomPrisonNumber()))
-          .bodyValue(prisonAlias().copy(nomisOffenderId = null, identifiers = emptyList()))
+          .bodyValue(prisonPseudonym().copy(nomisOffenderId = null, identifiers = emptyList()))
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
@@ -281,7 +325,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       fun `should return Access Denied 403 when role is wrong`() {
         webTestClient.post()
           .uri(aliasesUrl(randomPrisonNumber()))
-          .bodyValue(prisonAlias())
+          .bodyValue(prisonPseudonym())
           .authorised(listOf("UNSUPPORTED-ROLE"))
           .exchange()
           .expectStatus()
@@ -316,7 +360,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
         val alias = personEntity.getAliases().single()
         val primaryName = personEntity.getPrimaryName()
-        val request = prisonAlias().copy(
+        val request = prisonPseudonym().copy(
           isPrimary = true,
           createDateTime = LocalDateTime.of(2001, 1, 1, 1, 0),
           createUserId = "newCreateUserId",
@@ -354,7 +398,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
 
         val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)!!
         assertThat(updatedPerson.getPrimaryName().updateId).isEqualTo(primaryName.updateId)
-        assertThat(updatedPerson.ethnicityCode).isEqualTo(personEntity.ethnicityCode)
+        assertThat(updatedPerson.getPrimaryName().ethnicityCode).isEqualTo(personEntity.getPrimaryName().ethnicityCode)
         assertThat(updatedPerson.references.filter { it.pseudonym?.id == alias.id }).isEmpty()
       }
 
@@ -365,7 +409,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         val prisonNumber = randomPrisonNumber()
         val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
         val primaryName = personEntity.getPrimaryName()
-        val request = prisonAlias().copy(isPrimary = false, ethnicity = EthnicityCode.W9)
+        val request = prisonPseudonym().copy(isPrimary = false, ethnicity = EthnicityCode.W9)
 
         webTestClient.put()
           .uri(aliasUrl(prisonNumber, primaryName.updateId.toString()))
@@ -378,7 +422,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)!!
         assertThat(updatedPerson.getPrimaryName().updateId).isEqualTo(primaryName.updateId)
         assertThat(updatedPerson.getPrimaryName().lastName).isEqualTo(request.lastName)
-        assertThat(updatedPerson.ethnicityCode).isEqualTo(EthnicityCode.W9)
+        assertThat(updatedPerson.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.W9)
       }
     }
 
@@ -402,7 +446,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
 
         webTestClient.put()
           .uri(aliasUrl(prisonNumber, cprAliasId))
-          .bodyValue(prisonAlias())
+          .bodyValue(prisonPseudonym())
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
@@ -420,7 +464,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       fun `should return Access Denied 403 when role is wrong`() {
         webTestClient.put()
           .uri(aliasUrl(randomPrisonNumber(), randomCprAliasId()))
-          .bodyValue(prisonAlias())
+          .bodyValue(prisonPseudonym())
           .authorised(listOf("UNSUPPORTED-ROLE"))
           .exchange()
           .expectStatus()
@@ -448,13 +492,94 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     inner class SuccessfulProcessing {
 
       @Test
-      fun `should respond with 501 as not currently implemented`() {
-        webTestClient.delete()
-          .uri(aliasUrl(randomPrisonNumber(), randomCprAliasId()))
+      fun `should delete the alias along with its identifiers and prison fields, leaving the primary name untouched`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val prisonNumber = randomPrisonNumber()
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val alias = personEntity.getAliases().single()
+        val primaryName = personEntity.getPrimaryName()
+        prisonPseudonymRepository.saveAndFlush(PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN, suffix = PrisonPseudonymSuffix.I))
+        webTestClient.put()
+          .uri("${aliasUrl(prisonNumber, alias.updateId.toString())}/identifiers")
+          .bodyValue(PrisonIdentifiersRequest(identifiers = prisonPseudonym().identifiers))
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
-          .isEqualTo(501)
+          .is2xxSuccessful
+        assertThat(personRepository.findByPrisonNumber(prisonNumber)!!.references.filter { it.pseudonym?.id == alias.id }).isNotEmpty()
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, alias.updateId.toString()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isNoContent
+
+        assertThat(pseudonymRepository.findByUpdateId(alias.updateId!!)).isNull()
+        assertThat(prisonPseudonymRepository.findById(alias.id!!)).isEmpty()
+        val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)!!
+        assertThat(updatedPerson.pseudonyms).hasSize(1)
+        assertThat(updatedPerson.getPrimaryName().updateId).isEqualTo(primaryName.updateId)
+        assertThat(updatedPerson.references.filter { it.pseudonym?.id == alias.id }).isEmpty()
+      }
+    }
+
+    @Nested
+    inner class Validation {
+
+      @Test
+      fun `should return bad request when deleting the primary alias`() {
+        val prisonNumber = randomPrisonNumber()
+        val primaryName = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)).getPrimaryName()
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, primaryName.updateId.toString()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isBadRequest
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Bad request: Cannot delete primary alias ${primaryName.updateId} for person with $prisonNumber")
+
+        assertThat(pseudonymRepository.findByUpdateId(primaryName.updateId!!)).isNotNull()
+      }
+
+      @Test
+      fun `should return bad request when deleting the last alias`() {
+        val prisonNumber = randomPrisonNumber()
+        val onlyName = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber).copy(aliases = emptyList())).getPrimaryName()
+        onlyName.nameType = ALIAS
+        pseudonymRepository.saveAndFlush(onlyName)
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, onlyName.updateId.toString()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isBadRequest
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Bad request: Cannot delete last alias ${onlyName.updateId} for person with $prisonNumber")
+
+        assertThat(pseudonymRepository.findByUpdateId(onlyName.updateId!!)).isNotNull()
+      }
+
+      @Test
+      fun `should return not found when the alias does not exist`() {
+        val prisonNumber = randomPrisonNumber()
+        val cprAliasId = randomCprAliasId()
+
+        webTestClient.delete()
+          .uri(aliasUrl(prisonNumber, cprAliasId))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isNotFound
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Not found: Alias with $cprAliasId not found for person with $prisonNumber")
       }
     }
 
@@ -485,7 +610,51 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     }
   }
 
-  private fun prisonAlias() = PrisonAlias(
+  @Nested
+  inner class Delete {
+
+    @Nested
+    inner class SuccessfulProcessing {
+
+      @Test
+      fun `should respond with 501 as not currently implemented`() {
+        webTestClient.delete()
+          .uri(deleteUrl(randomPrisonNumber()))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isEqualTo(501)
+      }
+    }
+
+    @Nested
+    inner class Auth {
+
+      @Test
+      fun `should return Access Denied 403 when role is wrong`() {
+        webTestClient.delete()
+          .uri(deleteUrl(randomPrisonNumber()))
+          .authorised(listOf("UNSUPPORTED-ROLE"))
+          .exchange()
+          .expectStatus()
+          .isForbidden
+          .expectBody()
+          .jsonPath("userMessage")
+          .isEqualTo("Forbidden: Access Denied")
+      }
+
+      @Test
+      fun `should return UNAUTHORIZED 401 when role is not set`() {
+        webTestClient.delete()
+          .uri(deleteUrl(randomPrisonNumber()))
+          .exchange()
+          .expectStatus()
+          .isUnauthorized
+      }
+    }
+  }
+
+  private fun prisonPseudonym() = PrisonAlias(
     nomisOffenderId = 10000L,
     titleCode = TitleCode.MR,
     firstName = "firstName",
@@ -520,6 +689,8 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
 
   private fun aliasUrl(prisonNumber: String, cprAliasId: String) = "/syscon-sync/person/$prisonNumber/alias/$cprAliasId"
 
+  private fun deleteUrl(prisonNumber: String) = "/syscon-sync/person/$prisonNumber"
+
   companion object {
 
     fun assertPrisonPseudonymMatches(request: PrisonAlias, entity: PrisonPseudonymEntity) {
@@ -528,7 +699,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     }
 
     fun assertPseudonymMatches(request: PrisonAlias, entity: PseudonymEntity) {
-      assertThat(entity.nameType).isEqualTo(if (request.isPrimary) NameType.PRIMARY else NameType.ALIAS)
+      assertThat(entity.nameType).isEqualTo(if (request.isPrimary) PRIMARY else ALIAS)
       assertThat(entity.titleCode).isEqualTo(request.titleCode)
       assertThat(entity.firstName).isEqualTo(request.firstName)
       assertThat(entity.middleNames).isEqualTo(request.middleNames)

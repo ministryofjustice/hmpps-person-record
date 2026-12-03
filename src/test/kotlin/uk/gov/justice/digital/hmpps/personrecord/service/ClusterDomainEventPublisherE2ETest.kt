@@ -198,7 +198,7 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should not publish domain event when performing an unmerge which results in reactivated person joining it's own new cluster`() {
+    fun `should not publish domain event when performing an unmerge which results in reactivated person joining a new cluster`() {
       val fromCrn = randomCrn()
       val toCrn = randomCrn()
       val basePerson = createRandomProbationCase()

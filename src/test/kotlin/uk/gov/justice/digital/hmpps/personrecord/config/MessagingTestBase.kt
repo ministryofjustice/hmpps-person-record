@@ -282,10 +282,8 @@ abstract class MessagingTestBase : IntegrationTestBase() {
   }
 
   fun receiveDomainEventMessage(eventType: String, eventSource: DomainEventSource? = null): DomainEvent {
-    val rawDomainEventMessage = testOnlyCPRDomainEventsQueue!!.sqsClient.receiveMessage(
-      ReceiveMessageRequest.builder().queueUrl(testOnlyCPRDomainEventsQueue!!.queueUrl).maxNumberOfMessages(1).build(),
-    )
-    val sqsMessage = rawDomainEventMessage?.get()?.messages()?.first()?.let { jsonMapper.readValue<SQSMessage>(it.body()) }!!
+    val rawDomainEventMessage = awaitNotNull { consumeMessages(listOf(eventType)).firstOrNull() }
+    val sqsMessage = rawDomainEventMessage.let { jsonMapper.readValue<SQSMessage>(it.body()) }
     assertThat(sqsMessage.messageAttributes?.eventType).isEqualTo(MessageAttribute(eventType))
     eventSource?.let {
       assertThat(sqsMessage.messageAttributes?.eventSource).isEqualTo(MessageAttribute(eventSource.identifier))

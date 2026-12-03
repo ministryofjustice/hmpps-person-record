@@ -1,4 +1,4 @@
-package uk.gov.justice.digital.hmpps.personrecord.api.controller.person
+package uk.gov.justice.digital.hmpps.personrecord.api.controller.court
 
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test

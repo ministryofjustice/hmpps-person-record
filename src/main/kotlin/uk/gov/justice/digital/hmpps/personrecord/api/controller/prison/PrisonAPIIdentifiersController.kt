@@ -14,10 +14,11 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
+import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonIdentifiersHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierUpdateRequest
@@ -26,7 +27,9 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifi
 @RestController
 @PreAuthorize("hasRole('$API_READ_ONLY')")
 @RequestMapping("/person/prison")
-class PrisonAPIIdentifiersController {
+class PrisonAPIIdentifiersController(
+  private val prisonIdentifiersHandler: PrisonIdentifiersHandler,
+) {
 
   @Operation(
     description = "Retrieve all identifiers for the prisoner by Prison Number, optionally including alias identifiers. Role required is **$API_READ_ONLY**. ",
@@ -35,34 +38,30 @@ class PrisonAPIIdentifiersController {
   @GetMapping("/{prisonNumber}/identifiers")
   fun getIdentifiersByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-    @RequestParam(name = "includeAliases", required = false, defaultValue = "false")
-    @Parameter(description = "Whether to include identifiers on aliases")
-    includeAliases: Boolean,
   ): ResponseEntity<List<PrisonIdentifierResponse>> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
 
   @Operation(
     description = "Retrieve a single identifier for the prisoner's alias by Prison Number, alias id and identifier id. Role required is **$API_READ_ONLY**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
-  @GetMapping("/{prisonNumber}/aliases/{cprAliasId}/identifiers/{cprIdentifierId}")
+  @GetMapping("/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
   fun getAliasIdentifierByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-    @PathVariable(name = "cprAliasId") @Parameter(description = "The CPR alias id") cprAliasId: String,
     @PathVariable(name = "cprIdentifierId") @Parameter(description = "The CPR identifier id") cprIdentifierId: String,
-  ): ResponseEntity<PrisonIdentifierResponse> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ): PrisonIdentifierResponse = prisonIdentifiersHandler.getAliasIdentifier(prisonNumber, cprIdentifierId)
 
   @Operation(
     description = "Update an existing identifier for the prisoner's alias by Prison Number, alias id and identifier id. Role required is **$PRISON_API_READ_WRITE**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
   @PreAuthorize("hasRole('$PRISON_API_READ_WRITE')")
-  @PutMapping("/{prisonNumber}/aliases/{cprAliasId}/identifiers/{cprIdentifierId}")
+  @PutMapping("/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   fun updateAliasIdentifierByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-    @PathVariable(name = "cprAliasId") @Parameter(description = "The CPR alias id") cprAliasId: String,
     @PathVariable(name = "cprIdentifierId") @Parameter(description = "The CPR identifier id") cprIdentifierId: String,
     @Valid @RequestBody request: PrisonIdentifierUpdateRequest,
-  ): ResponseEntity<Void> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ) = prisonIdentifiersHandler.updateAliasIdentifier(prisonNumber, cprIdentifierId, request)
 
   @Operation(
     description = "Add identifiers for the prisoner on the primary name by Prison Number. Role required is **$PRISON_API_READ_WRITE**. ",

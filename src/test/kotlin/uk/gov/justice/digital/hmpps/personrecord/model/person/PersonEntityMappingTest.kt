@@ -13,7 +13,6 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.SentenceInfoEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressUsageCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
@@ -26,7 +25,6 @@ import uk.gov.justice.digital.hmpps.personrecord.service.person.updatePersonEnti
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBoolean
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBuildingNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCId
-import uk.gov.justice.digital.hmpps.personrecord.test.randomCountryCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDefendantId
@@ -145,7 +143,16 @@ class PersonEntityMappingTest {
   private fun createPersonEntity(): PersonEntity = PersonEntity(
     personKey = PersonKeyEntity(personUUID = randomUUID()),
     pseudonyms = mutableListOf(
-      PseudonymEntity(nameType = NameType.PRIMARY, firstName = randomName(), lastName = randomName(), middleNames = randomName(), titleCode = randomTitleCode().value, dateOfBirth = randomDate(), sexCode = SexCode.F),
+      PseudonymEntity(
+        nameType = NameType.PRIMARY,
+        firstName = randomName(),
+        lastName = randomName(),
+        middleNames = randomName(),
+        titleCode = randomTitleCode().value,
+        dateOfBirth = randomDate(),
+        sexCode = SexCode.F,
+        ethnicityCode = randomPrisonEthnicityCode(),
+      ),
       PseudonymEntity(nameType = NameType.ALIAS, firstName = randomName(), lastName = randomName(), middleNames = randomName(), titleCode = randomTitleCode().value, dateOfBirth = randomDate(), sexCode = SexCode.M),
     ),
     addresses = mutableListOf(AddressEntity(buildingNumber = randomBuildingNumber(), postcode = randomPostcode())),
@@ -156,13 +163,10 @@ class PersonEntityMappingTest {
     defendantId = randomDefendantId(),
     masterDefendantId = randomDefendantId(),
     prisonNumber = randomPrisonNumber(),
-    birthplace = randomName(),
-    birthCountryCode = randomCountryCode(),
     nationalities = mutableListOf(NationalityEntity(nationalityCode = NationalityCode.CDR)),
     nationalityNotes = randomName(),
     religion = randomReligionCode(),
     sexualOrientation = SexualOrientation.fromPrison(randomPrisonSexualOrientation().key),
-    ethnicityCode = randomPrisonEthnicityCode(),
     genderIdentity = GenderIdentityCode.GISD,
     selfDescribedGenderIdentity = randomName(),
     disability = randomBoolean(),
@@ -191,7 +195,6 @@ class PersonEntityMappingTest {
     nationalities = listOf(randomNationalityCode()),
     nationalityNotes = randomName(),
     religion = randomReligionCode(),
-    ethnicityCode = EthnicityCode.O1,
     contacts = listOf(Contact(contactType = ContactType.HOME, contactValue = randomName())),
     addresses = listOf(Address(noFixedAbode = randomBoolean(), startDate = randomZonedDateTime(), endDate = randomZonedDateTime(), postcode = randomPostcode(), buildingName = randomName(), buildingNumber = randomBuildingNumber(), thoroughfareName = randomName(), dependentLocality = randomName(), postTown = randomName())),
     references = listOf(Reference(identifierType = IdentifierType.PNC, identifierValue = randomName())),
@@ -204,7 +207,5 @@ class PersonEntityMappingTest {
     sexualOrientation = SexualOrientation.HET,
     disability = randomBoolean(),
     immigrationStatus = randomBoolean(),
-    birthplace = randomName(),
-    birthCountryCode = randomCountryCode(),
   )
 }

@@ -4,8 +4,11 @@ import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
+import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 import java.time.LocalDate
@@ -42,8 +45,20 @@ data class PrisonAliasUpdateRequest(
   @Schema(description = "The prisoner's ethnicity", example = "W1")
   val ethnicity: EthnicityCode? = null,
 
-  @Schema(description = "The name type", example = "CN")
-  val nameType: PrisonAliasNameType? = null,
+  @Schema(description = "The alias name type", example = "CN")
+  val aliasNameType: PrisonAliasNameType? = null,
+
+  @Schema(description = "Type of name, will be either the primary or an alias", example = "PRIMARY", requiredMode = REQUIRED)
+  val nameType: NameType,
+
+  @Schema(description = "The prisoner's birth place", example = "London")
+  val birthPlace: String? = null,
+
+  @Schema(description = "The prisoner's birth country", example = "GBR")
+  val birthCountry: CountryCode? = null,
+
+  @Schema(description = "Suffix", example = "II")
+  val suffix: PrisonPseudonymSuffix? = null,
 
   @Schema(description = "The user who made the change", requiredMode = REQUIRED)
   val userId: String,

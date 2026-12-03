@@ -65,7 +65,7 @@ class SysconSyncPrisonAliasesAPIController(
   ) = sysconSyncAliasesHandler.handleUpdate(prisonNumber, cprAliasId, requestBody)
 
   @Operation(
-    description = """Delete prisoner alias record by Prison Number and alias uuid. Role required is **${PERSON_RECORD_SYSCON_SYNC_WRITE}**.""",
+    description = """Delete prisoner alias record by Prison Number and alias uuid. The primary alias and the last remaining alias cannot be deleted. Role required is **${PERSON_RECORD_SYSCON_SYNC_WRITE}**.""",
     security = [SecurityRequirement(name = "api-role")],
   )
   @DeleteMapping("/syscon-sync/person/{prisonNumber}/alias/{cprAliasId}")
@@ -73,5 +73,15 @@ class SysconSyncPrisonAliasesAPIController(
   fun deletePrisonerAlias(
     @PathVariable prisonNumber: String,
     @PathVariable cprAliasId: String,
+  ) = sysconSyncAliasesHandler.handleDelete(prisonNumber, cprAliasId)
+
+  @Operation(
+    description = """Delete prisoner record by Prison Number. Role required is **${PERSON_RECORD_SYSCON_SYNC_WRITE}**.""",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @DeleteMapping("/syscon-sync/person/{prisonNumber}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  fun deletePrisoner(
+    @PathVariable prisonNumber: String,
   ): ResponseEntity<Unit> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
 }

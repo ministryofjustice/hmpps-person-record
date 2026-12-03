@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync
 import io.swagger.v3.oas.annotations.media.Schema
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAddressesHandler.Companion.toPrisonAddress
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncContactsHandler.Companion.toDto
+import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalReligion
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligion
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
@@ -22,6 +23,8 @@ data class SyncReconciliation(
   val addresses: List<PrisonAddress>,
   @Schema(description = "The contacts owned by the person rather than an address")
   val contacts: List<PrisonContact>,
+  @Schema(description = "The person's current religion")
+  val religion: CanonicalReligion,
   @Schema(description = "The prison religion history")
   val religions: List<PrisonReligion>,
 ) {
@@ -38,6 +41,7 @@ data class SyncReconciliation(
       identifiers = personEntity.references.map { it.toPrisonIdentifier() },
       addresses = personEntity.addresses.map { it.toPrisonAddress() },
       contacts = personEntity.contacts.map { it.toDto() },
+      religion = CanonicalReligion.from(personEntity.religion),
       religions = prisonReligionEntities.map { PrisonReligion.from(it) },
     )
 
