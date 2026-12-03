@@ -22,7 +22,7 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDateTime
 
 @Suppress("SpringJavaInjectionPointsAutowiringInspection")
-@SpringJUnitConfig(SysconSyncPseudonymHandlerImpl::class)
+@SpringJUnitConfig(SysconSyncPseudonymHandlerProd::class, SysconSyncPseudonymHandlerImpl::class)
 class SysconSyncPseudonymHandlerTest {
   private val prisonNumber = randomPrisonNumber()
   private val prisonAlias = PrisonAlias(
@@ -50,7 +50,7 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `uses the correct pseudonym handler for the active profile`() {
-      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerImpl::class.java)
+      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerProd::class.java)
     }
 
     @Test
@@ -70,7 +70,7 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `uses the correct pseudonym handler for the active profile`() {
-      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerImpl::class.java)
+      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerProd::class.java)
     }
 
     @Test
@@ -90,6 +90,26 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `uses the correct pseudonym handler for the active profile`() {
+      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerProd::class.java)
+    }
+
+    @Test
+    fun `insert creates a person when the person does not exist`() {
+      whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(null)
+      whenever(personService.processCreate(eq(NOMIS), any())).thenReturn(PersonEntity.new(NOMIS))
+
+      sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
+
+      verify(personService).processCreate(eq(NOMIS), any())
+    }
+  }
+
+  @Nested
+  @ActiveProfiles("test")
+  inner class NonProdProfileTest(@Autowired private val sysconSyncPseudonymHandler: SysconSyncPseudonymHandler) {
+
+    @Test
+    fun `uses the correct pseudonym handler for the active profile`() {
       assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerImpl::class.java)
     }
 
@@ -101,6 +121,16 @@ class SysconSyncPseudonymHandlerTest {
       sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
 
       verify(personService).processCreate(eq(NOMIS), any())
+    }
+
+    @Test
+    fun `insert updates the person when the person exists`() {
+      val personEntity = PersonEntity.new(NOMIS)
+      whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(personEntity)
+
+      sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
+
+      verify(personService).processUpdateAndPublish(eq(personEntity), any<(PersonEntity) -> Any>())
     }
   }
 }
