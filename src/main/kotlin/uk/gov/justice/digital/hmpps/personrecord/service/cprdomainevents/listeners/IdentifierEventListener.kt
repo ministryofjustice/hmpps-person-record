@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.listen
 
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionalEventListener
+import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.identifier.IdentifierUpdated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.identifier.IdentifiersCreated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.publishers.IdentifierEventPublisher
 
@@ -12,5 +13,10 @@ class IdentifierEventListener(identifierEventPublishers: List<IdentifierEventPub
   @TransactionalEventListener
   fun onIdentifiersCreated(identifiersCreated: IdentifiersCreated) {
     publishersBySourceSystem[identifiersCreated.sourceSystemType]?.onCreate(identifiersCreated)
+  }
+
+  @TransactionalEventListener
+  fun onIdentifierUpdated(identifierUpdated: IdentifierUpdated) {
+    publishersBySourceSystem[identifierUpdated.sourceSystemType]?.onUpdate(identifierUpdated)
   }
 }
