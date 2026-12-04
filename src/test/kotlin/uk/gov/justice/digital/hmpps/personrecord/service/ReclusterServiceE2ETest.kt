@@ -272,6 +272,9 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       clusterOne.assertClusterStatus(ACTIVE)
       clusterTwo.assertClusterIsOfSize(1)
       clusterTwo.assertClusterStatus(ACTIVE)
+//      val recordA = awaitNotNull { personRepository.findByCrn(recordACrn) }
+//      val recordB = awaitNotNull { personRepository.findByCrn(recordBCrn) }
+//      recordA.assertHasSameOverrideScope(recordB)
 
       val recordCCrn = randomCrn()
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordCCrn))
@@ -296,6 +299,9 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       val clusterTwoReviews = clusterTwo.getReviews()
       assertThat(clusterTwoReviews).hasSize(1)
       clusterTwoReviews.first().assertReviewSize(3)
+
+//      val recordC = awaitNotNull { personRepository.findByCrn(recordCCrn) }
+//      recordC.assertHasSameOverrideScope(recordC)
     }
 
     @Test
