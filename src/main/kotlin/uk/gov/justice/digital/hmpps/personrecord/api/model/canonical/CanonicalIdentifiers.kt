@@ -120,6 +120,5 @@ data class CanonicalIdentifiers(
     }
 
     private fun List<ReferenceEntity>.findByIdentifierType(identifierType: IdentifierType): List<String> = this.filter { it.identifierType == identifierType }.mapNotNull { it.identifierValue }
-    private fun List<ReferenceEntity>.findByIdentifierTypes(vararg identifierTypes: IdentifierType): List<String> = identifierTypes.flatMap { findByIdentifierType(it) }
   }
 }
