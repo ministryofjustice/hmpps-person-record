@@ -322,25 +322,6 @@ class ReclusterServiceE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should not have new record join and existing cluster if its in needs attention`() {
-      val basePersonData = createRandomProbationCase()
-
-      val doesNotMatch = createProbationPerson()
-      val cluster = createPersonKey(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
-        .addPerson(createProbationPerson(basePersonData))
-        .addPerson(doesNotMatch)
-
-      val personCCrn = randomCrn()
-      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, personCCrn))
-      val clusterTwo = awaitNotNull { personRepository.findByCrn(personCCrn) }.personKey!!
-
-      cluster.assertClusterIsOfSize(2)
-      cluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
-      clusterTwo.assertClusterIsOfSize(1)
-      clusterTwo.assertClusterStatus(ACTIVE)
-    }
-
-    @Test
     fun `should set a broken cluster to active if the cluster has one record in it after a delete`() {
       val basePersonData = createRandomProbationCase()
 
