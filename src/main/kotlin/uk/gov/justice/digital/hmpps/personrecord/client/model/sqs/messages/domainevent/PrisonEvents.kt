@@ -1,7 +1,5 @@
 package uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent
 
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NOMS
-
 const val PRISON_PERSON_CREATED = "prisoner-offender-search.prisoner.created"
 const val PRISON_PERSON_UPDATED = "prisoner-offender-search.prisoner.updated"
 
@@ -19,4 +17,4 @@ data class PrisonPersonUpdated(
   val prisonNumber: String get() = personReference.getPrisonNumber()
 }
 
-private fun PersonReference.getPrisonNumber() = this.identifiers?.first { it.type == NOMS.name }?.value!!
+private fun PersonReference.getPrisonNumber() = this.identifiers?.first { it.type == "NOMS" }?.value!!
