@@ -2,12 +2,14 @@ package uk.gov.justice.digital.hmpps.personrecord.api.controller.prison
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus.BAD_REQUEST
+import org.springframework.http.HttpStatus.CREATED
 import org.springframework.http.HttpStatus.FORBIDDEN
 import org.springframework.http.HttpStatus.NOT_FOUND
 import org.springframework.http.HttpStatus.NOT_IMPLEMENTED
@@ -17,6 +19,7 @@ import org.springframework.http.HttpStatus.UNAUTHORIZED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
@@ -28,6 +31,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.OTHR
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
@@ -334,7 +338,7 @@ class PrisonAPIIdentifiersControllerIntTest(
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = BAD_REQUEST,
         ).returnResult().responseBody!!
-        assertThat(response).contains("Identifier 1231/XX/121 is not valid")
+        assertThat(response).contains("Invalid PNC supplied")
       }
 
       @Test
@@ -359,7 +363,7 @@ class PrisonAPIIdentifiersControllerIntTest(
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = BAD_REQUEST,
         ).returnResult().responseBody!!
-        assertThat(response).contains("PNC number $existingPnc already exists for prisoner $prisonNumber")
+        assertThat(response).contains("Identifier PNC ${PNCIdentifier.from(existingPnc).pncId} already exists for prisoner $prisonNumber")
       }
 
       @Test
@@ -428,19 +432,136 @@ class PrisonAPIIdentifiersControllerIntTest(
 
     @Nested
     inner class SuccessfulProcessing {
+
+      @BeforeEach
+      fun beforeEach() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+      }
+
       @Test
-      fun `should return not implemented`() {
-        sendPostRequestAsserted<Unit>(
-          url = identifiersUrl(randomPrisonNumber()),
-          body = listOf(validCreateRequest()),
-          roles = listOf(PRISON_API_READ_WRITE),
-          expectedStatus = NOT_IMPLEMENTED,
+      fun `should create the identifiers on the primary name and return their ids`() {
+        val prisonNumber = randomPrisonNumber()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val shortPnc = randomShortPnc()
+        val cro = randomCro()
+        val requests = listOf(
+          validCreateRequest().copy(identifier = shortPnc),
+          validCreateRequest().copy(identifierType = CRO, identifier = cro, comment = null, verified = null, userId = "OTHER"),
+          validCreateRequest().copy(identifierType = OTHR, identifier = "not validated"),
         )
+        val expectedValues = listOf(PNCIdentifier.from(shortPnc).pncId, cro, "not validated")
+
+        val response = sendPostRequestAsserted<List<PrisonIdentifierCreateResponse>>(
+          url = identifiersUrl(prisonNumber),
+          body = requests,
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = CREATED,
+        ).returnResult().responseBody!!
+
+        assertThat(response).hasSize(3)
+        val referenceEntities = response.map { referenceRepository.findByUpdateId(UUID.fromString(it.cprIdentifierId))!! }
+        val primaryNameId = personRepository.findByPrisonNumber(prisonNumber)!!.getPrimaryName().id
+        assertThat(referenceEntities).allSatisfy {
+          assertThat(it.person?.prisonNumber).isEqualTo(prisonNumber)
+          assertThat(it.pseudonym?.id).isEqualTo(primaryNameId)
+          assertThat(it.createDateTime).isNotNull()
+        }
+        assertThat(expectedValues[0]).isNotEqualTo(shortPnc)
+        assertThat(referenceEntities.map { it.identifierValue }).containsExactlyElementsOf(expectedValues)
+        requests.zip(referenceEntities).forEach { (request, entity) ->
+          assertThat(entity.identifierType).isEqualTo(request.identifierType)
+          assertThat(entity.comment).isEqualTo(request.comment)
+          assertThat(entity.isVerified).isEqualTo(request.verified)
+          assertThat(entity.createUserId).isEqualTo(request.userId)
+        }
       }
     }
 
     @Nested
     inner class Validation {
+      @Test
+      fun `should return not found when the prison number does not exist`() {
+        val prisonNumber = randomPrisonNumber()
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(prisonNumber),
+          body = listOf(validCreateRequest()),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NOT_FOUND,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Person with $prisonNumber not found")
+      }
+
+      @Test
+      fun `should return bad request when PNC is invalid`() {
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(randomPrisonNumber()),
+          body = listOf(validCreateRequest(), validCreateRequest().copy(identifier = "1231/XX/121")),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Invalid PNC supplied")
+      }
+
+      @Test
+      fun `should return bad request when CRO is invalid`() {
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(randomPrisonNumber()),
+          body = listOf(validCreateRequest().copy(identifierType = CRO, identifier = "123456/08X")),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Invalid CRO supplied")
+      }
+
+      @Test
+      fun `should return bad request when the PNC already exists for the prisoner`() {
+        val prisonNumber = randomPrisonNumber()
+        val existingPnc = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)).getPnc()!!
+
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(prisonNumber),
+          body = listOf(validCreateRequest().copy(identifier = existingPnc)),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Identifier PNC $existingPnc already exists for prisoner $prisonNumber")
+      }
+
+      @Test
+      fun `should return bad request when another identifier type already exists for the prisoner`() {
+        val prisonNumber = randomPrisonNumber()
+        val existingCro = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)).getCro()!!
+
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(prisonNumber),
+          body = listOf(validCreateRequest().copy(identifierType = CRO, identifier = existingCro)),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Identifier CRO $existingCro already exists for prisoner $prisonNumber")
+      }
+
+      @Test
+      fun `should return bad request when the same identifier is duplicated in the request`() {
+        val prisonNumber = randomPrisonNumber()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val shortPnc = randomShortPnc()
+        val canonicalPnc = PNCIdentifier.from(shortPnc).pncId
+
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(prisonNumber),
+          body = listOf(
+            validCreateRequest().copy(identifier = shortPnc),
+            validCreateRequest().copy(identifier = canonicalPnc),
+          ),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Identifier PNC $canonicalPnc is duplicated in the request")
+        assertThat(personRepository.findByPrisonNumber(prisonNumber)!!.references.map { it.identifierValue }).doesNotContain(canonicalPnc)
+      }
+
       @Test
       fun `should return bad request when identifier type is invalid`() {
         sendPostRequestAsserted<String>(
@@ -483,7 +604,7 @@ class PrisonAPIIdentifiersControllerIntTest(
 
   private fun validCreateRequest() = PrisonIdentifierCreateRequest(
     identifierType = PNC,
-    identifier = "1231/XX/121",
+    identifier = randomLongPnc(),
     comment = "Important info",
     verified = true,
     userId = "TEST",

@@ -6,18 +6,23 @@ import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECLUSTER_MERGE
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_UUID_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
+import java.time.LocalDate
 import java.util.UUID.randomUUID
 
-class PersonDeletionServiceIntTest : WebTestBase() {
+class PersonDeletionServiceIntTest(
+  @Autowired private val prisonReligionRepository: PrisonReligionRepository,
+) : WebTestBase() {
 
   @Nested
   inner class SinglePersonCluster {
@@ -169,6 +174,28 @@ class PersonDeletionServiceIntTest : WebTestBase() {
         ),
       )
     }
+  }
+
+  @Nested
+  inner class PrisonReligionScenarios {
+    @Test
+    fun `deletes prison religions for the person and any record merged into it`() {
+      val toPerson = createPersonWithNewKey(createRandomPrisonPersonDetails())
+      val fromPerson = createMergedPerson(createRandomPrisonPersonDetails(), toPerson.id)
+      val unrelatedPrisonNumber = randomPrisonNumber()
+      listOf(toPerson.prisonNumber!!, fromPerson.prisonNumber!!, unrelatedPrisonNumber).forEach {
+        prisonReligionRepository.saveAndFlush(prisonReligionEntity(it, LocalDate.now()))
+      }
+      stubDeletePersonMatch()
+
+      triggerPersonDeletion(toPerson.prisonNumber)
+
+      assertThat(religionsFor(toPerson.prisonNumber!!)).isEmpty()
+      assertThat(religionsFor(fromPerson.prisonNumber!!)).isEmpty()
+      assertThat(religionsFor(unrelatedPrisonNumber)).hasSize(1)
+    }
+
+    private fun religionsFor(prisonNumber: String) = prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(prisonNumber)
   }
 
   private fun triggerPersonDeletion(prisonNumber: String?) = sendDeleteRequestAsserted<Unit>(

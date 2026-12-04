@@ -20,6 +20,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ON
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonIdentifiersHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierUpdateRequest
 
@@ -69,8 +70,9 @@ class PrisonAPIIdentifiersController(
   )
   @PreAuthorize("hasRole('$PRISON_API_READ_WRITE')")
   @PostMapping("/{prisonNumber}/identifiers")
+  @ResponseStatus(HttpStatus.CREATED)
   fun createIdentifiersByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
     @Valid @RequestBody request: List<@Valid PrisonIdentifierCreateRequest>,
-  ): ResponseEntity<Void> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ): List<PrisonIdentifierCreateResponse> = prisonIdentifiersHandler.create(prisonNumber, request)
 }

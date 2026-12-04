@@ -1,5 +1,7 @@
 package uk.gov.justice.digital.hmpps.personrecord.api.controller.prison
 
+import com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -617,13 +619,45 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     inner class SuccessfulProcessing {
 
       @Test
-      fun `should respond with 501 as not currently implemented`() {
+      fun `should delete the person and recluster the remaining records`() {
+        val personToBeDeleted = createRandomPrisonPersonDetails()
+        val cluster = createPersonKey()
+          .addPerson(personToBeDeleted)
+          .addPerson(createRandomPrisonPersonDetails())
+        stubDeletePersonMatch()
+        stubPersonMatchScores()
+
         webTestClient.delete()
-          .uri(deleteUrl(randomPrisonNumber()))
+          .uri(deleteUrl(personToBeDeleted.prisonNumber!!))
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
-          .isEqualTo(501)
+          .isNoContent
+
+        awaitAssert {
+          assertThat(personRepository.findByPrisonNumber(personToBeDeleted.prisonNumber!!)).isNull()
+          assertThat(personKeyRepository.findByPersonUUID(cluster.personUUID)!!.personEntities).hasSize(1)
+        }
+      }
+    }
+
+    @Nested
+    inner class Validation {
+
+      @Test
+      fun `should return not found when the person does not exist`() {
+        val prisonNumber = randomPrisonNumber()
+        webTestClient.delete()
+          .uri(deleteUrl(prisonNumber))
+          .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
+          .exchange()
+          .expectStatus()
+          .isNotFound
+          .expectBody()
+          .jsonPath("userMessage")
+          .value<String> { assertThat(it).contains("Person '$prisonNumber' does not exist") }
+
+        wiremock.verify(0, deleteRequestedFor(urlEqualTo("/person")))
       }
     }
 
