@@ -170,7 +170,7 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
     //  5. create a person who matches both, it creates a 2nd review
     val person5Crn = randomCrn()
     probationCreateEventAndResponseSetup(ApiResponseSetup.from(targetPersonDetails).copy(crn = person5Crn))
-    assertThat(personThreeCluster.getReviews()).hasSize(2)
+    personThreeCluster.getReviews(2)
 
     // 6. delete the cluster with the target person by deleting both records on it
     publishProbationPersonDeletedEvent(PROBATION_PERSON_DELETED, targetCrn)
