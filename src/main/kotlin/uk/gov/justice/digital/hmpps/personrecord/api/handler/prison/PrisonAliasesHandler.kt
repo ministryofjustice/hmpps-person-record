@@ -12,6 +12,8 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
+import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonDeletionService
 import java.util.UUID
 
 @Component
@@ -19,6 +21,8 @@ class PrisonAliasesHandler(
   private val personRepository: PersonRepository,
   private val pseudonymRepository: PseudonymRepository,
   private val prisonPseudonymRepository: PrisonPseudonymRepository,
+  private val personDeletionService: PersonDeletionService,
+  private val prisonReligionRepository: PrisonReligionRepository,
 ) {
 
   @Transactional(readOnly = true)
@@ -35,6 +39,15 @@ class PrisonAliasesHandler(
   fun get(prisonNumber: String, cprAliasId: String): PrisonAliasResponse = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
     ?.toPrisonAliasResponse(prisonNumber)
     ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
+
+  fun deleteByPrisonNumber(prisonNumber: String) {
+    personDeletionService.processDelete(
+      beforeDelete = { person -> person.prisonNumber?.let { prisonReligionRepository.deleteAllByPrisonNumber(it) } },
+    ) {
+      personRepository.findByPrisonNumber(prisonNumber)
+        ?: throw ResourceNotFoundException("Person '$prisonNumber' does not exist")
+    }
+  }
 
   private fun PseudonymEntity.toPrisonAliasResponse(prisonNumber: String): PrisonAliasResponse {
     val prisonPseudonym = prisonPseudonymRepository.findByIdOrNull(id!!)

@@ -18,13 +18,14 @@ class PersonDeletionService(
   private val personKeyDeletionService: PersonKeyDeletionService,
 ) {
 
+  // beforeDelete is invoked for the person and every record merged into it, for source specific clean up
   @Transactional
-  fun processDelete(personCallback: () -> PersonEntity?) = personCallback()?.let { personEntity ->
+  fun processDelete(beforeDelete: (PersonEntity) -> Unit = {}, personCallback: () -> PersonEntity?) = personCallback()?.let { personEntity ->
     val personsOnCluster = personEntity.personKey?.personEntities?.filter { it.matchId != personEntity.matchId }
     personEntity.deleteClusterIfNoRecordsLeft()
-    personEntity.delete()
+    personEntity.delete(beforeDelete)
     personEntity.deleteFromPersonMatch()
-    personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively()
+    personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
     reclusterRemainingPeopleInCluster(personsOnCluster)
   }
 
@@ -34,19 +35,20 @@ class PersonDeletionService(
     }
   }
 
-  private fun PersonEntity.delete() {
+  private fun PersonEntity.delete(beforeDelete: (PersonEntity) -> Unit) {
     val cluster = this.personKey
     this.removePersonKeyLink()
+    beforeDelete(this)
     personRepository.delete(this)
     publisher.publishEvent(PersonDeleted(this, cluster))
   }
 
   private fun PersonEntity.deleteFromPersonMatch() = personMatchService.deleteFromPersonMatch(this)
 
-  private fun PersonEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively() {
+  private fun PersonEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete: (PersonEntity) -> Unit) {
     personRepository.findByMergedTo(this.id!!).filterNotNull().forEach { personEntity ->
-      personEntity.delete()
-      personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively()
+      personEntity.delete(beforeDelete)
+      personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
     }
   }
 
