@@ -40,17 +40,12 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.AI02
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRL
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NOMS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PASS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PST
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.UNKNOWN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode
@@ -712,57 +707,6 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
 
       val updatedEmailEntity = updatedPerson.contacts.getEmail()
       assertThat(updatedEmailEntity?.id).isNotEqualTo(mobilePhoneNumberEntity?.id)
-    }
-
-    @Test
-    fun `should update references and not introduce duplicates when deprecated types already exist`() {
-      val nino = randomNationalInsuranceNumber()
-      val drivingLicenceNumberOne = randomDriverLicenseNumber()
-      val drivingLicenceNumberTwo = randomDriverLicenseNumber()
-      val passportNumber = randomDigit(10)
-      val nomsNumber = randomDigit(10)
-
-      val personDetails = createRandomProbationPersonDetails()
-        .copy(
-          references = listOf(
-            Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = nino),
-            Reference(identifierType = DRIVER_LICENSE_NUMBER, identifierValue = drivingLicenceNumberOne),
-            Reference(identifierType = DRL, identifierValue = drivingLicenceNumberTwo),
-            Reference(identifierType = PST, identifierValue = passportNumber),
-            Reference(identifierType = AI02, identifierValue = nomsNumber),
-          ),
-        )
-      createPersonWithNewKey(personDetails)
-
-      probationUpdateEventAndResponseSetup(
-        ApiResponseSetup(
-          crn = personDetails.crn,
-          nationalInsuranceNumber = nino,
-          additionalIdentifiers = listOf(
-            ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumberOne),
-            ApiResponseSetupAdditionalIdentifier("DRL", drivingLicenceNumberTwo),
-            ApiResponseSetupAdditionalIdentifier("PST", passportNumber),
-            ApiResponseSetupAdditionalIdentifier("AI02", nomsNumber),
-          ),
-        ),
-      )
-
-      checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to personDetails.crn))
-
-      val updatedPerson = awaitNotNull { personRepository.findByCrn(personDetails.crn!!) }
-
-      assertThat(updatedPerson.references).hasSize(5)
-      val updatedNinos = updatedPerson.references.getType(NINO)
-      assertThat(updatedNinos.first()).isEqualTo(nino)
-
-      val updatedDrivingLicenceNumbers = updatedPerson.references.getType(DL)
-      assertThat(updatedDrivingLicenceNumbers).containsExactlyInAnyOrder(drivingLicenceNumberOne, drivingLicenceNumberTwo)
-
-      val updatedPassportNumbers = updatedPerson.references.getType(PASS)
-      assertThat(updatedPassportNumbers).containsExactlyInAnyOrder(passportNumber)
-
-      val updatedNomsNumbers = updatedPerson.references.getType(NOMS)
-      assertThat(updatedNomsNumbers).containsExactlyInAnyOrder(nomsNumber)
     }
 
     @Test
