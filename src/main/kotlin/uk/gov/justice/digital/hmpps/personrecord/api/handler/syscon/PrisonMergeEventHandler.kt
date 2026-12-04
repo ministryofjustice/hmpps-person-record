@@ -20,7 +20,7 @@ interface PrisonMergeEventHandler {
 }
 
 @Component
-@Profile("dev | prod | preprod")
+@Profile("prod | preprod")
 class PrisonMergeEventHandlerProd(
   private val personRepository: PersonRepository,
   private val mergeService: MergeService,
@@ -49,7 +49,7 @@ class PrisonMergeEventHandlerProd(
 }
 
 @Component
-@Profile("!dev & !prod & !preprod")
+@Profile("!prod & !preprod")
 class PrisonMergeEventHandlerNonProd(
   private val personRepository: PersonRepository,
   private val mergeService: MergeService,

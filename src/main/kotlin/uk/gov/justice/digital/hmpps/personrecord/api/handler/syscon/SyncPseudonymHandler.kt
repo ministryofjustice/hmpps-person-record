@@ -52,7 +52,7 @@ interface SysconSyncPseudonymHandler {
 
 @Component
 @Transactional
-@Profile("dev | prod | preprod")
+@Profile("prod | preprod")
 class SysconSyncPseudonymHandlerProd(
   private val personRepository: PersonRepository,
   private val pseudonymRepository: PseudonymRepository,
@@ -101,7 +101,7 @@ class SysconSyncPseudonymHandlerProd(
 
 @Component
 @Transactional
-@Profile("!dev & !prod & !preprod")
+@Profile("!prod & !preprod")
 class SysconSyncPseudonymHandlerImpl(
   private val personRepository: PersonRepository,
   private val pseudonymRepository: PseudonymRepository,

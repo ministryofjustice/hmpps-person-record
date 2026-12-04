@@ -101,7 +101,7 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `uses the correct prison person service proxy for the active profile`() {
-      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyProd::class.java)
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
     }
 
     @Test
@@ -110,7 +110,7 @@ class PrisonPersonServiceProxyTest {
 
       verify(personService).processPerson(
         person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
         findPerson = any(),
       )
     }
@@ -121,7 +121,7 @@ class PrisonPersonServiceProxyTest {
 
       verify(personService).processPerson(
         person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
         findPerson = any(),
       )
     }
