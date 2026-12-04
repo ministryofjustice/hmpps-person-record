@@ -165,7 +165,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
             "2222",
           ),
           ApiResponseSetupAdditionalIdentifier(
-            "NINO",
+            NINO.name,
             additionalIdentifierNinoValue,
           ),
 
@@ -303,7 +303,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
         nationalInsuranceNumber = nino,
         additionalIdentifiers = listOf(
           ApiResponseSetupAdditionalIdentifier(
-            "NINO",
+            NINO.name,
             nino,
           ),
         ),
