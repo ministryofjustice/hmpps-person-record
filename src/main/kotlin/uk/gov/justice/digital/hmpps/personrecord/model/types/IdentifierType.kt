@@ -52,24 +52,6 @@ enum class IdentifierType(val description: String) {
   VISO("Violent and Sex Offender Register Number"),
   YJAF("Young Justice Application Framework Identifier"),
   YCRN("Youth Offending Team Identifier/CRN"),
-
-  // deprecated - to be migrated
-  @Deprecated("Use NINO instead")
-  NATIONAL_INSURANCE_NUMBER("National Insurance Number"), // NINO in the spreadsheet - 248603 records in production
-
-  @Deprecated("Use DL instead")
-  DRIVER_LICENSE_NUMBER("Driving Licence"), // DL in the spreadsheet - 75170 records in production
-
-  @Deprecated("Use DL instead")
-  DRL("Driving Licence"), // DELIUS USE - 1621 records in production - maps to our existing DRIVER_LICENSE_NUMBER and DL in the spreadsheet
-
-  @Deprecated("Use PASS instead")
-  PST("Passport Number"), // PASS in the spreadsheet - 129 records in production
-
-  @Deprecated("Use NOMS instead")
-  AI02("Previous NOMS Number"), // NOMS in the spreadsheet - 26041 records in production
-
-  // internal use
   UNKNOWN("Unknown"),
   ;
 
