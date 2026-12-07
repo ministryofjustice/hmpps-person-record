@@ -8,8 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.PrisonMergeEventHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAliasesAndIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonMerge
 import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
@@ -72,7 +72,7 @@ class SysconSyncPrisonMergeEventHandlerIntTest(
       val donatedAliasRequest = request.aliases.first { !it.isPrimary }.copy(cprAliasId = fromAliasToDonate.updateId.toString())
       val primaryAliasRequest = request.aliases.first { it.isPrimary }
       val prisonMerge = validPrisonMerge(fromPrisonNumber).copy(
-        toPrisonAliasesAndIdentifiersRequest = PrisonAliasesAndIdentifiersRequest(aliases = listOf(primaryAliasRequest, donatedAliasRequest)),
+        toPrisonAliasesAndIdentifiersRequest = SyncPrisonAliasesAndIdentifiersRequest(aliases = listOf(primaryAliasRequest, donatedAliasRequest)),
       )
 
       val response = prisonMergeEventHandler.handleMerge(toPrisonNumber = toPrisonNumber, prisonMerge = prisonMerge)
@@ -149,7 +149,7 @@ class SysconSyncPrisonMergeEventHandlerIntTest(
     }
   }
 
-  private fun validPrisonMerge(fromPrisonNumber: String) = PrisonMerge(
+  private fun validPrisonMerge(fromPrisonNumber: String) = SyncPrisonMerge(
     fromPrisonNumber = fromPrisonNumber,
     toPrisonAddressesAndContactsRequest = SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest.validPrisonAddressesAndContactsRequest,
     toPrisonAliasesAndIdentifiersRequest = SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.validPrisonPseudoymnAndReferencesRequest,

@@ -7,8 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.test.web.reactive.server.expectBody
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionHistory
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionHistory
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconReligionMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconReligionResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
@@ -48,7 +48,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
       val actualResponseBody = webTestClient
         .post()
         .uri(religionUrl(prisonNumber))
-        .bodyValue(PrisonReligionRequest(listOf(currentReligion, anotherReligion)))
+        .bodyValue(SyncPrisonReligionRequest(listOf(currentReligion, anotherReligion)))
         .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
         .exchange()
         .expectStatus()
@@ -98,7 +98,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
       webTestClient
         .post()
         .uri(religionUrl(prisonNumber))
-        .bodyValue(PrisonReligionRequest(listOf(currentReligion, anotherReligionWithDuplicateNomisReligionId)))
+        .bodyValue(SyncPrisonReligionRequest(listOf(currentReligion, anotherReligionWithDuplicateNomisReligionId)))
         .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
         .exchange()
         .expectStatus()
@@ -112,7 +112,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
     fun `should respond with bad request when no religions are posted`() {
       webTestClient.post()
         .uri(religionUrl(randomPrisonNumber()))
-        .bodyValue(PrisonReligionRequest(emptyList()))
+        .bodyValue(SyncPrisonReligionRequest(emptyList()))
         .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
         .exchange()
         .expectStatus()
@@ -127,7 +127,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
 
       webTestClient.post()
         .uri(religionUrl(prisonNumber))
-        .bodyValue(PrisonReligionRequest(religions))
+        .bodyValue(SyncPrisonReligionRequest(religions))
         .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
         .exchange()
         .expectStatus()
@@ -142,7 +142,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
       val prisonNumber = randomPrisonNumber()
       val religions = listOf(createPrisonReligionHistory(), createPrisonReligionHistory())
       createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
-      val reqBody = PrisonReligionRequest(religions)
+      val reqBody = SyncPrisonReligionRequest(religions)
 
       webTestClient.post()
         .uri(religionUrl(prisonNumber))
@@ -161,7 +161,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
       val prisonNumber = randomPrisonNumber()
       val religions = listOf(createPrisonReligionHistory(randomReligionCode(), false), createPrisonReligionHistory(randomReligionCode(), false))
       createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
-      val reqBody = PrisonReligionRequest(religions)
+      val reqBody = SyncPrisonReligionRequest(religions)
 
       webTestClient.post()
         .uri(religionUrl(prisonNumber))
@@ -184,7 +184,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
       val expectedErrorMessage = "Forbidden: Access Denied"
       webTestClient.post()
         .uri(religionUrl(randomPrisonNumber()))
-        .bodyValue(PrisonReligionRequest(createRandomReligions()))
+        .bodyValue(SyncPrisonReligionRequest(createRandomReligions()))
         .authorised(listOf("UNSUPPORTED-ROLE"))
         .exchange()
         .expectStatus()
@@ -204,16 +204,16 @@ class SysconReligionControllerIntTest : WebTestBase() {
     }
   }
 
-  private fun postReligions(prisonNumber: String, religionsInsertRequest: List<PrisonReligionHistory>): SysconReligionResponseBody = sendPostRequestAsserted<SysconReligionResponseBody>(
+  private fun postReligions(prisonNumber: String, religionsInsertRequest: List<SyncPrisonReligionHistory>): SysconReligionResponseBody = sendPostRequestAsserted<SysconReligionResponseBody>(
     url = religionUrl(prisonNumber),
-    body = PrisonReligionRequest(religionsInsertRequest),
+    body = SyncPrisonReligionRequest(religionsInsertRequest),
     roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
     expectedStatus = HttpStatus.CREATED,
   ).returnResult().responseBody!!
 
   private fun assertCorrectValuesSaved(
     prisonNumber: String,
-    requestBody: List<PrisonReligionHistory>,
+    requestBody: List<SyncPrisonReligionHistory>,
     actualResponseBody: SysconReligionResponseBody,
   ) {
     val actualReligionEntities = awaitNotNull { prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(prisonNumber) }
@@ -242,7 +242,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
 
   private fun religionUrl(prisonNumber: String) = "/syscon-sync/religion/$prisonNumber"
 
-  private fun createRandomReligions(): List<PrisonReligionHistory> = List((4..20).random()) { index ->
+  private fun createRandomReligions(): List<SyncPrisonReligionHistory> = List((4..20).random()) { index ->
     if (index == 0) createPrisonReligionHistory(randomReligionCode(), true) else createPrisonReligionHistory(randomReligionCode(), false)
   }
 }

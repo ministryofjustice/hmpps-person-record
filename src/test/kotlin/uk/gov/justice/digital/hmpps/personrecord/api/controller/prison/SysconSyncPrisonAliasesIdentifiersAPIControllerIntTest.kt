@@ -13,9 +13,9 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECO
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAliasesAPIControllerIntTest.Companion.assertPrisonPseudonymMatches
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAliasesAPIControllerIntTest.Companion.assertPseudonymMatches
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.NomisIdentifierId
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAliasesAndIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasesAndIdentifiersResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconIdentifierMapping
@@ -95,7 +95,7 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class SuccessfulProcessing {
 
-    private fun badRequest(request: PrisonAliasesAndIdentifiersRequest): String {
+    private fun badRequest(request: SyncPrisonAliasesAndIdentifiersRequest): String {
       val prisonNumber = randomPrisonNumber()
       createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
       return sendPostRequestAsserted<String>(
@@ -118,7 +118,7 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
 
     @Test
     fun `should return bad request when pseudonyms are empty`() {
-      badRequest(PrisonAliasesAndIdentifiersRequest(aliases = emptyList()))
+      badRequest(SyncPrisonAliasesAndIdentifiersRequest(aliases = emptyList()))
     }
 
     @Test
@@ -141,9 +141,9 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
 
     @Test
     fun `should return bad request when an reference does not match its parent nomis pseudonym offender id`() {
-      val referenceDoesNotMatchPseudonymRequestBody = PrisonAliasesAndIdentifiersRequest(
+      val referenceDoesNotMatchPseudonymRequestBody = SyncPrisonAliasesAndIdentifiersRequest(
         aliases = listOf(
-          PrisonAlias(
+          SyncPrisonAlias(
             nomisOffenderId = 99999L,
             isPrimary = true,
             createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
@@ -166,9 +166,9 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
 
     @Test
     fun `should return bad request when there are duplicate nomis reference ids`() {
-      val multipleDuplicateReferenceIdRequestBody = PrisonAliasesAndIdentifiersRequest(
+      val multipleDuplicateReferenceIdRequestBody = SyncPrisonAliasesAndIdentifiersRequest(
         aliases = listOf(
-          PrisonAlias(
+          SyncPrisonAlias(
             nomisOffenderId = 99999L,
             isPrimary = true,
             createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
@@ -297,7 +297,7 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
       val firstResponse = postPseudonymsAndReferences(prisonNumber, validPrisonPseudoymnAndReferencesRequest)
 
       // Generate a second migrate that uses the update ids returned from the first request.
-      val requestWithCprUpdateIds = PrisonAliasesAndIdentifiersRequest(
+      val requestWithCprUpdateIds = SyncPrisonAliasesAndIdentifiersRequest(
         aliases = validPrisonPseudoymnAndReferencesRequest.aliases.map { pseudonym ->
           val pseudonymMapping = firstResponse.aliasesMappings.single { pseudonymMatcher(pseudonym, it) }
           pseudonym.copy(
@@ -322,7 +322,7 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
       stubPersonMatchScores()
       val prisonNumber = randomPrisonNumber()
       createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
-      val requestWithCprUpdateIdsThatDoNotExist = PrisonAliasesAndIdentifiersRequest(
+      val requestWithCprUpdateIdsThatDoNotExist = SyncPrisonAliasesAndIdentifiersRequest(
         aliases = validPrisonPseudoymnAndReferencesRequest.aliases.map { pseudonym ->
           pseudonym.copy(
             cprAliasId = randomUUID().toString(),
@@ -355,7 +355,7 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
           template.copy(nomisIdentifierId = NomisIdentifierId(primaryAlias.nomisOffenderId!!, index + 1), type = type, value = value)
         }
 
-      postPseudonymsAndReferences(prisonNumber, PrisonAliasesAndIdentifiersRequest(listOf(primaryAlias.copy(identifiers = identifiers))))
+      postPseudonymsAndReferences(prisonNumber, SyncPrisonAliasesAndIdentifiersRequest(listOf(primaryAlias.copy(identifiers = identifiers))))
 
       val references = transactionalLookup.findByPrisonNumberWithReferences(prisonNumber).pseudonyms.flatMap { it.references }
       assertThat(references.map { it.identifierType to it.identifierValue }).containsExactlyInAnyOrder(
@@ -366,7 +366,7 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
       )
     }
 
-    private fun postPseudonymsAndReferences(prisonNumber: String, request: PrisonAliasesAndIdentifiersRequest) = sendPostRequestAsserted<SysconAliasesAndIdentifiersResponseBody>(
+    private fun postPseudonymsAndReferences(prisonNumber: String, request: SyncPrisonAliasesAndIdentifiersRequest) = sendPostRequestAsserted<SysconAliasesAndIdentifiersResponseBody>(
       url = pseudonymReferenceUrl(prisonNumber),
       body = request,
       roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
@@ -376,9 +376,9 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
 
   private fun pseudonymReferenceUrl(prisonNumber: String) = "/syscon-sync/aliases-identifiers/$prisonNumber"
 
-  private fun pseudonymMatcher(request: PrisonAlias, entity: PseudonymEntity) = entity.firstName == request.firstName
+  private fun pseudonymMatcher(request: SyncPrisonAlias, entity: PseudonymEntity) = entity.firstName == request.firstName
 
-  private fun pseudonymMatcher(request: PrisonAlias, mapping: SysconAliasMapping) = mapping.nomisOffenderId == request.nomisOffenderId
+  private fun pseudonymMatcher(request: SyncPrisonAlias, mapping: SysconAliasMapping) = mapping.nomisOffenderId == request.nomisOffenderId
 
   private fun referenceMatcher(request: PrisonIdentifier, entity: ReferenceEntity) = entity.identifierValue == request.formattedValue()
 
@@ -398,9 +398,9 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
 
   companion object {
 
-    val validPrisonPseudoymnAndReferencesRequest = PrisonAliasesAndIdentifiersRequest(
+    val validPrisonPseudoymnAndReferencesRequest = SyncPrisonAliasesAndIdentifiersRequest(
       aliases = listOf(
-        PrisonAlias(
+        SyncPrisonAlias(
           nomisOffenderId = 10000L,
           titleCode = MR,
           firstName = "firstName1",
@@ -441,7 +441,7 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
             ),
           ),
         ),
-        PrisonAlias(
+        SyncPrisonAlias(
           nomisOffenderId = 10001L,
           titleCode = SIR,
           firstName = "firstName2",

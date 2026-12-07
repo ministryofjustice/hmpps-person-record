@@ -6,9 +6,9 @@ import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncInsertHandlerHelper.addIfAbsent
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SysconSyncPseudonymHandler.Companion.update
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAliasesAndIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.NomisIdentifierId
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasesAndIdentifiersResponseBody
@@ -37,7 +37,7 @@ class SyncPersonPseudonymsAndReferencesInsertHandler(
   @Transactional
   fun handleInsertForMigration(
     prisonNumber: String,
-    prisonPseudonymsAndReferencesRequest: PrisonAliasesAndIdentifiersRequest,
+    prisonPseudonymsAndReferencesRequest: SyncPrisonAliasesAndIdentifiersRequest,
   ): SysconAliasesAndIdentifiersResponseBody {
     val personEntity = personRepository.findByPrisonNumber(prisonNumber) ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
     return personService.processUpdate(personEntity) { personEntity, _ ->
@@ -48,14 +48,14 @@ class SyncPersonPseudonymsAndReferencesInsertHandler(
   @Transactional
   fun insertPseudonymsAndReferences(
     personEntity: PersonEntity,
-    prisonPseudonymsAndReferencesRequest: PrisonAliasesAndIdentifiersRequest,
+    prisonPseudonymsAndReferencesRequest: SyncPrisonAliasesAndIdentifiersRequest,
   ): SysconAliasesAndIdentifiersResponseBody {
     validateRequest(personEntity.prisonNumber!!, prisonPseudonymsAndReferencesRequest.aliases)
     val mappings = handlePseudonymsAndReferencesInsert(prisonPseudonymsAndReferencesRequest.aliases, personEntity)
     return SysconAliasesAndIdentifiersResponseBody(personEntity.prisonNumber!!, mappings)
   }
 
-  private fun validateRequest(prisonNumber: String, pseudonyms: List<PrisonAlias>) {
+  private fun validateRequest(prisonNumber: String, pseudonyms: List<SyncPrisonAlias>) {
     val pseudonymNomisDuplicateIds = pseudonyms.groupingBy { it.nomisOffenderId }.eachCount().filter { it.value > 1 }
     if (pseudonymNomisDuplicateIds.isNotEmpty()) {
       throw IllegalArgumentException("Duplicate nomis pseudonym offender ids were detected for $prisonNumber: ${pseudonymNomisDuplicateIds.keys.joinToString()}")
@@ -79,7 +79,7 @@ class SyncPersonPseudonymsAndReferencesInsertHandler(
   }
 
   private fun handlePseudonymsAndReferencesInsert(
-    pseudonyms: List<PrisonAlias>,
+    pseudonyms: List<SyncPrisonAlias>,
     personEntity: PersonEntity,
   ): List<SysconAliasMapping> {
     val mappings = pseudonyms.map { pseudonym ->
@@ -116,7 +116,7 @@ class SyncPersonPseudonymsAndReferencesInsertHandler(
 
   private fun PseudonymEntity.removeAllReferencesBut(toRetain: List<String>) = references.removeIf { it.updateId.toString() !in toRetain }
 
-  private fun PrisonAlias.findExistingElseNewPseudonymAndUpdateFields(personEntity: PersonEntity): PseudonymEntity {
+  private fun SyncPrisonAlias.findExistingElseNewPseudonymAndUpdateFields(personEntity: PersonEntity): PseudonymEntity {
     val nameType = if (isPrimary) NameType.PRIMARY else NameType.ALIAS
     // if no id is passed in, or if the id no longer exists then we create a new one
     val pseudonymEntity = cprAliasId.takeUnless { it.isNullOrBlank() }?.let {
@@ -125,7 +125,7 @@ class SyncPersonPseudonymsAndReferencesInsertHandler(
     return pseudonymEntity.update(this, personEntity)
   }
 
-  private fun PrisonAlias.findExistingElseNewPrisonPseudonymAndUpdateFields(pseudonymEntity: PseudonymEntity): PrisonPseudonymEntity {
+  private fun SyncPrisonAlias.findExistingElseNewPrisonPseudonymAndUpdateFields(pseudonymEntity: PseudonymEntity): PrisonPseudonymEntity {
     val prisonPseudonymEntity = prisonPseudonymRepository.findByIdOrNull(pseudonymEntity.id!!)
       ?: PrisonPseudonymEntity(pseudonym = pseudonymEntity)
     return prisonPseudonymEntity.update(this)

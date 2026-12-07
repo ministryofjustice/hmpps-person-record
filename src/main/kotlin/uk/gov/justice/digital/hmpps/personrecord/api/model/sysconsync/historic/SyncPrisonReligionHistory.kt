@@ -5,7 +5,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-data class PrisonReligionHistory(
+data class SyncPrisonReligionHistory(
   @Schema(description = "The nomis religion id", example = "1234", required = true)
   val nomisReligionId: String,
   @Schema(description = "The religion code", example = "AGNO", required = true)

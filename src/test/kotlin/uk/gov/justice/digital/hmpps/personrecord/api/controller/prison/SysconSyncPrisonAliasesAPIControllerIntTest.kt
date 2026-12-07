@@ -9,9 +9,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.NomisIdentifierId
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
@@ -64,7 +64,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
           body = request,
         ).returnResult().responseBody!!.cprAliasId!!
 
-        val responseBody = sendGetRequestAsserted<PrisonAlias>(
+        val responseBody = sendGetRequestAsserted<SyncPrisonAlias>(
           url = aliasUrl(prisonNumber, cprAliasId),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.OK,
@@ -81,7 +81,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         alias.createUserId = "createUserId"
         pseudonymRepository.saveAndFlush(alias)
 
-        val responseBody = sendGetRequestAsserted<PrisonAlias>(
+        val responseBody = sendGetRequestAsserted<SyncPrisonAlias>(
           url = aliasUrl(prisonNumber, alias.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.OK,
@@ -504,7 +504,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         prisonPseudonymRepository.saveAndFlush(PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN, suffix = PrisonPseudonymSuffix.I))
         webTestClient.put()
           .uri("${aliasUrl(prisonNumber, alias.updateId.toString())}/identifiers")
-          .bodyValue(PrisonIdentifiersRequest(identifiers = prisonPseudonym().identifiers))
+          .bodyValue(SyncPrisonIdentifiersRequest(identifiers = prisonPseudonym().identifiers))
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
@@ -688,7 +688,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     }
   }
 
-  private fun prisonPseudonym() = PrisonAlias(
+  private fun prisonPseudonym() = SyncPrisonAlias(
     nomisOffenderId = 10000L,
     titleCode = TitleCode.MR,
     firstName = "firstName",
@@ -727,12 +727,12 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
 
   companion object {
 
-    fun assertPrisonPseudonymMatches(request: PrisonAlias, entity: PrisonPseudonymEntity) {
+    fun assertPrisonPseudonymMatches(request: SyncPrisonAlias, entity: PrisonPseudonymEntity) {
       assertThat(entity.suffix).isEqualTo(request.suffix)
       assertThat(entity.nameType).isEqualTo(request.nameType)
     }
 
-    fun assertPseudonymMatches(request: PrisonAlias, entity: PseudonymEntity) {
+    fun assertPseudonymMatches(request: SyncPrisonAlias, entity: PseudonymEntity) {
       assertThat(entity.nameType).isEqualTo(if (request.isPrimary) PRIMARY else ALIAS)
       assertThat(entity.titleCode).isEqualTo(request.titleCode)
       assertThat(entity.firstName).isEqualTo(request.firstName)

@@ -4,7 +4,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
@@ -21,7 +21,7 @@ class SyncAliasesHandler(
 ) {
 
   @Transactional
-  fun handleUpdate(prisonNumber: String, cprAliasId: String, prisonAlias: PrisonAlias) {
+  fun handleUpdate(prisonNumber: String, cprAliasId: String, prisonAlias: SyncPrisonAlias) {
     val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
       ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
 
@@ -49,14 +49,14 @@ class SyncAliasesHandler(
   }
 
   @Transactional(readOnly = true)
-  fun handleGet(prisonNumber: String, cprAliasId: String): PrisonAlias {
+  fun handleGet(prisonNumber: String, cprAliasId: String): SyncPrisonAlias {
     val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
       ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
     val prisonPseudonymEntity = prisonPseudonymRepository.findByIdOrNull(pseudonymEntity.id!!)
     return pseudonymEntity.toPrisonAlias(prisonPseudonymEntity)
   }
 
-  private fun PseudonymEntity.toPrisonAlias(prisonPseudonymEntity: PrisonPseudonymEntity?) = PrisonAlias(
+  private fun PseudonymEntity.toPrisonAlias(prisonPseudonymEntity: PrisonPseudonymEntity?) = SyncPrisonAlias(
     nomisOffenderId = null,
     cprAliasId = updateId.toString(),
     titleCode = titleCode,
@@ -77,7 +77,7 @@ class SyncAliasesHandler(
     modifyUserId = modifyUserId,
   )
 
-  private fun PrisonAlias.updateFields(pseudonymEntity: PseudonymEntity) {
+  private fun SyncPrisonAlias.updateFields(pseudonymEntity: PseudonymEntity) {
     pseudonymEntity.titleCode = titleCode
     pseudonymEntity.firstName = firstName
     pseudonymEntity.middleNames = middleNames
@@ -91,7 +91,7 @@ class SyncAliasesHandler(
     pseudonymEntity.modifyUserId = modifyUserId
   }
 
-  private fun PrisonAlias.updatePrisonFields(pseudonymEntity: PseudonymEntity) {
+  private fun SyncPrisonAlias.updatePrisonFields(pseudonymEntity: PseudonymEntity) {
     val prisonPseudonymEntity = prisonPseudonymRepository.findByIdOrNull(pseudonymEntity.id!!)
       ?: PrisonPseudonymEntity(pseudonym = pseudonymEntity)
     prisonPseudonymEntity.suffix = suffix

@@ -1,7 +1,7 @@
 package uk.gov.justice.digital.hmpps.personrecord.model.person
 
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddressUsage
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressUsageEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressUsageCode
 import java.time.LocalDateTime
@@ -17,7 +17,7 @@ data class AddressUsage(
 
   companion object {
 
-    fun from(usage: PrisonAddressUsage): AddressUsage = AddressUsage(
+    fun from(usage: SyncPrisonAddressUsage): AddressUsage = AddressUsage(
       usage.addressUsageCode,
       usage.isActive,
       usage.createDateTime,

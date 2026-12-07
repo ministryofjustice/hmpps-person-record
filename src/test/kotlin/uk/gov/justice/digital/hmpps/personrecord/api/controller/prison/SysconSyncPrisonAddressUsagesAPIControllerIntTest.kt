@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus.NOT_FOUND
 import org.springframework.http.HttpStatus.NO_CONTENT
 import org.springframework.http.HttpStatus.UNAUTHORIZED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressUsageMapping
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
@@ -30,7 +30,7 @@ class SysconSyncPrisonAddressUsagesAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class CreatePrisonerAddressUsage {
 
-    private val validRequestBody = PrisonAddressUsage(
+    private val validRequestBody = SyncPrisonAddressUsage(
       nomisAddressUsageId = 10000L,
       addressUsageCode = AddressUsageCode.CURFEW,
       isActive = true,
@@ -111,7 +111,7 @@ class SysconSyncPrisonAddressUsagesAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class UpdatePrisonerAddressUsage {
 
-    private val validRequestBody = PrisonAddressUsage(
+    private val validRequestBody = SyncPrisonAddressUsage(
       nomisAddressUsageId = 10000L,
       addressUsageCode = AddressUsageCode.CURFEW,
       isActive = true,
@@ -256,7 +256,7 @@ class SysconSyncPrisonAddressUsagesAPIControllerIntTest : WebTestBase() {
   private fun deletePrisonerAddressUsageUrl(prisonNumber: String, addressId: String, usageId: String) = "/syscon-sync/person/$prisonNumber/address/$addressId/usage/$usageId"
 
   companion object {
-    fun assertAddressUsageMatches(request: PrisonAddressUsage, entity: AddressUsageEntity): Unit = with(entity) {
+    fun assertAddressUsageMatches(request: SyncPrisonAddressUsage, entity: AddressUsageEntity): Unit = with(entity) {
       assertThat(usageCode).isEqualTo(request.addressUsageCode)
       assertThat(active).isEqualTo(request.isActive)
       assertThat(modifyUserId).isEqualTo(request.modifyUserId)

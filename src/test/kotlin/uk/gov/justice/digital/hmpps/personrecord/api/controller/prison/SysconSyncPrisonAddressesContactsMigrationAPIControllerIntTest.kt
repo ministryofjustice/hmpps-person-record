@@ -11,10 +11,10 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECO
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAddressUsagesAPIControllerIntTest.Companion.assertAddressUsageMatches
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAddressesAPIControllerIntTest.Companion.assertAddressMatches
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonContactsAPIControllerIntTest.Companion.assertContactMatches
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddress
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressesAndContactsRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonContact
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressesAndContactsRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressUsageMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressesAndContactsResponseBody
@@ -53,7 +53,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
     @Nested
     inner class Validation {
 
-      private fun badRequest(badRequest: PrisonAddressesAndContactsRequest): String {
+      private fun badRequest(badRequest: SyncPrisonAddressesAndContactsRequest): String {
         val prisonNumber = randomPrisonNumber()
         createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
         return sendPostRequestAsserted<String>(
@@ -91,13 +91,13 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
         val nomisAddressId = 20000L
         val addressUsageDoesNotMatchAddressRequestBody = validPrisonAddressesAndContactsRequest.copy(
           addresses = listOf(
-            PrisonAddress(
+            SyncPrisonAddress(
               nomisAddressId = nomisAddressId,
               createUserId = "createUserId",
               createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
               isPrimary = true,
               addressUsage = listOf(
-                PrisonAddressUsage(
+                SyncPrisonAddressUsage(
                   nomisAddressUsageId = nomisAddressId + 1, // Does not match
                   addressUsageCode = AddressUsageCode.A01,
                   isActive = false,
@@ -116,20 +116,20 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
         val multipleDuplicateAddressUsageCodesRequestBody =
           validPrisonAddressesAndContactsRequest.copy(
             addresses = listOf(
-              PrisonAddress(
+              SyncPrisonAddress(
                 nomisAddressId = 20000L,
                 createUserId = "createUserId",
                 createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
                 isPrimary = true,
                 addressUsage = listOf(
-                  PrisonAddressUsage(
+                  SyncPrisonAddressUsage(
                     nomisAddressUsageId = 20000L,
                     addressUsageCode = AddressUsageCode.A01,
                     isActive = false,
                     createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
                     createUserId = "createUserId",
                   ),
-                  PrisonAddressUsage(
+                  SyncPrisonAddressUsage(
                     nomisAddressUsageId = 20000L,
                     addressUsageCode = AddressUsageCode.A01,
                     isActive = false,
@@ -148,13 +148,13 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
       fun `should return bad request when there is an email contact on an address`() {
         val emailContactOnAddressRequestBody = validPrisonAddressesAndContactsRequest.copy(
           addresses = listOf(
-            PrisonAddress(
+            SyncPrisonAddress(
               nomisAddressId = 20000L,
               createUserId = "createUserId",
               createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
               isPrimary = true,
               contacts = listOf(
-                PrisonContact(
+                SyncPrisonContact(
                   nomisContactId = 30000L,
                   type = ContactType.EMAIL,
                   createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
@@ -172,13 +172,13 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
         val duplicateEmailContactId = 20000L
         val duplicateEmailContactIdsRequestBody = validPrisonAddressesAndContactsRequest.copy(
           contacts = listOf(
-            PrisonContact(
+            SyncPrisonContact(
               nomisContactId = duplicateEmailContactId,
               type = ContactType.EMAIL,
               createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
               createUserId = "createUserId",
             ),
-            PrisonContact(
+            SyncPrisonContact(
               nomisContactId = duplicateEmailContactId,
               type = ContactType.EMAIL,
               createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
@@ -194,13 +194,13 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
         val duplicatePhoneContactId = 20000L
         val duplicatePhoneContactIdsRequestBody = validPrisonAddressesAndContactsRequest.copy(
           addresses = listOf(
-            PrisonAddress(
+            SyncPrisonAddress(
               nomisAddressId = 10000L,
               isPrimary = true,
               createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
               createUserId = "createUserId",
               contacts = listOf(
-                PrisonContact(
+                SyncPrisonContact(
                   nomisContactId = duplicatePhoneContactId,
                   type = BUS,
                   createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
@@ -210,7 +210,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
             ),
           ),
           contacts = listOf(
-            PrisonContact(
+            SyncPrisonContact(
               nomisContactId = duplicatePhoneContactId,
               type = HOME,
               createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
@@ -248,7 +248,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
     @Nested
     inner class SuccessfulProcessing {
 
-      fun postCodesAreSame(addressEntities: List<AddressEntity>, addressRequest: List<PrisonAddress>) = addressEntities.map { it.postcode }.toSet() == addressRequest.map { it.postcode }.toSet()
+      fun postCodesAreSame(addressEntities: List<AddressEntity>, addressRequest: List<SyncPrisonAddress>) = addressEntities.map { it.postcode }.toSet() == addressRequest.map { it.postcode }.toSet()
 
       @Test
       fun `successful save returns the correct response body and does not call the matching service when postcodes are the same`() {
@@ -618,11 +618,11 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
     }
   }
   companion object {
-    fun addressMatcher(request: PrisonAddress, entity: AddressEntity) = entity.fullAddress == request.fullAddress
-    fun addressMatcher(request: PrisonAddress, mapping: SysconAddressMapping) = mapping.nomisAddressId == request.nomisAddressId
-    val validPrisonAddressesAndContactsRequest = PrisonAddressesAndContactsRequest(
+    fun addressMatcher(request: SyncPrisonAddress, entity: AddressEntity) = entity.fullAddress == request.fullAddress
+    fun addressMatcher(request: SyncPrisonAddress, mapping: SysconAddressMapping) = mapping.nomisAddressId == request.nomisAddressId
+    val validPrisonAddressesAndContactsRequest = SyncPrisonAddressesAndContactsRequest(
       addresses = listOf(
-        PrisonAddress(
+        SyncPrisonAddress(
           nomisAddressId = 10000L,
           fullAddress = "fullAddress1",
           noFixedAbode = false,
@@ -645,7 +645,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
           modifyDateTime = LocalDateTime.of(2020, 1, 2, 12, 0),
           modifyUserId = "modifyUserIdAddress1",
           addressUsage = listOf(
-            PrisonAddressUsage(
+            SyncPrisonAddressUsage(
               nomisAddressUsageId = 10000L,
               addressUsageCode = AddressUsageCode.A01,
               isActive = true,
@@ -654,7 +654,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
               modifyDateTime = LocalDateTime.of(2019, 1, 2, 12, 0),
               modifyUserId = "modifyUserIdAddress1Usage1",
             ),
-            PrisonAddressUsage(
+            SyncPrisonAddressUsage(
               nomisAddressUsageId = 10000L,
               addressUsageCode = AddressUsageCode.A02,
               isActive = true,
@@ -665,7 +665,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
             ),
           ),
           contacts = listOf(
-            PrisonContact(
+            SyncPrisonContact(
               nomisContactId = 11000L,
               value = "valueAddress1Contact1",
               type = HOME,
@@ -675,7 +675,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
               modifyDateTime = LocalDateTime.of(2017, 3, 2, 12, 0),
               modifyUserId = "modifyUserIdAddress1Contact1",
             ),
-            PrisonContact(
+            SyncPrisonContact(
               nomisContactId = 11001L,
               value = "valueAddress1Contact2",
               type = BUS,
@@ -687,7 +687,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
             ),
           ),
         ),
-        PrisonAddress(
+        SyncPrisonAddress(
           nomisAddressId = 10001L,
           fullAddress = "fullAddress2",
           noFixedAbode = false,
@@ -710,7 +710,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
           modifyDateTime = LocalDateTime.of(2021, 1, 2, 12, 0),
           modifyUserId = "modifyUserIdAddress2",
           addressUsage = listOf(
-            PrisonAddressUsage(
+            SyncPrisonAddressUsage(
               nomisAddressUsageId = 10001L,
               addressUsageCode = AddressUsageCode.A01,
               isActive = false,
@@ -721,7 +721,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
             ),
           ),
           contacts = listOf(
-            PrisonContact(
+            SyncPrisonContact(
               nomisContactId = 11002L,
               value = "valueAddress2Contact1",
               type = HOME,
@@ -736,7 +736,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
 
       ),
       contacts = listOf(
-        PrisonContact(
+        SyncPrisonContact(
           nomisContactId = 11003L,
           value = "valueContact1",
           type = ContactType.EMAIL,
@@ -746,7 +746,7 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
           modifyDateTime = LocalDateTime.of(2017, 4, 2, 12, 0),
           modifyUserId = "modifyUserIdContact1",
         ),
-        PrisonContact(
+        SyncPrisonContact(
           nomisContactId = 11004L,
           value = "valueContact2",
           type = BUS,
@@ -761,15 +761,15 @@ class SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest : WebTestBa
   }
   private fun migrationUrl(prisonNumber: String) = "/syscon-sync/addresses-contacts/$prisonNumber"
 
-  private fun addressUsageMatcher(request: PrisonAddressUsage, entity: AddressUsageEntity) = entity.usageCode == request.addressUsageCode
+  private fun addressUsageMatcher(request: SyncPrisonAddressUsage, entity: AddressUsageEntity) = entity.usageCode == request.addressUsageCode
 
-  private fun addressUsageMatcher(request: PrisonAddressUsage, mapping: SysconAddressUsageMapping) = mapping.nomisAddressUsageId == request.nomisAddressUsageId && mapping.nomisAddressUsageCode == request.addressUsageCode
+  private fun addressUsageMatcher(request: SyncPrisonAddressUsage, mapping: SysconAddressUsageMapping) = mapping.nomisAddressUsageId == request.nomisAddressUsageId && mapping.nomisAddressUsageCode == request.addressUsageCode
 
-  private fun contactMatcher(request: PrisonContact, entity: ContactEntity) = entity.contactValue == request.value
+  private fun contactMatcher(request: SyncPrisonContact, entity: ContactEntity) = entity.contactValue == request.value
 
-  private fun contactMatcher(request: PrisonContact, mapping: SysconContactMapping) = mapping.nomisContactId == request.nomisContactId
+  private fun contactMatcher(request: SyncPrisonContact, mapping: SysconContactMapping) = mapping.nomisContactId == request.nomisContactId
 
-  private fun prisonContact() = PrisonContact(
+  private fun prisonContact() = SyncPrisonContact(
     nomisContactId = 10000L,
     value = "01234567890",
     type = HOME,

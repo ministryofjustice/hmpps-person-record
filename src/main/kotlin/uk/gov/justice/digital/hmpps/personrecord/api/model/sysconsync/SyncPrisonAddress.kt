@@ -5,7 +5,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-data class PrisonAddress(
+data class SyncPrisonAddress(
   @Schema(description = "Is nomis address id", example = "5678")
   val nomisAddressId: Long? = null,
   @Schema(description = "The cpr address id", example = "4f2b1d8a-9e3c-4a1f-8b2d-112233445566")
@@ -43,9 +43,9 @@ data class PrisonAddress(
   @Schema(description = "Is this the mail address", example = "true")
   val isMail: Boolean? = null,
   @Schema(description = "List of address usages")
-  val addressUsage: List<PrisonAddressUsage> = emptyList(),
+  val addressUsage: List<SyncPrisonAddressUsage> = emptyList(),
   @Schema(description = "List of address contacts")
-  val contacts: List<PrisonContact> = emptyList(),
+  val contacts: List<SyncPrisonContact> = emptyList(),
   @Schema(description = "The address create date and time", example = "2000-01-01T12:00:00")
   val createDateTime: LocalDateTime? = null,
   @Schema(description = "The address create user id", example = "12345")

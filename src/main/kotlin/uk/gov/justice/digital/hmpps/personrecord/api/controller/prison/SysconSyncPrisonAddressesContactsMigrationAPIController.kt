@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncPersonContactsAndAddressesInsertHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressesAndContactsRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressesAndContactsRequest
 
 @Tag(name = "Syscon Sync")
 @RestController
@@ -32,6 +32,6 @@ class SysconSyncPrisonAddressesContactsMigrationAPIController(
   @PostMapping("/syscon-sync/addresses-contacts/{prisonNumber}")
   fun saveAddressesAndContacts(
     @PathVariable prisonNumber: String,
-    @Valid @RequestBody addressesAndContactsRequest: PrisonAddressesAndContactsRequest,
+    @Valid @RequestBody addressesAndContactsRequest: SyncPrisonAddressesAndContactsRequest,
   ) = syncPersonContactsAndAddressesInsertHandler.handleInsertForMigration(prisonNumber, addressesAndContactsRequest)
 }

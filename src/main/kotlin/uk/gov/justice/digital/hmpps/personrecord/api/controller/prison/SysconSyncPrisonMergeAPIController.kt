@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.PrisonMergeEventHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonMerge
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconPersonMergeResponseBody
 
 @Tag(name = "Syscon Sync")
@@ -32,7 +32,7 @@ class SysconSyncPrisonMergeAPIController(
   @PostMapping("/syscon-sync/person/{toPrisonNumber}/merge")
   fun processPrisonMerge(
     @PathVariable toPrisonNumber: String,
-    @RequestBody prisonMergeRequest: PrisonMerge,
+    @RequestBody prisonMergeRequest: SyncPrisonMerge,
   ): SysconPersonMergeResponseBody = prisonMergeEventHandler.handleMerge(
     toPrisonNumber = toPrisonNumber,
     prisonMerge = prisonMergeRequest,

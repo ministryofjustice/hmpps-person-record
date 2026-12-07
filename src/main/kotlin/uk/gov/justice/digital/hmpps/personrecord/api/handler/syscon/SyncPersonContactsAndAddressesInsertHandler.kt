@@ -6,10 +6,10 @@ import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.Resou
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAddressUsagesHandler.Companion.toMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncContactsHandler.Companion.toMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncInsertHandlerHelper.addIfAbsent
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddress
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressesAndContactsRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonContact
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressesAndContactsRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressesAndContactsResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconContactMapping
@@ -39,7 +39,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
   @Transactional
   fun handleInsertForMigration(
     prisonNumber: String,
-    prisonAddressesAndContactsRequest: PrisonAddressesAndContactsRequest,
+    prisonAddressesAndContactsRequest: SyncPrisonAddressesAndContactsRequest,
   ): SysconAddressesAndContactsResponseBody {
     val personEntity = personRepository.findByPrisonNumber(prisonNumber) ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
     return personService.processUpdate(personEntity) { personEntity, _ ->
@@ -50,7 +50,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
   @Transactional
   fun insertAddressesAndContacts(
     personEntity: PersonEntity,
-    prisonAddressesAndContactsRequest: PrisonAddressesAndContactsRequest,
+    prisonAddressesAndContactsRequest: SyncPrisonAddressesAndContactsRequest,
   ): SysconAddressesAndContactsResponseBody {
     val addressesRequest = prisonAddressesAndContactsRequest.addresses
     val contactsRequest = prisonAddressesAndContactsRequest.contacts
@@ -61,12 +61,12 @@ class SyncPersonContactsAndAddressesInsertHandler(
     return SysconAddressesAndContactsResponseBody(personEntity.prisonNumber!!, addressMappings, contactMappings)
   }
 
-  private fun validateRequest(prisonNumber: String, addressesRequest: List<PrisonAddress>, contactsRequest: List<PrisonContact>) {
+  private fun validateRequest(prisonNumber: String, addressesRequest: List<SyncPrisonAddress>, contactsRequest: List<SyncPrisonContact>) {
     validateAddresses(prisonNumber, addressesRequest)
     validateContacts(prisonNumber, personContacts = contactsRequest, addressContacts = addressesRequest.flatMap { it.contacts })
   }
 
-  private fun validateAddresses(prisonNumber: String, addresses: List<PrisonAddress>) {
+  private fun validateAddresses(prisonNumber: String, addresses: List<SyncPrisonAddress>) {
     val addressNomisDuplicateIds = addresses.groupingBy { it.nomisAddressId }.eachCount().filter { it.value > 1 }
     if (addressNomisDuplicateIds.isNotEmpty()) {
       throw IllegalArgumentException("Duplicate nomis address ids were detected for $prisonNumber: ${addressNomisDuplicateIds.keys.joinToString()}")
@@ -92,7 +92,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
     }
   }
 
-  private fun validateContacts(prisonNumber: String, personContacts: List<PrisonContact>, addressContacts: List<PrisonContact>) {
+  private fun validateContacts(prisonNumber: String, personContacts: List<SyncPrisonContact>, addressContacts: List<SyncPrisonContact>) {
     val emailAddressContactIds = addressContacts.filter { it.type == ContactType.EMAIL }
     if (emailAddressContactIds.isNotEmpty()) {
       throw IllegalArgumentException("Email address contacts detected for: $prisonNumber, ${emailAddressContactIds.map { it.nomisContactId }.joinToString()}")
@@ -108,7 +108,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
     }
   }
 
-  private fun handleContactsInsert(contacts: List<PrisonContact>, personEntity: PersonEntity): List<SysconContactMapping> {
+  private fun handleContactsInsert(contacts: List<SyncPrisonContact>, personEntity: PersonEntity): List<SysconContactMapping> {
     val contactEntities = contactRepository.saveAllAndFlush(contacts.map { it.findExistingElseNewContactUsageAndUpdateFields(personEntity) })
     personEntity.contacts.addIfAbsent(contactEntities)
     val mappings = contacts.zip(contactEntities).map { it.toMapping() }
@@ -117,7 +117,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
     return mappings
   }
 
-  private fun handleAddressesInsert(addresses: List<PrisonAddress>, personEntity: PersonEntity): List<SysconAddressMapping> {
+  private fun handleAddressesInsert(addresses: List<SyncPrisonAddress>, personEntity: PersonEntity): List<SysconAddressMapping> {
     val mappings = addresses.map { prisonAddress ->
       val addressEntity = addressRepository.save(prisonAddress.findExistingElseNewAddressAndUpdateFields(personEntity))
       personEntity.addresses.addIfAbsent(addressEntity)
@@ -154,7 +154,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
 
   private fun AddressEntity.removeAllAddressUsagesBut(toRetain: List<String>) = usages.removeIf { it.updateId.toString() !in toRetain }
 
-  private fun PrisonAddress.findExistingElseNewAddressAndUpdateFields(personEntity: PersonEntity): AddressEntity {
+  private fun SyncPrisonAddress.findExistingElseNewAddressAndUpdateFields(personEntity: PersonEntity): AddressEntity {
     // if no id is passed in, or if the id no longer exists then we create a new one
     val addressEntity = cprAddressId.takeUnless { it.isNullOrBlank() }?.let {
       addressRepository.findByUpdateId(UUID.fromString(it))
@@ -183,7 +183,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
     return addressEntity
   }
 
-  private fun PrisonContact.findExistingElseNewContactAndUpdateFields(addressEntity: AddressEntity): ContactEntity {
+  private fun SyncPrisonContact.findExistingElseNewContactAndUpdateFields(addressEntity: AddressEntity): ContactEntity {
     val contactEntity = findExistingElseNewContact()
 
     contactEntity.contactType = type
@@ -197,7 +197,7 @@ class SyncPersonContactsAndAddressesInsertHandler(
     return contactEntity
   }
 
-  private fun PrisonContact.findExistingElseNewContactUsageAndUpdateFields(personEntity: PersonEntity): ContactEntity {
+  private fun SyncPrisonContact.findExistingElseNewContactUsageAndUpdateFields(personEntity: PersonEntity): ContactEntity {
     val contactEntity = findExistingElseNewContact()
 
     contactEntity.contactType = type
@@ -212,11 +212,11 @@ class SyncPersonContactsAndAddressesInsertHandler(
   }
 
   // if no id is passed in, or if the id no longer exists then we create a new one
-  private fun PrisonContact.findExistingElseNewContact(): ContactEntity = cprContactId.takeUnless { it.isNullOrBlank() }?.let {
+  private fun SyncPrisonContact.findExistingElseNewContact(): ContactEntity = cprContactId.takeUnless { it.isNullOrBlank() }?.let {
     contactRepository.findByUpdateId(UUID.fromString(it))
   } ?: ContactEntity(contactType = type)
 
-  private fun PrisonAddressUsage.findExistingElseNewAddressUsageAndUpdateFields(addressEntity: AddressEntity): AddressUsageEntity {
+  private fun SyncPrisonAddressUsage.findExistingElseNewAddressUsageAndUpdateFields(addressEntity: AddressEntity): AddressUsageEntity {
     // if no id is passed in, or if the id no longer exists then we create a new one
     val addressUsageEntity = cprAddressUsageId.takeUnless { it.isNullOrBlank() }?.let {
       addressUsageRepository.findByUpdateId(UUID.fromString(it))

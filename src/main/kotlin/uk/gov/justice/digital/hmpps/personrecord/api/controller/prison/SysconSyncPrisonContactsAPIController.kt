@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncContactsHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonContact
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconContactMapping
 
 @Tag(name = "Syscon Sync")
@@ -35,7 +35,7 @@ class SysconSyncPrisonContactsAPIController(
   fun getPrisonerContact(
     @PathVariable prisonNumber: String,
     @PathVariable cprContactId: String,
-  ): PrisonContact = sysconSyncContactsHandler.handleGet(prisonNumber, cprContactId)
+  ): SyncPrisonContact = sysconSyncContactsHandler.handleGet(prisonNumber, cprContactId)
 
   @Operation(
     description = """Create prisoner contact record by Prison Number. Role required is **${PERSON_RECORD_SYSCON_SYNC_WRITE}**.""",
@@ -45,7 +45,7 @@ class SysconSyncPrisonContactsAPIController(
   @ResponseStatus(HttpStatus.CREATED)
   fun createPrisonerContact(
     @PathVariable prisonNumber: String,
-    @RequestBody requestBody: PrisonContact,
+    @RequestBody requestBody: SyncPrisonContact,
   ): SysconContactMapping = sysconSyncContactsHandler.handleInsert(prisonNumber, requestBody)
 
   @Operation(
@@ -57,7 +57,7 @@ class SysconSyncPrisonContactsAPIController(
   fun updatePrisonerContact(
     @PathVariable prisonNumber: String,
     @PathVariable cprContactId: String,
-    @RequestBody requestBody: PrisonContact,
+    @RequestBody requestBody: SyncPrisonContact,
   ) = sysconSyncContactsHandler.handleUpdate(prisonNumber, cprContactId, requestBody)
 
   @Operation(
@@ -81,7 +81,7 @@ class SysconSyncPrisonContactsAPIController(
   fun createPrisonerAddressContact(
     @PathVariable prisonNumber: String,
     @PathVariable cprAddressId: String,
-    @RequestBody requestBody: PrisonContact,
+    @RequestBody requestBody: SyncPrisonContact,
   ) = sysconSyncContactsHandler.handleInsert(prisonNumber, cprAddressId, requestBody)
 
   @Operation(
@@ -94,7 +94,7 @@ class SysconSyncPrisonContactsAPIController(
     @PathVariable prisonNumber: String,
     @PathVariable cprAddressId: String,
     @PathVariable cprContactId: String,
-    @RequestBody requestBody: PrisonContact,
+    @RequestBody requestBody: SyncPrisonContact,
   ) = sysconSyncContactsHandler.handleUpdate(prisonNumber, cprContactId, requestBody)
 
   @Operation(

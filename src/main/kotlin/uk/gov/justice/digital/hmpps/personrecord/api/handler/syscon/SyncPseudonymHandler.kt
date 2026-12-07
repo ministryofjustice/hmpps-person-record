@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SysconSyncPseudonymHandler.Companion.nameType
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SysconSyncPseudonymHandler.Companion.update
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
@@ -18,12 +18,12 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NO
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 
 interface SysconSyncPseudonymHandler {
-  fun handleInsert(prisonNumber: String, prisonAlias: PrisonAlias): SysconAliasMapping
+  fun handleInsert(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping
 
   companion object {
-    fun PrisonAlias.nameType() = if (isPrimary) NameType.PRIMARY else NameType.ALIAS
+    fun SyncPrisonAlias.nameType() = if (isPrimary) NameType.PRIMARY else NameType.ALIAS
 
-    fun PseudonymEntity.update(prisonAlias: PrisonAlias, personEntity: PersonEntity): PseudonymEntity {
+    fun PseudonymEntity.update(prisonAlias: SyncPrisonAlias, personEntity: PersonEntity): PseudonymEntity {
       nameType = prisonAlias.nameType()
       titleCode = prisonAlias.titleCode
       firstName = prisonAlias.firstName
@@ -42,7 +42,7 @@ interface SysconSyncPseudonymHandler {
       return this
     }
 
-    fun PrisonPseudonymEntity.update(prisonAlias: PrisonAlias): PrisonPseudonymEntity {
+    fun PrisonPseudonymEntity.update(prisonAlias: SyncPrisonAlias): PrisonPseudonymEntity {
       suffix = prisonAlias.suffix
       nameType = prisonAlias.nameType
       return this
@@ -60,7 +60,7 @@ class SysconSyncPseudonymHandlerProd(
   private val personService: PersonService,
 ) : SysconSyncPseudonymHandler {
 
-  override fun handleInsert(prisonNumber: String, prisonAlias: PrisonAlias): SysconAliasMapping {
+  override fun handleInsert(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping {
     val person = personRepository.findByPrisonNumber(prisonNumber)
     return when (person) {
       null -> createPerson(prisonNumber, prisonAlias)
@@ -70,7 +70,7 @@ class SysconSyncPseudonymHandlerProd(
     }
   }
 
-  private fun validateCreateRequest(prisonNumber: String, prisonAlias: PrisonAlias) {
+  private fun validateCreateRequest(prisonNumber: String, prisonAlias: SyncPrisonAlias) {
     if (!prisonAlias.isPrimary) {
       throw IllegalArgumentException("Cannot create a person record with a non-primary alias for $prisonNumber, ${prisonAlias.nomisOffenderId}")
     }
@@ -80,7 +80,7 @@ class SysconSyncPseudonymHandlerProd(
     }
   }
 
-  private fun createPerson(prisonNumber: String, prisonAlias: PrisonAlias): SysconAliasMapping {
+  private fun createPerson(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping {
     validateCreateRequest(prisonNumber, prisonAlias)
     val personEntity = personService.processCreate(NOMIS) { personEntity ->
       personEntity.prisonNumber = prisonNumber
@@ -109,12 +109,12 @@ class SysconSyncPseudonymHandlerImpl(
   private val personService: PersonService,
 ) : SysconSyncPseudonymHandler {
 
-  override fun handleInsert(prisonNumber: String, prisonAlias: PrisonAlias): SysconAliasMapping = when (val person = personRepository.findByPrisonNumber(prisonNumber)) {
+  override fun handleInsert(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping = when (val person = personRepository.findByPrisonNumber(prisonNumber)) {
     null -> createPerson(prisonNumber, prisonAlias)
     else -> createPseudonym(person, prisonAlias)
   }
 
-  private fun validateCreateRequest(prisonNumber: String, prisonPseudonym: PrisonAlias) {
+  private fun validateCreateRequest(prisonNumber: String, prisonPseudonym: SyncPrisonAlias) {
     if (!prisonPseudonym.isPrimary) {
       throw IllegalArgumentException("Cannot create a person record with a non-primary pseudonym for $prisonNumber, ${prisonPseudonym.nomisOffenderId}")
     }
@@ -124,7 +124,7 @@ class SysconSyncPseudonymHandlerImpl(
     }
   }
 
-  private fun createPerson(prisonNumber: String, prisonPseudonym: PrisonAlias): SysconAliasMapping {
+  private fun createPerson(prisonNumber: String, prisonPseudonym: SyncPrisonAlias): SysconAliasMapping {
     validateCreateRequest(prisonNumber, prisonPseudonym)
     val personEntity = personService.processCreate(NOMIS) { personEntity ->
       personEntity.prisonNumber = prisonNumber
@@ -143,14 +143,14 @@ class SysconSyncPseudonymHandlerImpl(
     )
   }
 
-  private fun validateCreatePseudonymRequest(prisonNumber: String, prisonPseudonym: PrisonAlias) {
+  private fun validateCreatePseudonymRequest(prisonNumber: String, prisonPseudonym: SyncPrisonAlias) {
     if (prisonPseudonym.identifiers.isNotEmpty()) {
       val referenceIds = prisonPseudonym.identifiers.map { it.nomisIdentifierId }
       throw IllegalArgumentException("References must not be provided when creating an pseudonym record for $prisonNumber, ${prisonPseudonym.nomisOffenderId}: ${referenceIds.joinToString { "${it?.nomisOffenderId}-${it?.nomisSequence}" }}")
     }
   }
 
-  private fun createPseudonym(personEntity: PersonEntity, prisonPseudonym: PrisonAlias): SysconAliasMapping = personService.processUpdateAndPublish(personEntity) { personEntity ->
+  private fun createPseudonym(personEntity: PersonEntity, prisonPseudonym: SyncPrisonAlias): SysconAliasMapping = personService.processUpdateAndPublish(personEntity) { personEntity ->
     validateCreatePseudonymRequest(personEntity.prisonNumber!!, prisonPseudonym)
     if (prisonPseudonym.isPrimary) {
       personEntity.pseudonyms
@@ -164,7 +164,7 @@ class SysconSyncPseudonymHandlerImpl(
     )
   }
 
-  private fun savePseudonym(personEntity: PersonEntity, prisonPseudonym: PrisonAlias): PseudonymEntity {
+  private fun savePseudonym(personEntity: PersonEntity, prisonPseudonym: SyncPrisonAlias): PseudonymEntity {
     val pseudonymEntity = pseudonymRepository.saveAndFlush(PseudonymEntity(nameType = prisonPseudonym.nameType()).update(prisonPseudonym, personEntity))
     personEntity.pseudonyms.add(pseudonymEntity)
     prisonPseudonymRepository.save(PrisonPseudonymEntity(pseudonym = pseudonymEntity).update(prisonPseudonym))

@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressUsageCode
 import java.time.LocalDateTime
 
-data class PrisonAddressUsage(
+data class SyncPrisonAddressUsage(
   @Schema(description = "The CPR address usage id of the address")
   val cprAddressUsageId: String? = null,
   @Schema(description = "The nomis address usage id", example = "5678")

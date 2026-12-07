@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncIdentifiersHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconIdentifiersResponseBody
 
 @Tag(name = "Syscon Sync")
@@ -31,6 +31,6 @@ class SysconSyncPrisonIdentifiersAPIController(
   fun replaceIdentifiers(
     @PathVariable prisonNumber: String,
     @PathVariable cprAliasId: String,
-    @Valid @RequestBody identifiersRequest: PrisonIdentifiersRequest,
+    @Valid @RequestBody identifiersRequest: SyncPrisonIdentifiersRequest,
   ): SysconIdentifiersResponseBody = sysconSyncIdentifiersHandler.handleReplace(prisonNumber, cprAliasId, identifiersRequest)
 }

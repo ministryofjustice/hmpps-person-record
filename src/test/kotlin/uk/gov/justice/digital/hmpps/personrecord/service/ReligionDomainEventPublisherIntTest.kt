@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonReligionInsertHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonReligionUpdateHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionInsertRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionUpdateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.SyncPrisonReligionUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PRISON_RELIGION_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PRISON_RELIGION_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CprReligionCreated
@@ -79,7 +79,7 @@ class ReligionDomainEventPublisherIntTest : MessagingTestBase() {
 
     prisonReligionUpdateHandler.handleUpdate(
       cprReligionId,
-      PrisonReligionUpdateRequest(
+      SyncPrisonReligionUpdateRequest(
         modifyUserId = "A user",
         modifyDateTime = LocalDateTime.now(),
         comments = "Comments",

@@ -3,7 +3,7 @@ package uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonContact
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconContactMapping
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ContactEntity
@@ -21,7 +21,7 @@ class SyncContactsHandler(
 ) {
 
   @Transactional
-  fun handleInsert(prisonNumber: String, prisonContact: PrisonContact): SysconContactMapping {
+  fun handleInsert(prisonNumber: String, prisonContact: SyncPrisonContact): SysconContactMapping {
     val personEntity = personRepository.findByPrisonNumber(prisonNumber)
       ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
     val contactEntity = contactRepository.saveAndFlush(prisonContact.toEntity(personEntity))
@@ -30,7 +30,7 @@ class SyncContactsHandler(
   }
 
   @Transactional
-  fun handleInsert(prisonNumber: String, cprAddressId: String, prisonContact: PrisonContact): SysconContactMapping {
+  fun handleInsert(prisonNumber: String, cprAddressId: String, prisonContact: SyncPrisonContact): SysconContactMapping {
     val addressEntity = addressRepository.findByUpdateId(UUID.fromString(cprAddressId))
       ?: throw ResourceNotFoundException("Address with $cprAddressId not found for person with $prisonNumber")
     val contactEntity = contactRepository.saveAndFlush(prisonContact.toEntity(addressEntity))
@@ -39,7 +39,7 @@ class SyncContactsHandler(
   }
 
   @Transactional
-  fun handleUpdate(prisonNumber: String, cprContactId: String, prisonContact: PrisonContact) {
+  fun handleUpdate(prisonNumber: String, cprContactId: String, prisonContact: SyncPrisonContact) {
     val contactEntity = contactRepository.findByUpdateId(UUID.fromString(cprContactId))
       ?: throw ResourceNotFoundException("Contact with $cprContactId not found for person with $prisonNumber")
     contactEntity.updateFrom(prisonContact)
@@ -55,7 +55,7 @@ class SyncContactsHandler(
   }
 
   @Transactional
-  fun handleGet(prisonNumber: String, cprContactId: String): PrisonContact {
+  fun handleGet(prisonNumber: String, cprContactId: String): SyncPrisonContact {
     val contactEntity = contactRepository.findByUpdateId(UUID.fromString(cprContactId))
       ?: throw ResourceNotFoundException("Contact with $cprContactId not found for person with $prisonNumber")
     return contactEntity.toDto()
@@ -63,13 +63,13 @@ class SyncContactsHandler(
 
   companion object {
 
-    fun Pair<PrisonContact, ContactEntity>.toMapping() = SysconContactMapping(
+    fun Pair<SyncPrisonContact, ContactEntity>.toMapping() = SysconContactMapping(
       nomisContactId = first.nomisContactId!!,
       nomisContactType = first.type,
       cprContactId = second.updateId.toString(),
     )
 
-    fun ContactEntity.updateFrom(prisonContact: PrisonContact) {
+    fun ContactEntity.updateFrom(prisonContact: SyncPrisonContact) {
       contactType = prisonContact.type
       contactValue = prisonContact.value
       extension = prisonContact.extension
@@ -79,7 +79,7 @@ class SyncContactsHandler(
       createUserId = prisonContact.createUserId
     }
 
-    fun ContactEntity.toDto() = PrisonContact(
+    fun ContactEntity.toDto() = SyncPrisonContact(
       type = contactType,
       value = contactValue,
       extension = extension,
@@ -92,7 +92,7 @@ class SyncContactsHandler(
       cprContactId = updateId.toString(),
     )
 
-    fun PrisonContact.toEntity(personEntity: PersonEntity) = ContactEntity(
+    fun SyncPrisonContact.toEntity(personEntity: PersonEntity) = ContactEntity(
       contactType = type,
       contactValue = value,
       extension = extension,
@@ -103,7 +103,7 @@ class SyncContactsHandler(
       createUserId = createUserId,
     )
 
-    fun PrisonContact.toEntity(addressEntity: AddressEntity) = ContactEntity(
+    fun SyncPrisonContact.toEntity(addressEntity: AddressEntity) = ContactEntity(
       contactType = type,
       contactValue = value,
       extension = extension,

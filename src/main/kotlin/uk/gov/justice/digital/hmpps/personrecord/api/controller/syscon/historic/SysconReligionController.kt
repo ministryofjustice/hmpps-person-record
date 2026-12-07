@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncReligionInsertHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconReligionResponseBody
 
 @Tag(name = "Syscon Sync")
@@ -32,7 +32,7 @@ class SysconReligionController(private val sysconReligionInsertHandler: SyncReli
   )
   fun savePrisonerReligions(
     @PathVariable prisonNumber: String,
-    @Valid @RequestBody religionRequest: PrisonReligionRequest,
+    @Valid @RequestBody religionRequest: SyncPrisonReligionRequest,
   ): ResponseEntity<SysconReligionResponseBody> {
     val cprReligionIdByNomisId = sysconReligionInsertHandler.handleInsert(prisonNumber, religionRequest)
     val religionResponseBody = SysconReligionResponseBody.from(prisonNumber, cprReligionIdByNomisId)

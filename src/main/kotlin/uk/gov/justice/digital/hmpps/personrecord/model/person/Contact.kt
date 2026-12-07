@@ -1,7 +1,7 @@
 package uk.gov.justice.digital.hmpps.personrecord.model.person
 
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddressContact
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonContact
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.personrecord.extensions.nullIfBlank
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ContactEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
@@ -18,7 +18,7 @@ data class Contact(
 ) {
   companion object {
 
-    fun from(contact: PrisonContact): Contact? = contact.value.nullIfBlank()?.let {
+    fun from(contact: SyncPrisonContact): Contact? = contact.value.nullIfBlank()?.let {
       Contact(
         contactType = contact.type,
         contactValue = contact.value,
