@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
-import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -18,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
+import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonAliasesHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAliasesHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SysconSyncPseudonymHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
@@ -29,6 +29,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlia
 class SysconSyncPrisonAliasesAPIController(
   private val sysconSyncPseudonymHandler: SysconSyncPseudonymHandler,
   private val sysconSyncAliasesHandler: SyncAliasesHandler,
+  private val prisonAliasesHandler: PrisonAliasesHandler,
 ) {
 
   @Operation(
@@ -83,5 +84,5 @@ class SysconSyncPrisonAliasesAPIController(
   @ResponseStatus(HttpStatus.NO_CONTENT)
   fun deletePrisoner(
     @PathVariable prisonNumber: String,
-  ): ResponseEntity<Unit> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ) = prisonAliasesHandler.deleteByPrisonNumber(prisonNumber)
 }

@@ -14,7 +14,7 @@ data class PrisonIdentifierUpdateRequest(
   @Schema(description = "Identifier comment", example = "Important info", requiredMode = NOT_REQUIRED, nullable = true)
   val comment: String? = null,
 
-  @Schema(description = "Whether the identifier has been verified", example = "true", requiredMode = NOT_REQUIRED, nullable = true)
+  @Schema(description = "Whether the identifier has been verified, left unchanged if not provided", example = "true", requiredMode = NOT_REQUIRED, nullable = true)
   val verified: Boolean? = null,
 
   @Schema(description = "The user who made the change", requiredMode = REQUIRED)

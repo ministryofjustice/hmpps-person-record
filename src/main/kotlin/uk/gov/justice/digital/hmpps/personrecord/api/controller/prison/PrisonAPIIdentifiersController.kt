@@ -14,11 +14,13 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonIdentifiersHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierCreateResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonIdentifierUpdateRequest
 
@@ -55,11 +57,12 @@ class PrisonAPIIdentifiersController(
   )
   @PreAuthorize("hasRole('$PRISON_API_READ_WRITE')")
   @PutMapping("/{prisonNumber}/aliases/identifiers/{cprIdentifierId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   fun updateAliasIdentifierByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
     @PathVariable(name = "cprIdentifierId") @Parameter(description = "The CPR identifier id") cprIdentifierId: String,
     @Valid @RequestBody request: PrisonIdentifierUpdateRequest,
-  ): ResponseEntity<Void> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ) = prisonIdentifiersHandler.updateAliasIdentifier(prisonNumber, cprIdentifierId, request)
 
   @Operation(
     description = "Add identifiers for the prisoner on the primary name by Prison Number. Role required is **$PRISON_API_READ_WRITE**. ",
@@ -67,8 +70,9 @@ class PrisonAPIIdentifiersController(
   )
   @PreAuthorize("hasRole('$PRISON_API_READ_WRITE')")
   @PostMapping("/{prisonNumber}/identifiers")
+  @ResponseStatus(HttpStatus.CREATED)
   fun createIdentifiersByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
     @Valid @RequestBody request: List<@Valid PrisonIdentifierCreateRequest>,
-  ): ResponseEntity<Void> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ): List<PrisonIdentifierCreateResponse> = prisonIdentifiersHandler.create(prisonNumber, request)
 }
