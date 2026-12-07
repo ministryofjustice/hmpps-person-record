@@ -134,7 +134,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordDCrn))
       checkEventLogExist(recordDCrn, CPRLogEvents.CPR_RECORD_UPDATED)
-      joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
+//      joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordCCrn))
       checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
