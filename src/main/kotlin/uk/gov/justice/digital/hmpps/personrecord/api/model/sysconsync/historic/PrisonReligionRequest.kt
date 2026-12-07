@@ -5,9 +5,8 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotEmpty
 
 data class PrisonReligionRequest(
-  @Valid
   @NotEmpty
-  val religions: List<PrisonReligionHistory>,
+  val religions: List<@Valid PrisonReligionHistory>,
 ) {
 
   @Hidden

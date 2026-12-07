@@ -10,8 +10,10 @@ import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.AuthenticationException
+import org.springframework.validation.FieldError
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import uk.gov.justice.hmpps.kotlin.common.ErrorResponse
@@ -46,6 +48,16 @@ class ExceptionHandler {
       ErrorResponse(
         status = BAD_REQUEST,
         userMessage = "Bad request: ${e.message}",
+      ),
+    )
+
+  @ExceptionHandler(HandlerMethodValidationException::class)
+  fun handleBadRequest(e: HandlerMethodValidationException): ResponseEntity<ErrorResponse> = ResponseEntity
+    .badRequest()
+    .body(
+      ErrorResponse(
+        status = BAD_REQUEST,
+        userMessage = "Validation failure: ${e.allErrors.joinToString { if (it is FieldError) "${it.field}: ${it.defaultMessage}" else it.defaultMessage.orEmpty() }}",
       ),
     )
 

@@ -122,6 +122,16 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
     }
 
     @Test
+    fun `should return bad request when a pseudonym has no nomis offender id`() {
+      sendPostRequestAsserted<String>(
+        url = pseudonymReferenceUrl(randomPrisonNumber()),
+        body = validPrisonPseudoymnAndReferencesRequest.copy(aliases = validPrisonPseudoymnAndReferencesRequest.aliases.map { it.copy(nomisOffenderId = null) }),
+        roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+        expectedStatus = BAD_REQUEST,
+      )
+    }
+
+    @Test
     fun `should return bad request when there are duplicate nomis offender ids on the pseudonyms`() {
       val duplicatePseudonymIdsOnRequestBody = validPrisonPseudoymnAndReferencesRequest.copy(aliases = validPrisonPseudoymnAndReferencesRequest.aliases.map { it.copy(nomisOffenderId = 10000L, identifiers = emptyList()) })
       assertThat(badRequest(duplicatePseudonymIdsOnRequestBody)).contains("Duplicate nomis pseudonym offender ids were detected")

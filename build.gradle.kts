@@ -156,5 +156,6 @@ tasks {
 
   withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
     compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
+    compilerOptions.freeCompilerArgs.add("-Xemit-jvm-type-annotations")
   }
 }
