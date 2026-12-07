@@ -80,7 +80,7 @@ enum class IdentifierType(val description: String) {
     private fun removeDuplicateNationalInsuranceNumbers(probationCase: ProbationCase) = probationCase
       .identifiers
       .additionalIdentifiers?.filterNot {
-        it.type?.value == "NINO" && it.value == probationCase.identifiers.nationalInsuranceNumber
+        it.type?.value == NINO.name && it.value == probationCase.identifiers.nationalInsuranceNumber
       }
   }
 }

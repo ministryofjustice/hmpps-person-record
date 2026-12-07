@@ -134,7 +134,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       val selfDescribedGenderIdentity = randomName()
 
       val additionalIdentifierValueOne = randomName()
-      val additionalIdentifierCodeOne = getRandomAdditionalIdentifierNotPncOrCroOrUnknown()
+      val additionalIdentifierCodeOne = randomProbationAdditionalIdentifierCode()
 
       val identifierNinoValue = randomNationalInsuranceNumber()
       val additionalIdentifierNinoValue = randomNationalInsuranceNumber()
@@ -165,7 +165,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
             "2222",
           ),
           ApiResponseSetupAdditionalIdentifier(
-            "NINO",
+            NINO.name,
             additionalIdentifierNinoValue,
           ),
 
@@ -255,8 +255,6 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       checkTelemetry(CPR_UUID_CREATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to crn))
     }
 
-    private fun getRandomAdditionalIdentifierNotPncOrCroOrUnknown(): String = randomProbationAdditionalIdentifierCode().takeUnless { it in listOf("PNC", "CRO", "UNKNOWN") } ?: getRandomAdditionalIdentifierNotPncOrCroOrUnknown()
-
     @Test
     fun `should not save addresses when saving person level data`() {
       val crn = randomCrn()
@@ -303,7 +301,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
         nationalInsuranceNumber = nino,
         additionalIdentifiers = listOf(
           ApiResponseSetupAdditionalIdentifier(
-            "NINO",
+            NINO.name,
             nino,
           ),
         ),

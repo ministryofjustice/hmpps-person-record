@@ -179,11 +179,11 @@ data class Person(
         Reference.from(identifierType = PNC, identifierValue = prisoner.pnc?.toString()),
         Reference.from(
           identifierType = NINO,
-          identifierValue = prisoner.identifiers.getType("NINO")?.value,
+          identifierValue = prisoner.identifiers.getType(NINO.name)?.value,
         ),
         Reference.from(
           identifierType = DL,
-          identifierValue = prisoner.identifiers.getType("DL")?.value,
+          identifierValue = prisoner.identifiers.getType(DL.name)?.value,
         ),
       )
       val nationalities: List<NationalityCode> = NationalityCode.fromPrisonMapping(prisoner.nationality)?.let { listOf(it) } ?: emptyList()
