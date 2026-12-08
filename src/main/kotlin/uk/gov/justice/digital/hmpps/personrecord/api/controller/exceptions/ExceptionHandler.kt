@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions
 
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.http.HttpStatus.CONFLICT
 import org.springframework.http.HttpStatus.FORBIDDEN
@@ -29,7 +30,7 @@ class ExceptionHandler {
         status = BAD_REQUEST,
         userMessage = "Bad request: ${e.message}",
       ),
-    )
+    ).also { logClientException(e) }
 
   @ExceptionHandler(IllegalArgumentException::class)
   fun handleBadRequest(e: IllegalArgumentException): ResponseEntity<ErrorResponse> = ResponseEntity
@@ -39,7 +40,7 @@ class ExceptionHandler {
         status = BAD_REQUEST,
         userMessage = "Bad request: ${e.message}",
       ),
-    )
+    ).also { logClientException(e) }
 
   @ExceptionHandler(HttpMessageNotReadableException::class)
   fun handleBadRequest(e: HttpMessageNotReadableException): ResponseEntity<ErrorResponse> = ResponseEntity
@@ -49,7 +50,7 @@ class ExceptionHandler {
         status = BAD_REQUEST,
         userMessage = "Bad request: ${e.message}",
       ),
-    )
+    ).also { logClientException(e) }
 
   @ExceptionHandler(HandlerMethodValidationException::class)
   fun handleBadRequest(e: HandlerMethodValidationException): ResponseEntity<ErrorResponse> = ResponseEntity
@@ -69,7 +70,7 @@ class ExceptionHandler {
         status = CONFLICT,
         userMessage = "Conflict: ${e.message}",
       ),
-    )
+    ).also { logClientException(e) }
 
   @ExceptionHandler(RuntimeException::class)
   fun handleInternalServerError(e: RuntimeException): ResponseEntity<ErrorResponse> = ResponseEntity
@@ -79,7 +80,7 @@ class ExceptionHandler {
         status = INTERNAL_SERVER_ERROR,
         userMessage = e.message ?: "Internal Server Error",
       ),
-    )
+    ).also { logServerException(e) }
 
   @ExceptionHandler(AccessDeniedException::class)
   fun handleAccessDeniedException(e: AccessDeniedException): ResponseEntity<ErrorResponse> = ResponseEntity
@@ -89,7 +90,7 @@ class ExceptionHandler {
         status = FORBIDDEN,
         userMessage = "Forbidden: ${e.message}",
       ),
-    )
+    ).also { logClientException(e) }
 
   @ExceptionHandler(ResourceNotFoundException::class)
   fun handleKeyNotFoundException(e: ResourceNotFoundException): ResponseEntity<ErrorResponse> = ResponseEntity
@@ -99,7 +100,7 @@ class ExceptionHandler {
         status = NOT_FOUND,
         userMessage = "Not found: ${e.message}",
       ),
-    )
+    ).also { logClientException(e) }
 
   @ExceptionHandler(AuthenticationException::class)
   fun handleUnauthorizedException(e: AuthenticationException): ResponseEntity<ErrorResponse> = ResponseEntity
@@ -109,7 +110,7 @@ class ExceptionHandler {
         status = UNAUTHORIZED,
         userMessage = "Unauthorized: ${e.message}",
       ),
-    )
+    ).also { logClientException(e) }
 
   @ExceptionHandler(WebClientResponseException::class)
   fun handleWebClientResponseException(
@@ -120,6 +121,13 @@ class ExceptionHandler {
       .status(status)
       .body(
         ErrorResponse(status = status.value(), userMessage = e.statusText),
-      )
+      ).also { logClientException(e) }
+  }
+
+  private fun logClientException(e: Exception) = log.info("{} exception: {}", e.javaClass.simpleName, e.message)
+  private fun logServerException(e: Exception) = log.info("{} exception caught", e.javaClass.simpleName, e)
+
+  private companion object {
+    private val log = LoggerFactory.getLogger(ExceptionHandler::class.java)
   }
 }
