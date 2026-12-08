@@ -63,7 +63,7 @@ class PrisonAPIAddressesController(
   fun createAddressContactsByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
     @PathVariable(name = "addressId") @Parameter(description = "The address id") addressId: String,
-    @Valid @RequestBody request: List<@Valid PrisonContactRequest>,
+    @RequestBody request: List<@Valid PrisonContactRequest>,
   ): List<CanonicalContact> = prisonContactsHandler.createContacts(prisonNumber, addressId, request)
 
   @Operation(

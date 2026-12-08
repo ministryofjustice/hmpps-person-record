@@ -73,6 +73,6 @@ class PrisonAPIIdentifiersController(
   @ResponseStatus(HttpStatus.CREATED)
   fun createIdentifiersByPrisonNumber(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
-    @Valid @RequestBody request: List<@Valid PrisonIdentifierCreateRequest>,
+    @RequestBody request: List<@Valid PrisonIdentifierCreateRequest>,
   ): List<PrisonIdentifierCreateResponse> = prisonIdentifiersHandler.create(prisonNumber, request)
 }

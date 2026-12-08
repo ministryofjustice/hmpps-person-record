@@ -563,6 +563,17 @@ class PrisonAPIIdentifiersControllerIntTest(
       }
 
       @Test
+      fun `should return bad request when an identifier is blank`() {
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(randomPrisonNumber()),
+          body = listOf(validCreateRequest(), validCreateRequest().copy(identifierType = OTHR, identifier = "")),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Validation failure: identifier: must not be blank")
+      }
+
+      @Test
       fun `should return bad request when identifier type is invalid`() {
         sendPostRequestAsserted<String>(
           url = identifiersUrl(randomPrisonNumber()),
