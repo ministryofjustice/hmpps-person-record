@@ -286,6 +286,26 @@ class PrisonAPIIdentifiersControllerIntTest(
 
         assertThat(referenceRepository.findByUpdateId(identifier.updateId!!)!!.identifierValue).isEqualTo(PNCIdentifier.from(newPnc).pncId)
       }
+
+      @Test
+      fun `should trim whitespace from request strings`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val identifier = createAliasIdentifier()
+        val newPnc = randomLongPnc()
+
+        sendPutRequestAsserted<Unit>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = PrisonIdentifierUpdateRequest(identifier = "  $newPnc ", comment = " New comment\t", userId = " updateUser "),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NO_CONTENT,
+        )
+
+        val updated = referenceRepository.findByUpdateId(identifier.updateId!!)!!
+        assertThat(updated.identifierValue).isEqualTo(PNCIdentifier.from(newPnc).pncId)
+        assertThat(updated.comment).isEqualTo("New comment")
+        assertThat(updated.modifyUserId).isEqualTo("updateUser")
+      }
     }
 
     @Nested
@@ -391,6 +411,16 @@ class PrisonAPIIdentifiersControllerIntTest(
       }
 
       @Test
+      fun `should return bad request when identifier is only whitespace`() {
+        sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(randomPrisonNumber()),
+          body = validUpdateRequest().copy(identifier = "   "),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        )
+      }
+
+      @Test
       fun `should return bad request when userId is missing`() {
         sendPutRequestAsserted<String>(
           url = aliasIdentifierUrl(randomPrisonNumber()),
@@ -475,6 +505,29 @@ class PrisonAPIIdentifiersControllerIntTest(
           assertThat(entity.isVerified).isEqualTo(request.verified)
           assertThat(entity.createUserId).isEqualTo(request.userId)
         }
+      }
+
+      @Test
+      fun `should trim whitespace from request strings`() {
+        val prisonNumber = randomPrisonNumber()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val pnc = randomLongPnc()
+        val requests = listOf(
+          validCreateRequest().copy(identifier = " $pnc  ", comment = " padded comment ", userId = " USER "),
+          validCreateRequest().copy(identifierType = OTHR, identifier = "\tpadded other\n"),
+        )
+
+        val response = sendPostRequestAsserted<List<PrisonIdentifierCreateResponse>>(
+          url = identifiersUrl(prisonNumber),
+          body = requests,
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = CREATED,
+        ).returnResult().responseBody!!
+
+        val referenceEntities = response.map { referenceRepository.findByUpdateId(UUID.fromString(it.cprIdentifierId))!! }
+        assertThat(referenceEntities.map { it.identifierValue }).containsExactly(PNCIdentifier.from(pnc).pncId, "padded other")
+        assertThat(referenceEntities[0].comment).isEqualTo("padded comment")
+        assertThat(referenceEntities[0].createUserId).isEqualTo("USER")
       }
     }
 
