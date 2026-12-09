@@ -4,6 +4,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.http.HttpStatus.CREATED
 import org.springframework.http.HttpStatus.FORBIDDEN
 import org.springframework.http.HttpStatus.NOT_FOUND
@@ -56,6 +57,32 @@ class SysconSyncPrisonAddressUsagesAPIControllerIntTest : WebTestBase() {
         ).returnResult().responseBody!!
         assertThat(response).contains("Address with $addressId not found")
       }
+
+      @Test
+      fun `existing usage code with different details for the address - returns 400 bad request`() {
+        val prisonNumber = randomPrisonNumber()
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val addressEntity = addressRepository.saveAndFlush(AddressEntity(person = personEntity, postcode = randomPostcode()))
+        val url = createPrisonerAddressUsageUrl(prisonNumber, addressEntity.updateId.toString())
+
+        sendPostRequestAsserted<SysconAddressUsageMapping>(
+          url = url,
+          body = validRequestBody,
+          roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+          expectedStatus = CREATED,
+        )
+        val response = sendPostRequestAsserted<String>(
+          url = url,
+          body = validRequestBody.copy(isActive = false),
+          roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+
+        assertThat(response).contains("AddressUsage with code ${validRequestBody.addressUsageCode} already exists")
+        val updatedAddressEntity = addressRepository.findByUpdateId(addressEntity.updateId!!)!!
+        assertThat(updatedAddressEntity.usages).hasSize(1)
+        assertThat(updatedAddressEntity.usages.single().active).isTrue()
+      }
     }
 
     @Nested
@@ -105,6 +132,49 @@ class SysconSyncPrisonAddressUsagesAPIControllerIntTest : WebTestBase() {
         assertThat(response.nomisAddressUsageCode).isEqualTo(validRequestBody.addressUsageCode)
         assertAddressUsageMatches(validRequestBody, addressUsageEntity)
       }
+
+      @Test
+      fun `inserting the same usage for the address twice returns the existing usage`() {
+        val prisonNumber = randomPrisonNumber()
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val addressEntity = addressRepository.saveAndFlush(AddressEntity(person = personEntity, postcode = randomPostcode()))
+
+        repeat(2) {
+          sendPostRequestAsserted<SysconAddressUsageMapping>(
+            url = createPrisonerAddressUsageUrl(prisonNumber, addressEntity.updateId.toString()),
+            body = validRequestBody,
+            roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+            expectedStatus = CREATED,
+          )
+        }
+
+        val updatedAddressEntity = addressRepository.findByUpdateId(addressEntity.updateId!!)!!
+        assertThat(updatedAddressEntity.usages).hasSize(1)
+      }
+
+      @Test
+      fun `inserting a different usage code for the address creates a new usage`() {
+        val prisonNumber = randomPrisonNumber()
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val addressEntity = addressRepository.saveAndFlush(AddressEntity(person = personEntity, postcode = randomPostcode()))
+
+        sendPostRequestAsserted<SysconAddressUsageMapping>(
+          url = createPrisonerAddressUsageUrl(prisonNumber, addressEntity.updateId.toString()),
+          body = validRequestBody.copy(addressUsageCode = AddressUsageCode.CURFEW),
+          roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+          expectedStatus = CREATED,
+        ).returnResult().responseBody!!
+
+        sendPostRequestAsserted<SysconAddressUsageMapping>(
+          url = createPrisonerAddressUsageUrl(prisonNumber, addressEntity.updateId.toString()),
+          body = validRequestBody.copy(addressUsageCode = AddressUsageCode.HOME),
+          roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+          expectedStatus = CREATED,
+        ).returnResult().responseBody!!
+
+        val updatedAddressEntity = addressRepository.findByUpdateId(addressEntity.updateId!!)!!
+        assertThat(updatedAddressEntity.usages.map { it.usageCode }).containsExactlyInAnyOrder(AddressUsageCode.CURFEW, AddressUsageCode.HOME)
+      }
     }
   }
 
@@ -136,6 +206,26 @@ class SysconSyncPrisonAddressUsagesAPIControllerIntTest : WebTestBase() {
           expectedStatus = NOT_FOUND,
         ).returnResult().responseBody!!
         assertThat(response).contains("AddressUsage with $usageId not found")
+      }
+
+      @Test
+      fun `updating to a usage code already used by another usage on the address - returns 400 bad request`() {
+        val prisonNumber = randomPrisonNumber()
+        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val addressEntity = addressRepository.saveAndFlush(AddressEntity(person = personEntity, postcode = randomPostcode()))
+        addressUsageRepository.saveAndFlush(AddressUsageEntity(address = addressEntity, usageCode = AddressUsageCode.CURFEW, active = true))
+        val addressUsageEntityToUpdate = addressUsageRepository.saveAndFlush(AddressUsageEntity(address = addressEntity, usageCode = AddressUsageCode.HOME, active = true))
+
+        val response = sendPutRequestAsserted<String>(
+          url = updatePrisonerAddressUsageUrl(prisonNumber, addressEntity.updateId.toString(), addressUsageEntityToUpdate.updateId.toString()),
+          body = validRequestBody.copy(addressUsageCode = AddressUsageCode.CURFEW),
+          roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+
+        assertThat(response).contains("AddressUsage with code ${validRequestBody.addressUsageCode} already exists")
+        val unchangedAddressUsageEntity = addressUsageRepository.findByUpdateId(addressUsageEntityToUpdate.updateId!!)!!
+        assertThat(unchangedAddressUsageEntity.usageCode).isEqualTo(AddressUsageCode.HOME)
       }
     }
 
