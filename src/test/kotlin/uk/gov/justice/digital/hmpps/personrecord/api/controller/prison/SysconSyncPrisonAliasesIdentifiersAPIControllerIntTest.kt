@@ -77,22 +77,6 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
   }
 
   @Nested
-  @ActiveProfiles("preprod")
-  inner class PreProductionProfile {
-
-    @Test
-    fun `should not be available in preprod`() {
-      val body = sendPostRequestAsserted<String>(
-        url = pseudonymReferenceUrl(randomPrisonNumber()),
-        body = validPrisonPseudoymnAndReferencesRequest,
-        roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
-        expectedStatus = NOT_FOUND,
-      ).returnResult().responseBody!!
-      assertThat(body).contains("\"error\":\"Not Found\"")
-    }
-  }
-
-  @Nested
   inner class SuccessfulProcessing {
 
     private fun badRequest(request: PrisonAliasesAndIdentifiersRequest): String {

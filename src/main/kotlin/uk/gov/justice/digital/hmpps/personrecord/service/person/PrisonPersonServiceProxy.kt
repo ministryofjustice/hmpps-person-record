@@ -24,7 +24,7 @@ interface PrisonPersonServiceProxy {
   )
 }
 
-@Profile("prod | preprod")
+@Profile("prod")
 @Component
 @Transactional(isolation = Isolation.REPEATABLE_READ)
 class PrisonPersonServiceProxyProd(
@@ -54,7 +54,7 @@ class PrisonPersonServiceProxyProd(
   }
 }
 
-@Profile("!prod & !preprod")
+@Profile("!prod")
 @Component
 @Transactional(isolation = Isolation.REPEATABLE_READ)
 class PrisonPersonServiceProxyImpl(
