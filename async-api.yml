@@ -1,0 +1,55 @@
+asyncapi: 3.0.0
+info:
+  title: HMPPS Person Record domain events
+  version: 1.0.0
+  description: |
+    Domain events published by HMPPS Person Record. This document currently
+    describes the probation address created, updated and deleted events,
+    not all published events.
+
+servers:
+  development:
+    host: hmpps-domain-events-dev.live-1.cloud-platform.service.justice.gov.uk
+    protocol: sqs
+    description: Development environment
+  preproduction:
+    host: hmpps-domain-events-preprod.live-1.cloud-platform.service.justice.gov.uk
+    protocol: sqs
+    description: Pre-production environment
+  production:
+    host: hmpps-domain-events-prod.live-1.cloud-platform.service.justice.gov.uk
+    protocol: sqs
+    description: Production environment
+
+components:
+  messages:
+    core-person-record.probation.address.created:
+      $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-address-created.yaml
+    core-person-record.probation.address.updated:
+      $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-address-updated.yaml
+    core-person-record.probation.address.deleted:
+      $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-address-deleted.yaml
+
+channels:
+  hmpps-domain-events:
+    description: HMPPS domain events SNS topic
+    bindings:
+      sns:
+        name: domainevents
+    messages:
+      core-person-record.probation.address.created:
+        $ref: '#/components/messages/core-person-record.probation.address.created'
+      core-person-record.probation.address.updated:
+        $ref: '#/components/messages/core-person-record.probation.address.updated'
+      core-person-record.probation.address.deleted:
+        $ref: '#/components/messages/core-person-record.probation.address.deleted'
+
+operations:
+  publish-event:
+    action: send
+    channel:
+      $ref: '#/channels/hmpps-domain-events'
+    messages:
+      - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.address.created'
+      - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.address.updated'
+      - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.address.deleted'
