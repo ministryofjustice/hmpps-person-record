@@ -131,12 +131,12 @@ class PrisonMergeEventHandlerTest {
 
     @Test
     fun `uses the correct prison merge event handler for the active profile`() {
-      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerProd::class.java)
+      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerNonProd::class.java)
     }
 
     @Test
-    fun `merge does not sync pseudonyms and references`() {
-      assertMergeIgnoresPseudonymsAndReferences(prisonMergeEventHandler)
+    fun `merge syncs pseudonyms and references`() {
+      assertMergeSyncsPseudonymsAndReferences(prisonMergeEventHandler)
     }
   }
 
