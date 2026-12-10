@@ -5,10 +5,13 @@ import org.awaitility.kotlin.await
 import org.awaitility.kotlin.matches
 import org.awaitility.kotlin.untilCallTo
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod.PUT
+import org.springframework.http.HttpStatus.CREATED
+import org.springframework.http.HttpStatus.OK
 import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest
 import tools.jackson.module.kotlin.readValue
-import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonContactsHandler
+import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
+import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalContact
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonContactRequest
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.MessageAttribute
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.SQSMessage
@@ -16,7 +19,7 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domai
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PRISON_CONTACT_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CprContactCreated
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CprContactUpdated
-import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
+import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Contact
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType.BUS
@@ -25,16 +28,19 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType.MOBILE
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.CPR
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 
-class ContactDomainEventPublisherIntTest(
-  @Autowired private val prisonContactsHandler: PrisonContactsHandler,
-) : MessagingTestBase() {
+class ContactEventPublisherE2ETest : E2ETestBase() {
 
   @Test
   fun `should publish a CPR contact created domain event when a contact is created through CPR`() {
     val prisonNumber = randomPrisonNumber()
     createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
 
-    val cprContactId = prisonContactsHandler.create(prisonNumber, contactRequest()).cprContactId
+    val cprContactId = sendPostRequestAsserted<CanonicalContact>(
+      url = "/person/prison/$prisonNumber/contacts",
+      body = contactRequest(),
+      roles = listOf(PRISON_API_READ_WRITE),
+      expectedStatus = CREATED,
+    ).returnResult().responseBody!!.cprContactId
 
     val sqsMessage = receiveDomainEvent()
     assertThat(sqsMessage.messageAttributes?.eventType).isEqualTo(MessageAttribute(CPR_PRISON_CONTACT_CREATED))
@@ -58,7 +64,13 @@ class ContactDomainEventPublisherIntTest(
     )
     val cprContactId = personRepository.findByPrisonNumber(prisonNumber)!!.contacts.single().updateId.toString()
 
-    prisonContactsHandler.update(prisonNumber, cprContactId, contactRequest())
+    sendRequestAsserted<CanonicalContact>(
+      url = "/person/prison/$prisonNumber/contacts/$cprContactId",
+      body = contactRequest(),
+      roles = listOf(PRISON_API_READ_WRITE),
+      expectedStatus = OK,
+      methodType = PUT,
+    )
 
     val sqsMessage = receiveDomainEvent()
     assertThat(sqsMessage.messageAttributes?.eventType).isEqualTo(MessageAttribute(CPR_PRISON_CONTACT_UPDATED))
@@ -87,7 +99,13 @@ class ContactDomainEventPublisherIntTest(
     val addressId = addressEntity.updateId.toString()
     val cprContactId = addressEntity.contacts.single().updateId.toString()
 
-    prisonContactsHandler.updateContact(prisonNumber, addressId, cprContactId, contactRequest())
+    sendRequestAsserted<CanonicalContact>(
+      url = "/person/prison/$prisonNumber/addresses/$addressId/contacts/$cprContactId",
+      body = contactRequest(),
+      roles = listOf(PRISON_API_READ_WRITE),
+      expectedStatus = OK,
+      methodType = PUT,
+    )
 
     val sqsMessage = receiveDomainEvent()
     assertThat(sqsMessage.messageAttributes?.eventType).isEqualTo(MessageAttribute(CPR_PRISON_CONTACT_UPDATED))
@@ -111,14 +129,15 @@ class ContactDomainEventPublisherIntTest(
     )
     val addressId = personRepository.findByPrisonNumber(prisonNumber)!!.addresses.single().updateId.toString()
 
-    val cprContactIds = prisonContactsHandler.createContacts(
-      prisonNumber,
-      addressId,
-      listOf(
+    val cprContactIds = sendPostRequestAsserted<List<CanonicalContact>>(
+      url = "/person/prison/$prisonNumber/addresses/$addressId/contacts",
+      body = listOf(
         contactRequest().copy(type = HOME, value = "01234 111111"),
         contactRequest().copy(type = MOBILE, value = "07777 222222"),
       ),
-    ).map { it.cprContactId }
+      roles = listOf(PRISON_API_READ_WRITE),
+      expectedStatus = CREATED,
+    ).returnResult().responseBody!!.map { it.cprContactId }
 
     val sqsMessages = receiveDomainEvents(2)
     assertThat(sqsMessages).allSatisfy { sqsMessage ->
