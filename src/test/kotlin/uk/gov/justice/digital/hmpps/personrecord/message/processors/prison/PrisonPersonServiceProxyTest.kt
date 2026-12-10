@@ -1,11 +1,12 @@
 package uk.gov.justice.digital.hmpps.personrecord.message.processors.prison
 
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -15,21 +16,34 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ContactEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
+import uk.gov.justice.digital.hmpps.personrecord.service.person.FindPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxy
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxyImpl
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxyProd
+import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 
 @Suppress("SpringJavaInjectionPointsAutowiringInspection")
 @SpringJUnitConfig(PrisonPersonServiceProxyProd::class, PrisonPersonServiceProxyImpl::class)
 class PrisonPersonServiceProxyTest {
-  private val person = Person(sourceSystem = NOMIS)
+  private val prisonNumber = randomPrisonNumber()
+  private val person = Person(sourceSystem = NOMIS, prisonNumber = prisonNumber)
   private val personEntity = PersonEntity.new(NOMIS)
+  private val findPerson = ByPrisonNumber(prisonNumber)
 
   @MockitoBean
   private lateinit var personService: PersonService
+
+  @MockitoBean
+  private lateinit var personRepository: PersonRepository
+
+  @BeforeEach
+  fun setUp() {
+    whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(personEntity)
+  }
 
   @Nested
   @ActiveProfiles("prod")
@@ -42,23 +56,23 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `delegates update to the personService`() {
-      prisonPersonServiceProxy.processPersonUpdate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonUpdate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
 
     @Test
     fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonCreate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
   }
@@ -74,23 +88,23 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `delegates update to the personService`() {
-      prisonPersonServiceProxy.processPersonUpdate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonUpdate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
 
     @Test
     fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonCreate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
   }
@@ -106,23 +120,23 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `delegates update to the personService`() {
-      prisonPersonServiceProxy.processPersonUpdate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonUpdate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
 
     @Test
     fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonCreate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
   }
@@ -138,23 +152,23 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `delegates update to the personService`() {
-      prisonPersonServiceProxy.processPersonUpdate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonUpdate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
 
     @Test
     fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
+      prisonPersonServiceProxy.processPersonCreate(person, findPerson)
 
       verify(personService).processPerson(
         person = eq(person),
         childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
+        findPerson = eq(findPerson),
       )
     }
   }

@@ -10,6 +10,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import java.util.UUID
 
@@ -22,10 +23,9 @@ class SyncAliasesHandler(
 
   @Transactional
   fun handleUpdate(prisonNumber: String, cprAliasId: String, prisonAlias: PrisonAlias) {
-    val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
-      ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
-
-    personService.processUpdateAndPublish(pseudonymEntity.person!!) { personEntity ->
+    personService.processUpdateAndPublish(ByPrisonNumber(prisonNumber)) { personEntity ->
+      val pseudonymEntity = personEntity.pseudonyms.find { it.updateId == UUID.fromString(cprAliasId) }
+        ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
       prisonAlias.updateFields(pseudonymEntity)
       prisonAlias.updatePrisonFields(pseudonymEntity)
     }
@@ -33,16 +33,15 @@ class SyncAliasesHandler(
 
   @Transactional
   fun handleDelete(prisonNumber: String, cprAliasId: String) {
-    val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
-      ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
-    if (pseudonymEntity.nameType == PRIMARY) {
-      throw IllegalArgumentException("Cannot delete primary alias $cprAliasId for person with $prisonNumber")
-    }
-    if (pseudonymEntity.person!!.pseudonyms.size <= 1) {
-      throw IllegalArgumentException("Cannot delete last alias $cprAliasId for person with $prisonNumber")
-    }
-
-    personService.processUpdateAndPublish(pseudonymEntity.person!!) { personEntity ->
+    personService.processUpdateAndPublish(ByPrisonNumber(prisonNumber)) { personEntity ->
+      val pseudonymEntity = personEntity.pseudonyms.find { it.updateId == UUID.fromString(cprAliasId) }
+        ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
+      if (pseudonymEntity.nameType == PRIMARY) {
+        throw IllegalArgumentException("Cannot delete primary alias $cprAliasId for person with $prisonNumber")
+      }
+      if (pseudonymEntity.person!!.pseudonyms.size <= 1) {
+        throw IllegalArgumentException("Cannot delete last alias $cprAliasId for person with $prisonNumber")
+      }
       personEntity.references.removeIf { it.pseudonym?.id == pseudonymEntity.id }
       personEntity.pseudonyms.removeIf { it.id == pseudonymEntity.id }
     }

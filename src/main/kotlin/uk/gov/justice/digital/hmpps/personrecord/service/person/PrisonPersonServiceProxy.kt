@@ -10,17 +10,18 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ContactEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 
 interface PrisonPersonServiceProxy {
   fun processPersonUpdate(
     person: Person,
-    findPerson: () -> PersonEntity?,
+    findPerson: FindPerson,
   ): PersonEntity
 
   fun processPersonCreate(
     person: Person,
-    findPerson: () -> PersonEntity?,
+    findPerson: FindPerson,
   )
 }
 
@@ -29,28 +30,28 @@ interface PrisonPersonServiceProxy {
 @Transactional(isolation = Isolation.REPEATABLE_READ)
 class PrisonPersonServiceProxyProd(
   private val personService: PersonService,
+  private val personRepository: PersonRepository,
 ) : PrisonPersonServiceProxy {
 
   override fun processPersonCreate(
     person: Person,
-    findPerson: () -> PersonEntity?,
+    findPerson: FindPerson,
   ) {
     processPersonUpdate(person, findPerson)
   }
 
   override fun processPersonUpdate(
     person: Person,
-    findPerson: () -> PersonEntity?,
+    findPerson: FindPerson,
   ): PersonEntity {
-    if (findPerson() == null) {
+    if (findPerson.find(personRepository) == null) {
       throw ResourceNotFoundException("Person with ${person.prisonNumber} not found")
     }
     return personService.processPerson(
       person = person,
       childrenToIgnore = setOf(AddressEntity::class, ContactEntity::class),
-    ) {
-      findPerson()
-    }
+      findPerson = findPerson,
+    )
   }
 }
 
@@ -59,27 +60,27 @@ class PrisonPersonServiceProxyProd(
 @Transactional(isolation = Isolation.REPEATABLE_READ)
 class PrisonPersonServiceProxyImpl(
   private val personService: PersonService,
+  private val personRepository: PersonRepository,
 ) : PrisonPersonServiceProxy {
 
   override fun processPersonCreate(
     person: Person,
-    findPerson: () -> PersonEntity?,
+    findPerson: FindPerson,
   ) {
     processPersonUpdate(person, findPerson)
   }
 
   override fun processPersonUpdate(
     person: Person,
-    findPerson: () -> PersonEntity?,
+    findPerson: FindPerson,
   ): PersonEntity {
-    if (findPerson() == null) {
+    if (findPerson.find(personRepository) == null) {
       throw ResourceNotFoundException("Person with ${person.prisonNumber} not found")
     }
     return personService.processPerson(
       person = person,
       childrenToIgnore = setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class),
-    ) {
-      findPerson()
-    }
+      findPerson = findPerson,
+    )
   }
 }

@@ -20,6 +20,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.identifier.IdentifierUpdated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.identifier.IdentifiersCreated
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import java.time.LocalDateTime
 import java.util.UUID
@@ -39,34 +40,30 @@ class PrisonIdentifiersHandler(
     ?: throw ResourceNotFoundException("Identifier with $cprIdentifierId not found for person with $prisonNumber")
 
   @Transactional
-  fun create(prisonNumber: String, requests: List<PrisonIdentifierCreateRequest>): List<PrisonIdentifierCreateResponse> {
+  fun create(prisonNumber: String, requests: List<PrisonIdentifierCreateRequest>): List<PrisonIdentifierCreateResponse> = personService.processUpdateAndPublish(ByPrisonNumber(prisonNumber)) { personEntity ->
     val canonicalRequests = requests.map { it.copy(identifier = canonicalise(it.identifierType, it.identifier)) }
-    val personEntity = personRepository.findByPrisonNumber(prisonNumber)
-      ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
     val primaryName = personEntity.getPrimaryName().takeIf { it.id != null }
       ?: throw ResourceNotFoundException("Primary name for person with $prisonNumber not found")
     checkForDuplicates(prisonNumber, canonicalRequests.map { it.identifierType to it.identifier }, personEntity.references)
-    return personService.processUpdateAndPublish(personEntity) { personEntity ->
-      val createDateTime = LocalDateTime.now()
-      val referenceEntities = referenceRepository.saveAllAndFlush(
-        canonicalRequests.map {
-          ReferenceEntity(
-            person = personEntity,
-            pseudonym = primaryName,
-            identifierType = it.identifierType,
-            identifierValue = it.identifier,
-            comment = it.comment,
-            isVerified = it.verified,
-            createDateTime = createDateTime,
-            createUserId = it.userId,
-          )
-        },
-      )
-      personEntity.references.addAll(referenceEntities)
-      primaryName.references.addAll(referenceEntities)
-      publisher.publishEvent(IdentifiersCreated(DomainEventSource.CPR, prisonNumber, referenceEntities, SourceSystemType.NOMIS))
-      referenceEntities.map { PrisonIdentifierCreateResponse(cprIdentifierId = it.updateId.toString()) }
-    }
+    val createDateTime = LocalDateTime.now()
+    val referenceEntities = referenceRepository.saveAllAndFlush(
+      canonicalRequests.map {
+        ReferenceEntity(
+          person = personEntity,
+          pseudonym = primaryName,
+          identifierType = it.identifierType,
+          identifierValue = it.identifier,
+          comment = it.comment,
+          isVerified = it.verified,
+          createDateTime = createDateTime,
+          createUserId = it.userId,
+        )
+      },
+    )
+    personEntity.references.addAll(referenceEntities)
+    primaryName.references.addAll(referenceEntities)
+    publisher.publishEvent(IdentifiersCreated(DomainEventSource.CPR, prisonNumber, referenceEntities, SourceSystemType.NOMIS))
+    referenceEntities.map { PrisonIdentifierCreateResponse(cprIdentifierId = it.updateId.toString()) }
   }
 
   private fun checkForDuplicates(prisonNumber: String, requested: List<Pair<IdentifierType, String>>, existing: List<ReferenceEntity>) {
@@ -92,15 +89,12 @@ class PrisonIdentifiersHandler(
 
   @Transactional
   fun updateAliasIdentifier(prisonNumber: String, cprIdentifierId: String, request: PrisonIdentifierUpdateRequest) {
-    val referenceEntity = referenceRepository.findByUpdateId(UUID.fromString(cprIdentifierId))
-      ?.takeIf { it.pseudonym?.person?.prisonNumber == prisonNumber }
-      ?: throw ResourceNotFoundException("Identifier with $cprIdentifierId not found for person with $prisonNumber")
-    val personEntity = referenceEntity.pseudonym!!.person!!
-    val identifierType = referenceEntity.identifierType
-    val canonicalValue = canonicalise(identifierType, request.identifier)
-    checkForDuplicates(prisonNumber, listOf(identifierType to canonicalValue), personEntity.references.filter { it.id != referenceEntity.id })
-
-    personService.processUpdateAndPublish(personEntity) {
+    personService.processUpdateAndPublish(ByPrisonNumber(prisonNumber)) { personEntity ->
+      val referenceEntity = personEntity.pseudonyms.flatMap { it.references }.find { it.updateId == UUID.fromString(cprIdentifierId) }
+        ?: throw ResourceNotFoundException("Identifier with $cprIdentifierId not found for person with $prisonNumber")
+      val identifierType = referenceEntity.identifierType
+      val canonicalValue = canonicalise(identifierType, request.identifier)
+      checkForDuplicates(prisonNumber, listOf(identifierType to canonicalValue), personEntity.references.filter { it.id != referenceEntity.id })
       referenceEntity.identifierValue = canonicalValue
       referenceEntity.comment = request.comment?.ifBlank { null }
       request.verified?.let { referenceEntity.isVerified = it }

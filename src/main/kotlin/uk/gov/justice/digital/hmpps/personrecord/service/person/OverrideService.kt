@@ -9,6 +9,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.overridescopes.Conf
 import uk.gov.justice.digital.hmpps.personrecord.model.types.overridescopes.OverrideType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.overridescopes.OverrideType.EXCLUDE
 import uk.gov.justice.digital.hmpps.personrecord.model.types.overridescopes.OverrideType.INCLUDE
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByEntity
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
 
 @Component
@@ -31,10 +32,10 @@ class OverrideService(
       val scopeEntity = createScope(INCLUDE)
       val marker = OverrideScopeEntity.newMarker()
 
-      personService.processUpdate(recordOne) { personEntity, _ ->
+      personService.processUpdate(ByEntity(recordOne)) { personEntity, _ ->
         personEntity.addOverrideMarker(scopeEntity, marker)
       }
-      personService.processUpdate(recordTwo) { personEntity, _ ->
+      personService.processUpdate(ByEntity(recordTwo)) { personEntity, _ ->
         personEntity.addOverrideMarker(scopeEntity, marker)
       }
     }

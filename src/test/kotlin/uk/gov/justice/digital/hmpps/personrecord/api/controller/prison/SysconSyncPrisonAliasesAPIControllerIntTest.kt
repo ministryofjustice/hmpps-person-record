@@ -445,6 +445,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       fun `should return not found when the alias does not exist`() {
         val prisonNumber = randomPrisonNumber()
         val cprAliasId = randomCprAliasId()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
 
         webTestClient.put()
           .uri(aliasUrl(prisonNumber, cprAliasId))
@@ -572,6 +573,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       fun `should return not found when the alias does not exist`() {
         val prisonNumber = randomPrisonNumber()
         val cprAliasId = randomCprAliasId()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
 
         webTestClient.delete()
           .uri(aliasUrl(prisonNumber, cprAliasId))

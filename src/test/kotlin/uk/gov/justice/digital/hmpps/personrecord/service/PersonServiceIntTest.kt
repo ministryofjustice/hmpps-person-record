@@ -20,6 +20,8 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
+import uk.gov.justice.digital.hmpps.personrecord.service.person.FindPerson
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByEntity
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import uk.gov.justice.digital.hmpps.personrecord.service.recluster.ReclusterService
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
@@ -52,7 +54,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
       stubPersonMatchScores()
       val personToCreate = createRandomPrisonPersonDetails(randomPrisonNumber()).copy(contacts = listOf(Contact(MOBILE, randomPhoneNumber(), "+44")))
       assertThat(personToCreate.contacts).isNotEmpty()
-      val created = personService.processPerson(personToCreate, setOf(ContactEntity::class)) { null }
+      val created = personService.processPerson(personToCreate, setOf(ContactEntity::class), FindPerson.ByPrisonNumber(personToCreate.prisonNumber!!))
       assertThat(created.contacts).isEmpty()
     }
 
@@ -62,7 +64,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
       val created = createPersonWithNewKey(personWithNoContact)
       assertThat(created.contacts).isEmpty()
       val personWithContact = personWithNoContact.copy(contacts = listOf(Contact(MOBILE, randomPhoneNumber(), "+44")))
-      val updated = personService.processPerson(personWithContact, setOf(ContactEntity::class)) { created }
+      val updated = personService.processPerson(personWithContact, setOf(ContactEntity::class), FindPerson.ByPrisonNumber(created.prisonNumber!!))
       assertThat(updated.contacts).isEmpty()
     }
 
@@ -72,7 +74,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
       stubPersonMatchScores()
       val personToCreate = createRandomPrisonPersonDetails()
       assertThat(personToCreate.addresses).isNotEmpty()
-      val created = personService.processPerson(personToCreate, setOf(AddressEntity::class)) { null }
+      val created = personService.processPerson(personToCreate, setOf(AddressEntity::class), FindPerson.ByPrisonNumber(personToCreate.prisonNumber!!))
       assertThat(created.addresses).isEmpty()
     }
 
@@ -86,7 +88,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
           Address(postcode = randomPostcode(), fullAddress = randomFullAddress(), noFixedAbode = randomBoolean()),
         ),
       )
-      val updated = personService.processPerson(personWithAddress, setOf(AddressEntity::class)) { created }
+      val updated = personService.processPerson(personWithAddress, setOf(AddressEntity::class), FindPerson.ByPrisonNumber(created.prisonNumber!!))
       assertThat(updated.addresses).isEmpty()
     }
   }
@@ -98,7 +100,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
 
     val updatedPerson = person.copy(references = person.references.reversed())
 
-    personService.processPerson(updatedPerson) { existingPersonEntity }
+    personService.processPerson(updatedPerson, findPerson = FindPerson.ByCrn(existingPersonEntity.crn!!))
     checkEventLog(existingPersonEntity.crn!!, CPRLogEvents.CPR_RECORD_UPDATED) { logEvents ->
       assertThat(logEvents).isEmpty()
     }
@@ -110,7 +112,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
     stubPersonMatchScores()
     val prisonNumber = randomPrisonNumber()
     val originalEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
-    personService.processUpdateAndPublish(originalEntity) { personEntity ->
+    personService.processUpdateAndPublish(ByEntity(originalEntity)) { personEntity ->
       personEntity.prisonNumber = prisonNumber
       personEntity.pseudonyms.addAll(
         listOf(
@@ -176,7 +178,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
 
     val updatedPerson = Person.from(originalEntity).copy(firstName = randomName())
 
-    personService.processPerson(updatedPerson) { originalEntity }
+    personService.processPerson(updatedPerson, findPerson = FindPerson.ByPrisonNumber(originalEntity.prisonNumber!!))
 
     awaitAssert {
       val updatedPerson = personRepository.findByPrisonNumber(prisonNumber)

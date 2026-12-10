@@ -19,6 +19,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDateTime
@@ -97,12 +98,12 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `insert a pseudonym when the person exists`() {
-      val personEntity = PersonEntity.new(NOMIS)
+      val personEntity = PersonEntity.new(NOMIS).also { it.prisonNumber = prisonNumber }
       whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(personEntity)
 
       sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
 
-      verify(personService).processUpdateAndPublish(eq(personEntity), any<(PersonEntity) -> Any>())
+      verify(personService).processUpdateAndPublish(eq(ByPrisonNumber(prisonNumber)), any<(PersonEntity) -> Any>())
     }
   }
 
@@ -127,12 +128,12 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `insert a pseudonym when the person exists`() {
-      val personEntity = PersonEntity.new(NOMIS)
+      val personEntity = PersonEntity.new(NOMIS).also { it.prisonNumber = prisonNumber }
       whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(personEntity)
 
       sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
 
-      verify(personService).processUpdateAndPublish(eq(personEntity), any<(PersonEntity) -> Any>())
+      verify(personService).processUpdateAndPublish(eq(ByPrisonNumber(prisonNumber)), any<(PersonEntity) -> Any>())
     }
   }
 
@@ -157,12 +158,12 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `insert a pseudonym when the person exists`() {
-      val personEntity = PersonEntity.new(NOMIS)
+      val personEntity = PersonEntity.new(NOMIS).also { it.prisonNumber = prisonNumber }
       whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(personEntity)
 
       sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
 
-      verify(personService).processUpdateAndPublish(eq(personEntity), any<(PersonEntity) -> Any>())
+      verify(personService).processUpdateAndPublish(eq(ByPrisonNumber(prisonNumber)), any<(PersonEntity) -> Any>())
     }
   }
 }

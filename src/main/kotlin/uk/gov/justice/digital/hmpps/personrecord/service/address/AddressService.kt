@@ -12,6 +12,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.address.AddressCreated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.address.AddressDeleted
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.address.AddressUpdated
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByEntity
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import kotlin.reflect.KClass
 
@@ -43,7 +44,7 @@ class AddressService(
     address: Address,
     eventSource: DomainEventSource,
     findPerson: () -> PersonEntity,
-  ): AddressEntity = personService.processUpdate(findPerson()) { personEntity, personChangeChecker ->
+  ): AddressEntity = personService.processUpdate(ByEntity(findPerson())) { personEntity, personChangeChecker ->
     val addressToSave = AddressEntity.from(address)
     addressToSave.person = personEntity
     personEntity.addresses.add(addressToSave)
@@ -61,7 +62,7 @@ class AddressService(
     findAddress: () -> AddressEntity?,
   ): AddressEntity {
     val addressEntity = findAddress() ?: throw ResourceNotFoundException("Address not found")
-    return personService.processUpdate(addressEntity.person!!) { personEntity, personChangeChecker ->
+    return personService.processUpdate(ByEntity(addressEntity.person!!)) { personEntity, personChangeChecker ->
       addressEntity.update(address, childrenToIgnore)
       addressRepository.save(addressEntity)
       publisher.publishEvent(
@@ -78,7 +79,7 @@ class AddressService(
   @Transactional
   fun deleteAddress(findAddress: () -> AddressEntity?, eventSource: DomainEventSource) {
     findAddress()?.let { addressEntity ->
-      personService.processUpdate(addressEntity.person!!) { personEntity, _ ->
+      personService.processUpdate(ByEntity(addressEntity.person!!)) { personEntity, _ ->
         personEntity.addresses.remove(addressEntity)
         addressEntity.person = null
         publisher.publishEvent(AddressDeleted(addressEntity, personEntity, eventSource))

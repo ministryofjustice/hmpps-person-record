@@ -2,7 +2,6 @@ package uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon
 
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
-import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAddressUsagesHandler.Companion.toMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncContactsHandler.Companion.toMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncInsertHandlerHelper.addIfAbsent
@@ -21,15 +20,14 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.AddressRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.AddressUsageRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ContactRepository
-import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import java.util.UUID
 
 @Component
 class SyncPersonContactsAndAddressesInsertHandler(
-  private val personRepository: PersonRepository,
   private val contactRepository: ContactRepository,
   private val addressUsageRepository: AddressUsageRepository,
   private val addressRepository: AddressRepository,
@@ -40,11 +38,8 @@ class SyncPersonContactsAndAddressesInsertHandler(
   fun handleInsertForMigration(
     prisonNumber: String,
     prisonAddressesAndContactsRequest: PrisonAddressesAndContactsRequest,
-  ): SysconAddressesAndContactsResponseBody {
-    val personEntity = personRepository.findByPrisonNumber(prisonNumber) ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
-    return personService.processUpdate(personEntity) { personEntity, _ ->
-      insertAddressesAndContacts(personEntity, prisonAddressesAndContactsRequest)
-    }
+  ): SysconAddressesAndContactsResponseBody = personService.processUpdate(ByPrisonNumber(prisonNumber)) { personEntity, _ ->
+    insertAddressesAndContacts(personEntity, prisonAddressesAndContactsRequest)
   }
 
   @Transactional

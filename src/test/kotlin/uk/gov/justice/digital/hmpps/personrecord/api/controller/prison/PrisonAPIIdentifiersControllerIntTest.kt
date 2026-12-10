@@ -547,8 +547,11 @@ class PrisonAPIIdentifiersControllerIntTest(
 
       @Test
       fun `should return bad request when PNC is invalid`() {
+        val prisonNumber = randomPrisonNumber()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+
         val response = sendPostRequestAsserted<String>(
-          url = identifiersUrl(randomPrisonNumber()),
+          url = identifiersUrl(prisonNumber),
           body = listOf(validCreateRequest(), validCreateRequest().copy(identifier = "1231/XX/121")),
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = BAD_REQUEST,
@@ -558,8 +561,11 @@ class PrisonAPIIdentifiersControllerIntTest(
 
       @Test
       fun `should return bad request when CRO is invalid`() {
+        val prisonNumber = randomPrisonNumber()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+
         val response = sendPostRequestAsserted<String>(
-          url = identifiersUrl(randomPrisonNumber()),
+          url = identifiersUrl(prisonNumber),
           body = listOf(validCreateRequest().copy(identifierType = CRO, identifier = "123456/08X")),
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = BAD_REQUEST,

@@ -15,6 +15,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymR
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 
 interface SysconSyncPseudonymHandler {
@@ -111,7 +112,7 @@ class SysconSyncPseudonymHandlerImpl(
 
   override fun handleInsert(prisonNumber: String, prisonAlias: PrisonAlias): SysconAliasMapping = when (val person = personRepository.findByPrisonNumber(prisonNumber)) {
     null -> createPerson(prisonNumber, prisonAlias)
-    else -> createPseudonym(person, prisonAlias)
+    else -> createPseudonym(person.prisonNumber!!, prisonAlias)
   }
 
   private fun validateCreateRequest(prisonNumber: String, prisonPseudonym: PrisonAlias) {
@@ -125,8 +126,8 @@ class SysconSyncPseudonymHandlerImpl(
   }
 
   private fun createPerson(prisonNumber: String, prisonPseudonym: PrisonAlias): SysconAliasMapping {
-    validateCreateRequest(prisonNumber, prisonPseudonym)
     val personEntity = personService.processCreate(NOMIS) { personEntity ->
+      validateCreateRequest(prisonNumber, prisonPseudonym)
       personEntity.prisonNumber = prisonNumber
 
       val pseudonymEntity =
@@ -150,7 +151,7 @@ class SysconSyncPseudonymHandlerImpl(
     }
   }
 
-  private fun createPseudonym(personEntity: PersonEntity, prisonPseudonym: PrisonAlias): SysconAliasMapping = personService.processUpdateAndPublish(personEntity) { personEntity ->
+  private fun createPseudonym(prisonNumber: String, prisonPseudonym: PrisonAlias): SysconAliasMapping = personService.processUpdateAndPublish(ByPrisonNumber(prisonNumber)) { personEntity ->
     validateCreatePseudonymRequest(personEntity.prisonNumber!!, prisonPseudonym)
     if (prisonPseudonym.isPrimary) {
       personEntity.pseudonyms

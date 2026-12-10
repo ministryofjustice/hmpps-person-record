@@ -7,8 +7,8 @@ import uk.gov.justice.digital.hmpps.personrecord.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.DomainEvent
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonCreated
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonUpdated
-import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
+import uk.gov.justice.digital.hmpps.personrecord.service.person.FindPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxy
 import uk.gov.justice.digital.hmpps.personrecord.service.queue.DomainEventProcessor
 import uk.gov.justice.digital.hmpps.personrecord.service.queue.Queues
@@ -16,7 +16,6 @@ import uk.gov.justice.digital.hmpps.personrecord.service.queue.Queues
 @Component
 class PrisonEventListener(
   private val domainEventProcessor: DomainEventProcessor,
-  private val personRepository: PersonRepository,
   private val personService: PrisonPersonServiceProxy,
   private val prisonerSearchClient: PrisonerSearchClient,
 ) {
@@ -33,17 +32,13 @@ class PrisonEventListener(
   private fun processPrisonEventCreated(prisonNumber: String) {
     prisonerSearchClient.getPrisoner(prisonNumber)?.let { person ->
       logFieldsNotCoveredBySingleAlias(prisonNumber, person)
-      personService.processPersonCreate(person) {
-        personRepository.findByPrisonNumber(person.prisonNumber!!)
-      }
+      personService.processPersonCreate(person, findPerson = ByPrisonNumber(person.prisonNumber!!))
     }
   }
 
   private fun processPrisonEventUpdated(prisonNumber: String) {
     prisonerSearchClient.getPrisoner(prisonNumber)?.let { person ->
-      personService.processPersonUpdate(person) {
-        personRepository.findByPrisonNumber(person.prisonNumber!!)
-      }
+      personService.processPersonUpdate(person, findPerson = ByPrisonNumber(person.prisonNumber!!))
     }
   }
 

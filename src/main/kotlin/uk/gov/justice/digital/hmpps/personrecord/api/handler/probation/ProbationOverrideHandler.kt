@@ -7,6 +7,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.Resou
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
+import uk.gov.justice.digital.hmpps.personrecord.service.person.FindPerson.ByCrn
 import uk.gov.justice.digital.hmpps.personrecord.service.person.OverrideService
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 
@@ -19,9 +20,7 @@ class ProbationOverrideHandler(
 ) {
   fun assignIncludeOverrideAndRecluster(defendantId: String, offender: Person) {
     val defendant = retrieveDefendant(defendantId)
-    val offender = personService.processPerson(offender) {
-      personRepository.findByCrn(offender.crn!!)
-    }
+    val offender = personService.processPerson(offender, findPerson = ByCrn(offender.crn!!))
 
     overrideService.systemInclude(defendant, offender)
   }

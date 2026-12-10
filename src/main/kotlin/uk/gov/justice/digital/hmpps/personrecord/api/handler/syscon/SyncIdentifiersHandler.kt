@@ -12,6 +12,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
+import uk.gov.justice.digital.hmpps.personrecord.service.person.GetPerson.ByPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
 import java.util.UUID
 
@@ -24,10 +25,9 @@ class SyncIdentifiersHandler(
 
   @Transactional
   fun handleReplace(prisonNumber: String, cprAliasId: String, request: PrisonIdentifiersRequest): SysconIdentifiersResponseBody {
-    val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
-      ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
-
-    val mappings = personService.processUpdateAndPublish(pseudonymEntity.person!!) { personEntity ->
+    val mappings = personService.processUpdateAndPublish(ByPrisonNumber(prisonNumber)) { personEntity ->
+      val pseudonymEntity = personEntity.pseudonyms.find { it.updateId == UUID.fromString(cprAliasId) }
+        ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
       val referenceEntities = referenceRepository.saveAllAndFlush(
         request.identifiers.map { it.findExistingElseNewReference(pseudonymEntity) },
       )

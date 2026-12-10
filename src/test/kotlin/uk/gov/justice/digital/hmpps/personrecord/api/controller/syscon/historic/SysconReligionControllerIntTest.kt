@@ -122,7 +122,7 @@ class SysconReligionControllerIntTest : WebTestBase() {
     @Test
     fun `should return a 404 when the person does not exist`() {
       val prisonNumber = randomPrisonNumber()
-      val expectedErrorMessage = "Not found: $prisonNumber"
+      val expectedErrorMessage = "Not found: Person with $prisonNumber not found"
       val religions = createRandomReligions() + createPrisonReligionHistory(current = false)
 
       webTestClient.post()
