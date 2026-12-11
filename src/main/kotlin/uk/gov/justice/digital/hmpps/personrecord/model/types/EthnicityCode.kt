@@ -32,6 +32,32 @@ enum class EthnicityCode(val description: String) {
 
   companion object {
 
+    fun prisonEthnicityCodes() = setOf(
+      A1,
+      A2,
+      A3,
+      A4,
+      A9,
+      B1,
+      B2,
+      B9,
+      M1,
+      M2,
+      M3,
+      M9,
+      MERGE,
+      NS,
+      O1,
+      O2,
+      O9,
+      W1,
+      W2,
+      W3,
+      W5,
+      W8,
+      W9,
+    )
+
     val probationEthnicity = listOf(
       A1,
       A2,
