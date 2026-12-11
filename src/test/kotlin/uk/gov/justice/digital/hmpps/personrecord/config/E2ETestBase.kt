@@ -58,7 +58,7 @@ class E2ETestBase : MessagingTestBase() {
     sentences = this.sentences?.plus(Sentences(randomDate())),
   )
 
-  protected final inline fun <reified T : Any> sendPostRequestAsserted(
+  final inline fun <reified T : Any> sendPostRequestAsserted(
     url: String,
     body: Any,
     roles: List<String>,
@@ -66,7 +66,7 @@ class E2ETestBase : MessagingTestBase() {
     sendAuthorised: Boolean = true,
   ): WebTestClient.BodySpec<T, *> = sendRequestAsserted(url, body, roles, expectedStatus, sendAuthorised, HttpMethod.POST)
 
-  protected final inline fun <reified T : Any> sendRequestAsserted(
+  final inline fun <reified T : Any> sendRequestAsserted(
     url: String,
     body: Any?,
     roles: List<String>,
