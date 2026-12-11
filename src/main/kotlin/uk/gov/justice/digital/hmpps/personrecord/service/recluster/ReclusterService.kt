@@ -2,7 +2,6 @@ package uk.gov.justice.digital.hmpps.personrecord.service.recluster
 
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
-import uk.gov.justice.digital.hmpps.personrecord.client.model.match.isclustervalid.IsClusterValidResponse.Companion.result
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonKeyRepository
@@ -55,10 +54,10 @@ class ReclusterService(
   }
 
   private fun handleUnmatchedPersons(clusterDetails: ClusterDetails) {
-    personMatchService.examineIsClusterValid(clusterDetails.cluster).result(
-      isValid = { },
-      isNotValid = { handleInvalidCluster(clusterDetails) },
-    )
+    val isClusterValid = personMatchService.examineIsClusterValid(clusterDetails.cluster).isClusterValid
+    if (!isClusterValid) {
+      handleInvalidCluster(clusterDetails)
+    }
   }
 
   private fun migratePersonsToMatchingCluster(clusterDetails: ClusterDetails) {
