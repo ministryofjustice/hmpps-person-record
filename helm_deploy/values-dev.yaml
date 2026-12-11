@@ -4,15 +4,14 @@ generic-service:
   ingress:
     host: hmpps-person-record-dev.hmpps.service.justice.gov.uk
     tlsSecretName: hmpps-person-record-dev-cert-secret
-    annotations:
-      modsecurity_enabled: true
-      modsecurity_github_team: "hmpps-person-record"
-      modsecurity_snippet: |
-        SecAuditEngine On
-        SecRuleEngine DetectionOnly
-        SecDefaultAction "phase:2,pass,log,tag:github_team=hmpps-person-record,tag:namespace={{ .Release.Namespace }}"
-        # Default is GET HEAD POST OPTIONS so need to include PUT and DELETE
-        SecAction "id:900200,phase:1,nolog,pass,t:none,setvar:tx.allowed_methods=GET HEAD POST OPTIONS PUT DELETE"
+    modsecurity_enabled: true
+    modsecurity_github_team: "hmpps-person-record"
+    modsecurity_snippet: |
+      SecAuditEngine On
+      SecRuleEngine DetectionOnly
+      SecDefaultAction "phase:2,pass,log,tag:github_team=hmpps-person-record,tag:namespace={{ .Release.Namespace }}"
+      # Default is GET HEAD POST OPTIONS so need to include PUT and DELETE
+      SecAction "id:900200,phase:1,nolog,pass,t:none,setvar:tx.allowed_methods=GET HEAD POST OPTIONS PUT DELETE"
 
   env:
     APPLICATIONINSIGHTS_CONFIGURATION_FILE: "applicationinsights.dev.json"
