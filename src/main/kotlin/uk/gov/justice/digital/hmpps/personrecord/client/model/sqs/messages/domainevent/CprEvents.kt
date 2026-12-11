@@ -14,6 +14,7 @@ const val CPR_PRISON_CONTACT_CREATED = "core-person-record.prison.contact.create
 const val CPR_PRISON_CONTACT_UPDATED = "core-person-record.prison.contact.updated"
 const val CPR_PRISON_ADDRESS_CREATED = "core-person-record.prison.address.created"
 const val CPR_PRISON_IDENTIFIERS_CREATED = "core-person-record.prison.identifiers.created"
+const val CPR_PRISON_IDENTIFIER_UPDATED = "core-person-record.prison.identifier.updated"
 
 const val CPR_PROBATION_PERSON_CREATED = "core-person-record.probation.record.created"
 const val CPR_PROBATION_PERSON_DELETED = "core-person-record.probation.record.deleted"
@@ -192,6 +193,21 @@ data class CprIdentifiersCreatedInfo(
 )
 
 data class CprIdentifierCreatedInfo(
+  val cprIdentifierId: UUID,
+  val cprAliasId: UUID,
+)
+
+data class CprIdentifierUpdated(
+  override val eventType: String,
+  val version: Int = 1,
+  val occurredAt: String = Instant.now().asStringWithUkZone(),
+  val description: String,
+  val detailUrl: String,
+  val personReference: PersonReference,
+  val additionalInformation: CprIdentifierUpdatedInfo,
+) : DomainEvent
+
+data class CprIdentifierUpdatedInfo(
   val cprIdentifierId: UUID,
   val cprAliasId: UUID,
 )
