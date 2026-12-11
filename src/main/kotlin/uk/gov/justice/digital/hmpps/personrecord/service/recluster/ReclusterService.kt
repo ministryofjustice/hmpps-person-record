@@ -10,6 +10,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusReasonType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusReasonType.BROKEN_CLUSTER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusReasonType.OVERRIDE_CONFLICT
+import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
 import uk.gov.justice.digital.hmpps.personrecord.service.EventKeys
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.cluster.BrokenCluster
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.cluster.ClusterChanged
@@ -85,8 +86,11 @@ class ReclusterService(
   }
 
   private fun handleInvalidClusterComposition(clusterDetails: ClusterDetails) {
-    clusterDetails.cluster.setToNeedsAttention(BROKEN_CLUSTER)
-    publisher.publishEvent(BrokenCluster(clusterDetails.cluster))
+    val clusterStatus = clusterDetails.cluster.status
+    if (clusterStatus == UUIDStatusType.ACTIVE) {
+      clusterDetails.cluster.setToNeedsAttention(BROKEN_CLUSTER)
+      publisher.publishEvent(BrokenCluster(clusterDetails.cluster))
+    }
   }
 
   private fun handleExclusionsBetweenMatchedClusters(cluster: PersonKeyEntity, matchedRecords: List<PersonKeyEntity>) {
