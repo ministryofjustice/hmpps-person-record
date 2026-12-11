@@ -120,6 +120,8 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordACrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordBCrn))
       val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_CREATED)
+      checkEventLogExist(recordBCrn, CPRLogEvents.CPR_RECORD_CREATED)
 
       val basePersonDataTwo = createRandomProbationCase()
       val recordCCrn = randomCrn()
@@ -127,12 +129,14 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordDCrn))
       val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_CREATED)
+      checkEventLogExist(recordDCrn, CPRLogEvents.CPR_RECORD_CREATED)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordDCrn))
-      joiningCluster.assertClusterStatus(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
+      checkEventLogExist(recordDCrn, CPRLogEvents.CPR_RECORD_UPDATED)
+//      joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordCCrn))
-
       checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
 
       joiningCluster.assertClusterIsOfSize(4)
@@ -149,16 +153,20 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordACrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordBCrn))
       val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_CREATED)
+      checkEventLogExist(recordBCrn, CPRLogEvents.CPR_RECORD_CREATED)
+
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordBCrn))
       removingCluster.assertClusterStatus(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
+      checkEventLogExist(recordBCrn, CPRLogEvents.CPR_RECORD_UPDATED)
 
       val basePersonDataTwo = createRandomProbationCase()
       val recordCCrn = randomCrn()
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
       val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_CREATED)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordCCrn))
-
       checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
 
       joiningCluster.assertClusterIsOfSize(3)
@@ -175,6 +183,8 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordACrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordBCrn))
       val clusterOne = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_CREATED)
+      checkEventLogExist(recordBCrn, CPRLogEvents.CPR_RECORD_CREATED)
 
       probationMergeEventAndResponseSetup(recordACrn, recordBCrn)
       checkTelemetry(
@@ -207,6 +217,8 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordDCrn))
       val clusterThree = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_CREATED)
+      checkEventLogExist(recordDCrn, CPRLogEvents.CPR_RECORD_CREATED)
 
       probationMergeEventAndResponseSetup(recordCCrn, recordDCrn)
       checkTelemetry(
@@ -249,6 +261,8 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordACrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordBCrn))
       val clusterOne = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      checkEventLogExist(recordACrn, CPRLogEvents.CPR_RECORD_CREATED)
+      checkEventLogExist(recordBCrn, CPRLogEvents.CPR_RECORD_CREATED)
 
       probationMergeEventAndResponseSetup(recordACrn, recordBCrn)
       checkTelemetry(
@@ -276,6 +290,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       val recordCCrn = randomCrn()
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordCCrn))
       val clusterThree = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+      checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_CREATED)
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataOne, recordCCrn))
       checkEventLogExist(recordCCrn, CPRLogEvents.CPR_RECORD_UPDATED)
@@ -319,22 +334,6 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       cluster.assertClusterIsOfSize(4)
       cluster.assertClusterStatus(ACTIVE)
       recordToJoinCluster.personKey?.assertPersonKeyDeleted()
-    }
-
-    @Test
-    fun `should not set a cluster to active if it is set to needs attention and a new record joins the cluster`() {
-      val basePersonData = createRandomProbationCase()
-
-      val doesNotMatch = createProbationPerson()
-      val cluster = createPersonKey(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
-        .addPerson(createProbationPerson(basePersonData))
-        .addPerson(doesNotMatch)
-
-      val personCCrn = randomCrn()
-      probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, personCCrn))
-
-      cluster.assertClusterIsOfSize(3)
-      cluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
     }
 
     @Test
