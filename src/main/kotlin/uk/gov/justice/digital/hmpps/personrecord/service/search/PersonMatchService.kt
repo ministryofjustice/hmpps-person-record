@@ -49,12 +49,6 @@ class PersonMatchService(
     cluster.getRecordsMatchIds().checkClusterIsValid()
   }
 
-  // TODO: this is not used anywhere in src/
-  fun examineIsClusterMergeValid(currentCluster: PersonKeyEntity, matchedClusters: List<PersonKeyEntity>): IsClusterValidResponse = runBlocking {
-    val records = currentCluster.getRecordsMatchIds() + matchedClusters.flatMap { it.getRecordsMatchIds() }
-    records.checkClusterIsValid()
-  }
-
   fun retrieveClusterVisualisationSpec(cluster: PersonKeyEntity): VisualiseCluster = personMatchClient.postVisualiseCluster(cluster.getRecordsMatchIds())
 
   fun retrieveClusterVisualisationSpec(matchIds: List<String>): VisualiseCluster = personMatchClient.postVisualiseCluster(matchIds)

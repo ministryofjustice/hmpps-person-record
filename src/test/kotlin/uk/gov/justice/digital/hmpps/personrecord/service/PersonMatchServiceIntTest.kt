@@ -67,35 +67,6 @@ class PersonMatchServiceIntTest : IntegrationTestBase() {
       val result = personMatchService.examineIsClusterValid(cluster)
       assertThat(result.isClusterValid).isTrue()
     }
-
-    @Test
-    fun `should handle out of sync isClusterMergeValid response`() {
-      val cluster1 = createPersonKey()
-        .addPerson(createExamplePerson())
-        .addPerson(createExamplePerson())
-
-      val cluster2 = createPersonKey()
-        .addPerson(createExamplePerson())
-        .addPerson(createExamplePerson())
-
-      stubPostRequest(
-        url = "/is-cluster-valid",
-        status = 404,
-        responseBody = """
-          {
-            "unknownIds": ["${cluster2.personEntities.first().matchId}"]
-          }
-        """.trimIndent(),
-        nextScenarioState = "FOUND ALL RECORDS",
-      )
-      stubPersonMatchUpsert(currentScenarioState = "FOUND ALL RECORDS", nextScenarioState = "CLUSTER IS VALID")
-      stubClusterIsValid(
-        currentScenarioState = "CLUSTER IS VALID",
-      )
-
-      val result = personMatchService.examineIsClusterMergeValid(cluster1, listOf(cluster2))
-      assertThat(result.isClusterValid).isTrue()
-    }
   }
 
   @Nested
