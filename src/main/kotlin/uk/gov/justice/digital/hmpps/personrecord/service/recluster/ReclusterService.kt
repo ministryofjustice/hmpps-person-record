@@ -62,12 +62,9 @@ class ReclusterService(
   }
 
   private fun migratePersonsToMatchingCluster(clusterDetails: ClusterDetails) {
-    val matchedRecordsClusters: List<PersonKeyEntity> =
-      clusterDetails.shouldJoinRecords
-        .collectDistinctClusters()
-        .removeUpdatedCluster(clusterDetails.cluster)
+    val clustersWithMatchingRecords = clusterDetails.getRecordsThatShouldBeOnSameCluster()
     when {
-      matchedRecordsClusters.isNotEmpty() -> checkCombinedClustersIsAValidClusterAndMigrate(matchedRecordsClusters, clusterDetails)
+      clustersWithMatchingRecords.isNotEmpty() -> checkCombinedClustersIsAValidClusterAndMigrate(clustersWithMatchingRecords, clusterDetails)
     }
   }
 
@@ -138,10 +135,6 @@ class ReclusterService(
   private fun PersonKeyEntity.clusterIsBrokenAndCanBecomeActive() = this.isNotOverrideConflict() && this.clusterIsValid()
 
   private fun PersonKeyEntity.clusterIsValid() = if (this.hasOneRecord()) true else personMatchService.examineIsClusterValid(this).isClusterValid
-
-  private fun List<PersonKeyEntity>.removeUpdatedCluster(cluster: PersonKeyEntity) = this.filterNot { it.id == cluster.id }
-
-  private fun List<PersonEntity>.collectDistinctClusters(): List<PersonKeyEntity> = this.groupBy { it.personKey!! }.map { it.key }.distinctBy { it.id }
 
   // TODO: once PersonKeyService.containsExcludeOverrides fucntion is fixed/review, move it there
   private fun List<PersonKeyEntity>.containsExcludeOverrides(): Boolean {
