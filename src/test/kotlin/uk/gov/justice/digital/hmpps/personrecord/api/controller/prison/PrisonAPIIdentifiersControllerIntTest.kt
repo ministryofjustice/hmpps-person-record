@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.http.HttpStatus.CREATED
 import org.springframework.http.HttpStatus.FORBIDDEN
 import org.springframework.http.HttpStatus.NOT_FOUND
-import org.springframework.http.HttpStatus.NOT_IMPLEMENTED
 import org.springframework.http.HttpStatus.NO_CONTENT
 import org.springframework.http.HttpStatus.OK
 import org.springframework.http.HttpStatus.UNAUTHORIZED
@@ -45,18 +44,124 @@ class PrisonAPIIdentifiersControllerIntTest(
 ) : WebTestBase() {
 
   @Nested
+  @TestInstance(TestInstance.Lifecycle.PER_CLASS)
   @DisplayName("GET /person/prison/{prisonNumber}/identifiers")
   inner class GetIdentifiersByPrisonNumber {
+
+    private val prisonNumber = randomPrisonNumber()
+    private lateinit var primaryName: PseudonymEntity
+    private lateinit var alias: PseudonymEntity
+    private lateinit var primaryIdentifier: ReferenceEntity
+    private lateinit var aliasIdentifier: ReferenceEntity
+
+    @BeforeAll
+    fun beforeAll() {
+      val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      primaryName = person.getPrimaryName()
+      alias = person.getAliases().first()
+      primaryIdentifier = referenceRepository.saveAndFlush(
+        ReferenceEntity(
+          person = person,
+          pseudonym = primaryName,
+          identifierType = PNC,
+          identifierValue = "2000/1234567A",
+          comment = "Primary comment",
+          isVerified = true,
+          createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+          createUserId = "primaryCreateUser",
+          modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
+          modifyUserId = "primaryModifyUser",
+        ),
+      )
+      aliasIdentifier = referenceRepository.saveAndFlush(
+        ReferenceEntity(
+          person = person,
+          pseudonym = alias,
+          identifierType = OTHR,
+          identifierValue = "ALIAS-123",
+          isVerified = false,
+          createDateTime = LocalDateTime.of(2022, 5, 5, 10, 0),
+          createUserId = "aliasCreateUser",
+        ),
+      )
+    }
+
+    private val expectedPrimary by lazy {
+      PrisonIdentifierResponse(
+        cprAliasId = primaryName.updateId.toString(),
+        cprIdentifierId = primaryIdentifier.updateId.toString(),
+        type = PNC,
+        value = "2000/1234567A",
+        prisonNumber = prisonNumber,
+        comment = "Primary comment",
+        verified = true,
+        createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
+        createUserId = "primaryCreateUser",
+        modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
+        modifyUserId = "primaryModifyUser",
+      )
+    }
+
+    private val expectedAlias by lazy {
+      PrisonIdentifierResponse(
+        cprAliasId = alias.updateId.toString(),
+        cprIdentifierId = aliasIdentifier.updateId.toString(),
+        type = OTHR,
+        value = "ALIAS-123",
+        prisonNumber = prisonNumber,
+        verified = false,
+        createDateTime = LocalDateTime.of(2022, 5, 5, 10, 0),
+        createUserId = "aliasCreateUser",
+      )
+    }
 
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return not implemented`() {
-        sendGetRequestAsserted<Unit>(
-          url = identifiersUrl(randomPrisonNumber()),
+      fun `should return only primary name identifiers by default`() {
+        val response = sendGetRequestAsserted<List<PrisonIdentifierResponse>>(
+          url = identifiersUrl(prisonNumber),
           roles = listOf(API_READ_ONLY),
-          expectedStatus = NOT_IMPLEMENTED,
-        )
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response).containsExactly(expectedPrimary)
+      }
+
+      @Test
+      fun `should return only primary name identifiers when includeAliases is false`() {
+        val response = sendGetRequestAsserted<List<PrisonIdentifierResponse>>(
+          url = "${identifiersUrl(prisonNumber)}?includeAliases=false",
+          roles = listOf(API_READ_ONLY),
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response).containsExactly(expectedPrimary)
+      }
+
+      @Test
+      fun `should return primary name and alias identifiers when includeAliases is true`() {
+        val response = sendGetRequestAsserted<List<PrisonIdentifierResponse>>(
+          url = "${identifiersUrl(prisonNumber)}?includeAliases=true",
+          roles = listOf(API_READ_ONLY),
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response).containsExactly(expectedPrimary, expectedAlias)
+      }
+    }
+
+    @Nested
+    inner class Validation {
+      @Test
+      fun `should return not found when the prison number does not exist`() {
+        val unknownPrisonNumber = randomPrisonNumber()
+        val response = sendGetRequestAsserted<String>(
+          url = identifiersUrl(unknownPrisonNumber),
+          roles = listOf(API_READ_ONLY),
+          expectedStatus = NOT_FOUND,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Person with $unknownPrisonNumber not found")
       }
     }
 
@@ -286,6 +391,26 @@ class PrisonAPIIdentifiersControllerIntTest(
 
         assertThat(referenceRepository.findByUpdateId(identifier.updateId!!)!!.identifierValue).isEqualTo(PNCIdentifier.from(newPnc).pncId)
       }
+
+      @Test
+      fun `should trim whitespace from request strings`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val identifier = createAliasIdentifier()
+        val newPnc = randomLongPnc()
+
+        sendPutRequestAsserted<Unit>(
+          url = aliasIdentifierUrl(prisonNumber, identifier.updateId.toString()),
+          body = PrisonIdentifierUpdateRequest(identifier = "  $newPnc ", comment = " New comment\t", userId = " updateUser "),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NO_CONTENT,
+        )
+
+        val updated = referenceRepository.findByUpdateId(identifier.updateId!!)!!
+        assertThat(updated.identifierValue).isEqualTo(PNCIdentifier.from(newPnc).pncId)
+        assertThat(updated.comment).isEqualTo("New comment")
+        assertThat(updated.modifyUserId).isEqualTo("updateUser")
+      }
     }
 
     @Nested
@@ -391,6 +516,16 @@ class PrisonAPIIdentifiersControllerIntTest(
       }
 
       @Test
+      fun `should return bad request when identifier is only whitespace`() {
+        sendPutRequestAsserted<String>(
+          url = aliasIdentifierUrl(randomPrisonNumber()),
+          body = validUpdateRequest().copy(identifier = "   "),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        )
+      }
+
+      @Test
       fun `should return bad request when userId is missing`() {
         sendPutRequestAsserted<String>(
           url = aliasIdentifierUrl(randomPrisonNumber()),
@@ -476,6 +611,29 @@ class PrisonAPIIdentifiersControllerIntTest(
           assertThat(entity.createUserId).isEqualTo(request.userId)
         }
       }
+
+      @Test
+      fun `should trim whitespace from request strings`() {
+        val prisonNumber = randomPrisonNumber()
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val pnc = randomLongPnc()
+        val requests = listOf(
+          validCreateRequest().copy(identifier = " $pnc  ", comment = " padded comment ", userId = " USER "),
+          validCreateRequest().copy(identifierType = OTHR, identifier = "\tpadded other\n"),
+        )
+
+        val response = sendPostRequestAsserted<List<PrisonIdentifierCreateResponse>>(
+          url = identifiersUrl(prisonNumber),
+          body = requests,
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = CREATED,
+        ).returnResult().responseBody!!
+
+        val referenceEntities = response.map { referenceRepository.findByUpdateId(UUID.fromString(it.cprIdentifierId))!! }
+        assertThat(referenceEntities.map { it.identifierValue }).containsExactly(PNCIdentifier.from(pnc).pncId, "padded other")
+        assertThat(referenceEntities[0].comment).isEqualTo("padded comment")
+        assertThat(referenceEntities[0].createUserId).isEqualTo("USER")
+      }
     }
 
     @Nested
@@ -560,6 +718,17 @@ class PrisonAPIIdentifiersControllerIntTest(
         ).returnResult().responseBody!!
         assertThat(response).contains("Identifier PNC $canonicalPnc is duplicated in the request")
         assertThat(personRepository.findByPrisonNumber(prisonNumber)!!.references.map { it.identifierValue }).doesNotContain(canonicalPnc)
+      }
+
+      @Test
+      fun `should return bad request when an identifier is blank`() {
+        val response = sendPostRequestAsserted<String>(
+          url = identifiersUrl(randomPrisonNumber()),
+          body = listOf(validCreateRequest(), validCreateRequest().copy(identifierType = OTHR, identifier = "")),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Validation failure: identifier: must not be blank")
       }
 
       @Test

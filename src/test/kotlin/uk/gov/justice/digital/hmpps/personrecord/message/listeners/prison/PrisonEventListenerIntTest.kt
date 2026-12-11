@@ -10,6 +10,7 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domai
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonUpdated
 import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.nationality.NationalityCode
@@ -115,7 +116,7 @@ class PrisonEventListenerIntTest : MessagingTestBase() {
       val existingPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber).copy(aliases = emptyList(), references = emptyList()))
 
       val pseudonymResponse = ApiResponseSetupAlias(firstName = randomName(), middleName = randomName(), lastName = randomName(), dateOfBirth = randomDate())
-      val referenceResponse = ApiResponseSetupIdentifier(type = "NINO", value = randomNationalInsuranceNumber())
+      val referenceResponse = ApiResponseSetupIdentifier(type = NINO.name, value = randomNationalInsuranceNumber())
 
       stubNoMatchesPersonMatch()
       stubPersonMatchUpsert()

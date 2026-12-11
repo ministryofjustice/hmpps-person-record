@@ -82,7 +82,7 @@ class SysconSyncPseudonymHandlerTest {
 
     @Test
     fun `uses the correct pseudonym handler for the active profile`() {
-      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerProd::class.java)
+      assertThat(sysconSyncPseudonymHandler).isInstanceOf(SysconSyncPseudonymHandlerImpl::class.java)
     }
 
     @Test
@@ -96,13 +96,13 @@ class SysconSyncPseudonymHandlerTest {
     }
 
     @Test
-    fun `does not insert a pseudonym when the person exists`() {
-      whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(PersonEntity.new(NOMIS))
+    fun `insert a pseudonym when the person exists`() {
+      val personEntity = PersonEntity.new(NOMIS)
+      whenever(personRepository.findByPrisonNumber(prisonNumber)).thenReturn(personEntity)
 
-      val result = sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
+      sysconSyncPseudonymHandler.handleInsert(prisonNumber, prisonAlias)
 
-      assertThat(result).isEqualTo(SysconAliasMapping())
-      verifyNoInteractions(personService, pseudonymRepository, prisonPseudonymRepository)
+      verify(personService).processUpdateAndPublish(eq(personEntity), any<(PersonEntity) -> Any>())
     }
   }
 

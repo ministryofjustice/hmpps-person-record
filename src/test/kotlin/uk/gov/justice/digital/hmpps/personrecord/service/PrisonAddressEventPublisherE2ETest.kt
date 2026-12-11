@@ -2,12 +2,13 @@ package uk.gov.justice.digital.hmpps.personrecord.service
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
-import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonAddressesHandler
+import org.springframework.http.HttpStatus.CREATED
+import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
+import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalAddress
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonCreateAddressRequest
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PRISON_ADDRESS_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CprAddressCreated
-import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
+import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode.M
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressUsageCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
@@ -15,18 +16,19 @@ import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.CPR
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDate
 
-class PrisonAddressDomainEventPublisherIntTest(
-  @Autowired private val prisonAddressesHandler: PrisonAddressesHandler,
-) : MessagingTestBase() {
+class PrisonAddressEventPublisherE2ETest : E2ETestBase() {
 
   @Test
   fun `should publish a CPR prison address created domain event when an address is created through CPR`() {
-    stubPersonMatchUpsert()
-    stubPersonMatchScores()
     val prisonNumber = randomPrisonNumber()
     createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber).copy(addresses = emptyList()))
 
-    val cprAddressId = prisonAddressesHandler.create(prisonNumber, addressRequest()).cprAddressId
+    val cprAddressId = sendPostRequestAsserted<CanonicalAddress>(
+      url = "/person/prison/$prisonNumber/addresses",
+      body = addressRequest(),
+      roles = listOf(PRISON_API_READ_WRITE),
+      expectedStatus = CREATED,
+    ).returnResult().responseBody!!.cprAddressId
 
     expectOneMessageOn(testOnlyCPRDomainEventsQueue)
     val domainEvent = receiveDomainEventMessage(CPR_PRISON_ADDRESS_CREATED, CPR) as CprAddressCreated

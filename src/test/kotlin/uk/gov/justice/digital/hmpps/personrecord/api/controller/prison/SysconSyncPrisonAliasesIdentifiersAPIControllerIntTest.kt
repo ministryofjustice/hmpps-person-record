@@ -77,22 +77,6 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
   }
 
   @Nested
-  @ActiveProfiles("preprod")
-  inner class PreProductionProfile {
-
-    @Test
-    fun `should not be available in preprod`() {
-      val body = sendPostRequestAsserted<String>(
-        url = pseudonymReferenceUrl(randomPrisonNumber()),
-        body = validPrisonPseudoymnAndReferencesRequest,
-        roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
-        expectedStatus = NOT_FOUND,
-      ).returnResult().responseBody!!
-      assertThat(body).contains("\"error\":\"Not Found\"")
-    }
-  }
-
-  @Nested
   inner class SuccessfulProcessing {
 
     private fun badRequest(request: PrisonAliasesAndIdentifiersRequest): String {
@@ -119,6 +103,16 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
     @Test
     fun `should return bad request when pseudonyms are empty`() {
       badRequest(PrisonAliasesAndIdentifiersRequest(aliases = emptyList()))
+    }
+
+    @Test
+    fun `should return bad request when a pseudonym has no nomis offender id`() {
+      sendPostRequestAsserted<String>(
+        url = pseudonymReferenceUrl(randomPrisonNumber()),
+        body = validPrisonPseudoymnAndReferencesRequest.copy(aliases = validPrisonPseudoymnAndReferencesRequest.aliases.map { it.copy(nomisOffenderId = null) }),
+        roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+        expectedStatus = BAD_REQUEST,
+      )
     }
 
     @Test

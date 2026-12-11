@@ -6,10 +6,10 @@ kotlin {
   jvmToolchain(25)
 }
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
-  kotlin("plugin.spring") version "2.4.21"
-  kotlin("jvm") version "2.4.21"
-  kotlin("plugin.jpa") version "2.4.21"
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.4"
+  kotlin("plugin.spring") version "2.5.0"
+  kotlin("jvm") version "2.5.0"
+  kotlin("plugin.jpa") version "2.5.0"
   id("org.jetbrains.kotlinx.kover") version "0.9.11"
   id("org.owasp.dependencycheck") version "12.2.2"
 }
@@ -156,5 +156,6 @@ tasks {
 
   withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
     compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
+    compilerOptions.freeCompilerArgs.add("-Xemit-jvm-type-annotations")
   }
 }

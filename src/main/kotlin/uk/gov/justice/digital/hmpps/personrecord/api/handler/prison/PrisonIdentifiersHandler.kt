@@ -16,6 +16,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.identifier.IdentifierUpdated
@@ -31,6 +32,16 @@ class PrisonIdentifiersHandler(
   private val personService: PersonService,
   private val publisher: ApplicationEventPublisher,
 ) {
+
+  @Transactional(readOnly = true)
+  fun getIdentifiers(prisonNumber: String, includeAliases: Boolean): List<PrisonIdentifierResponse> {
+    val personEntity = personRepository.findByPrisonNumber(prisonNumber)
+      ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
+    return personEntity.references
+      .filter { reference -> reference.pseudonym?.let { includeAliases || it.nameType == NameType.PRIMARY } ?: false }
+      .sortedBy { it.id }
+      .map { it.toPrisonIdentifierResponse(prisonNumber) }
+  }
 
   @Transactional(readOnly = true)
   fun getAliasIdentifier(prisonNumber: String, cprIdentifierId: String): PrisonIdentifierResponse = referenceRepository.findByUpdateId(UUID.fromString(cprIdentifierId))
