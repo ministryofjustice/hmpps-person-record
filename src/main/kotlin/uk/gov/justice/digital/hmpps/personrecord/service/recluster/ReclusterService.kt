@@ -42,8 +42,7 @@ class ReclusterService(
   }
 
   private fun processRecluster(cluster: PersonKeyEntity, changedPerson: PersonEntity) {
-    val matchesToChangedRecord: List<PersonMatchResult> =
-      personMatchService.findPersonRecordsAboveFractureThresholdByMatchWeightDesc(changedPerson)
+    val matchesToChangedRecord: List<PersonMatchResult> = personMatchService.findMatchingRecords(changedPerson)
     val clusterDetails = ClusterDetails(cluster, changedPerson, matchesToChangedRecord)
     when {
       clusterDetails.relationship.isDifferent() -> handleClusterChange(clusterDetails)
@@ -58,7 +57,7 @@ class ReclusterService(
   private fun handleUnmatchedPersons(clusterDetails: ClusterDetails) {
     personMatchService.examineIsClusterValid(clusterDetails.cluster).result(
       isValid = { },
-      isNotValid = { handleInvalidClusterComposition(clusterDetails) },
+      isNotValid = { handleInvalidCluster(clusterDetails) },
     )
   }
 
@@ -85,7 +84,7 @@ class ReclusterService(
     publisher.publishEvent(ClusterChanged(clusterDetails.changedPerson.personKey!!))
   }
 
-  private fun handleInvalidClusterComposition(clusterDetails: ClusterDetails) {
+  private fun handleInvalidCluster(clusterDetails: ClusterDetails) {
     val clusterStatus = clusterDetails.cluster.status
     if (clusterStatus == UUIDStatusType.ACTIVE) {
       clusterDetails.cluster.setToNeedsAttention(BROKEN_CLUSTER)
