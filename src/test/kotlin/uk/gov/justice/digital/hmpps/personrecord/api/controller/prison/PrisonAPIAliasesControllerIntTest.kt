@@ -405,7 +405,7 @@ class PrisonAPIAliasesControllerIntTest(
 
         val response = sendPutRequestAsserted<PrisonAliasResponse>(
           url = aliasUrl(prisonNumber, aliasId),
-          body = validUpdateRequest().copy(userId = "updateUser"),
+          body = validUpdateRequest(),
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = OK,
         ).returnResult().responseBody!!
@@ -428,7 +428,7 @@ class PrisonAPIAliasesControllerIntTest(
             suffix = PrisonPseudonymSuffix.II,
             createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
             createUserId = "aliasCreateUser",
-            modifyUserId = "updateUser",
+            modifyUserId = "TEST",
           ),
         )
         assertThat(response.modifyDateTime).isNotNull()
@@ -437,7 +437,7 @@ class PrisonAPIAliasesControllerIntTest(
         assertThat(updated.firstName).isEqualTo("John")
         assertThat(updated.lastName).isEqualTo("Smith")
         assertThat(updated.nameType).isEqualTo(NameType.ALIAS)
-        assertThat(updated.modifyUserId).isEqualTo("updateUser")
+        assertThat(updated.modifyUserId).isEqualTo("TEST")
         val prisonPseudonym = prisonPseudonymRepository.findById(updated.id!!).get()
         assertThat(prisonPseudonym.nameType).isEqualTo(PrisonAliasNameType.CN)
         assertThat(prisonPseudonym.suffix).isEqualTo(PrisonPseudonymSuffix.II)
