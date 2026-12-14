@@ -23,7 +23,7 @@ class PersonDeletionService(
   @Transactional
   fun processDelete(beforeDelete: (PersonEntity) -> Unit = {}, personCallback: () -> PersonEntity?) = personCallback()?.let { personEntity ->
     val cluster = personEntity.personKey
-    val personsOnCluster = personEntity.personKey?.personEntities?.filter { it.matchId != personEntity.matchId } ?: emptyList()
+    val personsOnCluster = cluster?.personEntities?.filter { it.matchId != personEntity.matchId } ?: emptyList()
     personEntity.deleteClusterIfNoRecordsLeft()
     personEntity.delete(beforeDelete)
     personEntity.deleteFromPersonMatch()
