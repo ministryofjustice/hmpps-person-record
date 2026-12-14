@@ -59,7 +59,7 @@ class PersonDeletionService(
     }
   }
 
-  private fun reclusterRemainingPeopleInCluster(personsOnCluster: List<PersonEntity>?) {
-    personsOnCluster?.forEach { reclusterService.recluster(it) }
+  private fun reclusterRemainingPeopleInCluster(personsOnCluster: List<PersonEntity>) {
+    personsOnCluster.forEach { reclusterService.recluster(it) }
   }
 }
