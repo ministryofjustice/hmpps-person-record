@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.personrecord.api.handler.prison
 
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -8,12 +9,21 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalEt
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSex
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpdateRequest
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.ALIAS
+import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
+import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
+import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource
+import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.alias.AliasUpdated
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonDeletionService
+import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Component
@@ -23,6 +33,8 @@ class PrisonAliasesHandler(
   private val prisonPseudonymRepository: PrisonPseudonymRepository,
   private val personDeletionService: PersonDeletionService,
   private val prisonReligionRepository: PrisonReligionRepository,
+  private val personService: PersonService,
+  private val publisher: ApplicationEventPublisher,
 ) {
 
   @Transactional(readOnly = true)
@@ -39,6 +51,45 @@ class PrisonAliasesHandler(
   fun get(prisonNumber: String, cprAliasId: String): PrisonAliasResponse = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
     ?.toPrisonAliasResponse(prisonNumber)
     ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
+
+  @Transactional
+  fun update(prisonNumber: String, cprAliasId: String, request: PrisonAliasUpdateRequest): PrisonAliasResponse {
+    val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
+      ?.takeIf { it.person?.prisonNumber == prisonNumber }
+      ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
+    if (pseudonymEntity.nameType == PRIMARY && request.nameType == ALIAS) {
+      throw IllegalArgumentException("Cannot change primary alias $cprAliasId to an alias for person with $prisonNumber, set another alias as primary instead")
+    }
+
+    personService.processUpdateAndPublish(pseudonymEntity.person!!) { personEntity ->
+      if (request.nameType == PRIMARY) {
+        personEntity.pseudonyms
+          .filter { it.nameType == PRIMARY && it.id != pseudonymEntity.id }
+          .forEach { it.nameType = ALIAS }
+      }
+      pseudonymEntity.titleCode = request.title
+      pseudonymEntity.firstName = request.firstName
+      pseudonymEntity.middleNames = request.middleNames?.ifBlank { null }
+      pseudonymEntity.lastName = request.lastName
+      pseudonymEntity.dateOfBirth = request.dateOfBirth
+      pseudonymEntity.sexCode = request.sex
+      pseudonymEntity.ethnicityCode = request.ethnicity
+      pseudonymEntity.birthplace = request.birthPlace?.ifBlank { null }
+      pseudonymEntity.birthCountryCode = request.birthCountry
+      pseudonymEntity.nameType = request.nameType
+      pseudonymEntity.modifyDateTime = LocalDateTime.now()
+      pseudonymEntity.modifyUserId = request.userId
+
+      val prisonPseudonymEntity = prisonPseudonymRepository.findByIdOrNull(pseudonymEntity.id!!)
+        ?: PrisonPseudonymEntity(pseudonym = pseudonymEntity)
+      prisonPseudonymEntity.suffix = request.suffix
+      prisonPseudonymEntity.nameType = request.aliasNameType
+      prisonPseudonymRepository.save(prisonPseudonymEntity)
+
+      publisher.publishEvent(AliasUpdated(DomainEventSource.CPR, prisonNumber, pseudonymEntity, SourceSystemType.NOMIS))
+    }
+    return pseudonymEntity.toPrisonAliasResponse(prisonNumber)
+  }
 
   fun deleteByPrisonNumber(prisonNumber: String) {
     personDeletionService.processDelete(

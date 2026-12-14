@@ -378,16 +378,144 @@ class PrisonAPIAliasesControllerIntTest(
   @DisplayName("PUT /person/prison/{prisonNumber}/aliases/{cprAliasId}")
   inner class UpdateAliasByPrisonNumber {
 
+    private fun createPrisoner(prisonNumber: String = randomPrisonNumber()): Triple<String, PseudonymEntity, PseudonymEntity> {
+      val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val alias = person.getAliases().first().apply {
+        createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0)
+        createUserId = "aliasCreateUser"
+      }
+      pseudonymRepository.saveAndFlush(alias)
+      return Triple(prisonNumber, person.getPrimaryName(), alias)
+    }
+
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return not implemented`() {
-        sendPutRequestAsserted<Unit>(
-          url = aliasUrl(randomPrisonNumber()),
+      fun `should update the alias and return it`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val (prisonNumber, primaryName, alias) = createPrisoner()
+        val aliasId = alias.updateId.toString()
+
+        val response = sendPutRequestAsserted<PrisonAliasResponse>(
+          url = aliasUrl(prisonNumber, aliasId),
+          body = validUpdateRequest().copy(userId = "updateUser"),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response).usingRecursiveComparison().ignoringFields("modifyDateTime").isEqualTo(
+          PrisonAliasResponse(
+            prisonNumber = prisonNumber,
+            cprAliasId = aliasId,
+            nameType = NameType.ALIAS,
+            firstName = "John",
+            middleNames = "Middleone Middletwo",
+            lastName = "Smith",
+            dateOfBirth = LocalDate.of(1970, 1, 1),
+            aliasNameType = PrisonAliasNameType.CN,
+            title = CanonicalTitle.from(TitleCode.MR),
+            sex = CanonicalSex.from(SexCode.M),
+            ethnicity = CanonicalEthnicity.from(EthnicityCode.W1),
+            birthPlace = "London",
+            birthCountry = CountryCode.GBR,
+            suffix = PrisonPseudonymSuffix.II,
+            createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
+            createUserId = "aliasCreateUser",
+            modifyUserId = "updateUser",
+          ),
+        )
+        assertThat(response.modifyDateTime).isNotNull()
+
+        val updated = pseudonymRepository.findByUpdateId(alias.updateId!!)!!
+        assertThat(updated.firstName).isEqualTo("John")
+        assertThat(updated.lastName).isEqualTo("Smith")
+        assertThat(updated.nameType).isEqualTo(NameType.ALIAS)
+        assertThat(updated.modifyUserId).isEqualTo("updateUser")
+        val prisonPseudonym = prisonPseudonymRepository.findById(updated.id!!).get()
+        assertThat(prisonPseudonym.nameType).isEqualTo(PrisonAliasNameType.CN)
+        assertThat(prisonPseudonym.suffix).isEqualTo(PrisonPseudonymSuffix.II)
+        assertThat(pseudonymRepository.findByUpdateId(primaryName.updateId!!)!!.nameType).isEqualTo(NameType.PRIMARY)
+      }
+
+      @Test
+      fun `should make the alias the primary name and set the existing primary name to alias`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val (prisonNumber, primaryName, alias) = createPrisoner()
+
+        val response = sendPutRequestAsserted<PrisonAliasResponse>(
+          url = aliasUrl(prisonNumber, alias.updateId.toString()),
+          body = validUpdateRequest().copy(nameType = NameType.PRIMARY),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response.nameType).isEqualTo(NameType.PRIMARY)
+        assertThat(pseudonymRepository.findByUpdateId(alias.updateId!!)!!.nameType).isEqualTo(NameType.PRIMARY)
+        assertThat(pseudonymRepository.findByUpdateId(primaryName.updateId!!)!!.nameType).isEqualTo(NameType.ALIAS)
+      }
+
+      @Test
+      fun `should update the primary name and keep it as primary`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val (prisonNumber, primaryName, alias) = createPrisoner()
+
+        sendPutRequestAsserted<PrisonAliasResponse>(
+          url = aliasUrl(prisonNumber, primaryName.updateId.toString()),
+          body = validUpdateRequest().copy(nameType = NameType.PRIMARY, firstName = "Primary"),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = OK,
+        )
+
+        val updatedPrimary = pseudonymRepository.findByUpdateId(primaryName.updateId!!)!!
+        assertThat(updatedPrimary.nameType).isEqualTo(NameType.PRIMARY)
+        assertThat(updatedPrimary.firstName).isEqualTo("Primary")
+        assertThat(pseudonymRepository.findByUpdateId(alias.updateId!!)!!.nameType).isEqualTo(NameType.ALIAS)
+      }
+    }
+
+    @Nested
+    inner class NotFound {
+      @Test
+      fun `should return not found when the alias does not exist`() {
+        val prisonNumber = randomPrisonNumber()
+        val cprAliasId = UUID.randomUUID().toString()
+        val response = sendPutRequestAsserted<String>(
+          url = aliasUrl(prisonNumber, cprAliasId),
           body = validUpdateRequest(),
           roles = listOf(PRISON_API_READ_WRITE),
-          expectedStatus = NOT_IMPLEMENTED,
+          expectedStatus = NOT_FOUND,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Alias with $cprAliasId not found for person with $prisonNumber")
+      }
+
+      @Test
+      fun `should return not found when the alias belongs to a different prisoner`() {
+        val (_, _, alias) = createPrisoner()
+        sendPutRequestAsserted<String>(
+          url = aliasUrl(randomPrisonNumber(), alias.updateId.toString()),
+          body = validUpdateRequest(),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = NOT_FOUND,
         )
+      }
+    }
+
+    @Nested
+    inner class BusinessValidation {
+      @Test
+      fun `should return bad request when changing the primary name to an alias`() {
+        val (prisonNumber, primaryName, _) = createPrisoner()
+        val response = sendPutRequestAsserted<String>(
+          url = aliasUrl(prisonNumber, primaryName.updateId.toString()),
+          body = validUpdateRequest().copy(nameType = NameType.ALIAS),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Cannot change primary alias")
+        assertThat(pseudonymRepository.findByUpdateId(primaryName.updateId!!)!!.nameType).isEqualTo(NameType.PRIMARY)
       }
     }
 

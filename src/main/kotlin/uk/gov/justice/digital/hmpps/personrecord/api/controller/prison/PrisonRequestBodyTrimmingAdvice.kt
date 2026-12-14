@@ -10,6 +10,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAd
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.NullNode
 import tools.jackson.databind.node.ObjectNode
 import tools.jackson.databind.node.StringNode
 import java.io.ByteArrayInputStream
@@ -17,8 +18,8 @@ import java.io.InputStream
 import java.lang.reflect.Type
 
 /**
- * Trims leading/trailing whitespace from every string in JSON request bodies, before deserialization and validation,
- * for the Prison API controllers only.
+ * Trims leading/trailing whitespace from every string in JSON request bodies and converts blank strings to null,
+ * before deserialization and validation, for the Prison API controllers only.
  */
 @ControllerAdvice(
   assignableTypes = [
@@ -42,7 +43,7 @@ class PrisonRequestBodyTrimmingAdvice(private val jsonMapper: JsonMapper) : Requ
   }
 
   private fun JsonNode.trimStrings(): JsonNode = when (this) {
-    is StringNode -> StringNode.valueOf(stringValue().trim())
+    is StringNode -> stringValue().trim().let { if (it.isEmpty()) NullNode.instance else StringNode.valueOf(it) }
     is ObjectNode -> apply { propertyNames().toList().forEach { set(it, get(it).trimStrings()) } }
     is ArrayNode -> apply { (0 until size()).forEach { set(it, get(it).trimStrings()) } }
     else -> this
