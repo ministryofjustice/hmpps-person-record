@@ -4,8 +4,8 @@ import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncContactsHandler.Companion.toDto
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddress
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressMapping
 import uk.gov.justice.digital.hmpps.personrecord.extensions.toUkLocalDate
 import uk.gov.justice.digital.hmpps.personrecord.extensions.toUkZonedDateTime
@@ -29,7 +29,7 @@ class SyncAddressesHandler(
   private val personRepository: PersonRepository,
 ) {
   @Transactional
-  fun handleInsert(prisonNumber: String, prisonAddress: PrisonAddress): SysconAddressMapping {
+  fun handleInsert(prisonNumber: String, prisonAddress: SyncPrisonAddress): SysconAddressMapping {
     val personEntity = personRepository.findByPrisonNumber(prisonNumber) ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
     val addressEntity = addressService.create(
       address = prisonAddress.toAddress(),
@@ -43,7 +43,7 @@ class SyncAddressesHandler(
   }
 
   @Transactional
-  fun handleUpdate(cprAddressId: String, prisonAddress: PrisonAddress) {
+  fun handleUpdate(cprAddressId: String, prisonAddress: SyncPrisonAddress) {
     addressService.update(
       address = prisonAddress.toAddress(),
       findAddress = { addressRepository.findByUpdateId(UUID.fromString(cprAddressId)) },
@@ -61,14 +61,14 @@ class SyncAddressesHandler(
   }
 
   @Transactional(readOnly = true)
-  fun handleGet(prisonNumber: String, cprAddressId: String): PrisonAddress {
+  fun handleGet(prisonNumber: String, cprAddressId: String): SyncPrisonAddress {
     val addressEntity = addressRepository.findByUpdateId(UUID.fromString(cprAddressId))
       ?: throw ResourceNotFoundException("Address with $cprAddressId not found for person with $prisonNumber")
     return addressEntity.toPrisonAddress()
   }
 
   companion object {
-    fun AddressEntity.toPrisonAddress() = PrisonAddress(
+    fun AddressEntity.toPrisonAddress() = SyncPrisonAddress(
       startDate = startDate?.toUkLocalDate(),
       endDate = endDate?.toUkLocalDate(),
       noFixedAbode = noFixedAbode,
@@ -94,7 +94,7 @@ class SyncAddressesHandler(
       cprAddressId = updateId.toString(),
     )
 
-    fun AddressUsageEntity.toPrisonAddressUsage() = PrisonAddressUsage(
+    fun AddressUsageEntity.toPrisonAddressUsage() = SyncPrisonAddressUsage(
       cprAddressUsageId = updateId.toString(),
       addressUsageCode = usageCode,
       isActive = active,
@@ -104,7 +104,7 @@ class SyncAddressesHandler(
       createUserId = createUserId,
     )
 
-    fun PrisonAddress.toAddress() = Address(
+    fun SyncPrisonAddress.toAddress() = Address(
       startDate = startDate?.toUkZonedDateTime(),
       endDate = endDate?.toUkZonedDateTime(),
       noFixedAbode = noFixedAbode,

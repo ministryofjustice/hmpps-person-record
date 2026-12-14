@@ -14,9 +14,9 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonReligionMergeHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressesAndContactsRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressesAndContactsRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAliasesAndIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonMerge
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressesAndContactsResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasesAndIdentifiersResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.client.PrisonerSearchClient
@@ -39,9 +39,9 @@ class PrisonMergeEventHandlerTest {
   private val person = Person(sourceSystem = NOMIS)
   private val fromPersonEntity = PersonEntity.new(NOMIS)
   private val toPersonEntity = PersonEntity.new(NOMIS)
-  private val addressesAndContactsRequest = PrisonAddressesAndContactsRequest(addresses = emptyList(), contacts = emptyList())
-  private val aliasesAndIdentifiersRequest = PrisonAliasesAndIdentifiersRequest(aliases = emptyList())
-  private val prisonMerge = PrisonMerge(
+  private val addressesAndContactsRequest = SyncPrisonAddressesAndContactsRequest(addresses = emptyList(), contacts = emptyList())
+  private val aliasesAndIdentifiersRequest = SyncPrisonAliasesAndIdentifiersRequest(aliases = emptyList())
+  private val prisonMerge = SyncPrisonMerge(
     fromPrisonNumber = fromPrisonNumber,
     toPrisonAddressesAndContactsRequest = addressesAndContactsRequest,
     toPrisonAliasesAndIdentifiersRequest = aliasesAndIdentifiersRequest,

@@ -21,8 +21,8 @@ import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonReligi
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonReligionUpdateHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionReadResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionSaveResponse
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionUpdateRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionHistory
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.SyncPrisonReligionUpdateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionHistory
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
 import java.util.UUID
 
@@ -43,7 +43,7 @@ class SysconSyncPrisonReligionAPIController(
   @PostMapping("/syscon-sync/person/{prisonNumber}/religion")
   fun savePrisonReligion(
     @PathVariable prisonNumber: String,
-    @RequestBody prisonReligionHistoryRequest: PrisonReligionHistory,
+    @RequestBody prisonReligionHistoryRequest: SyncPrisonReligionHistory,
   ): PrisonReligionSaveResponse {
     val prisonReligionMapping = prisonReligionInsertHandler.handleNomisInsert(prisonNumber, prisonReligionHistoryRequest)
     return PrisonReligionSaveResponse(prisonNumber, prisonReligionMapping)
@@ -58,7 +58,7 @@ class SysconSyncPrisonReligionAPIController(
   fun updatePrisonReligion(
     @PathVariable prisonNumber: String,
     @PathVariable cprReligionId: String,
-    @RequestBody requestBody: PrisonReligionUpdateRequest,
+    @RequestBody requestBody: SyncPrisonReligionUpdateRequest,
   ) {
     prisonReligionUpdateHandler.handleUpdate(cprReligionId, requestBody)
   }

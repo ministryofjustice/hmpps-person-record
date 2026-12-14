@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus.CREATED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAliasesAndIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonMerge
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconPersonMergeResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
@@ -61,7 +61,7 @@ class SysconSyncPrisonMergeE2ETest(
       val donatedAliasRequest = request.aliases.first { !it.isPrimary }.copy(cprAliasId = fromAliasToDonate.updateId.toString())
       val primaryAliasRequest = request.aliases.first { it.isPrimary }
       val prisonMerge = validPrisonMerge(fromPrisonNumber).copy(
-        toPrisonAliasesAndIdentifiersRequest = PrisonAliasesAndIdentifiersRequest(aliases = listOf(primaryAliasRequest, donatedAliasRequest)),
+        toPrisonAliasesAndIdentifiersRequest = SyncPrisonAliasesAndIdentifiersRequest(aliases = listOf(primaryAliasRequest, donatedAliasRequest)),
       )
 
       val response = merge(toPrisonNumber, prisonMerge)
@@ -272,14 +272,14 @@ class SysconSyncPrisonMergeE2ETest(
     }
   }
 
-  private fun merge(toPrisonNumber: String, prisonMerge: PrisonMerge): SysconPersonMergeResponseBody = sendPostRequestAsserted<SysconPersonMergeResponseBody>(
+  private fun merge(toPrisonNumber: String, prisonMerge: SyncPrisonMerge): SysconPersonMergeResponseBody = sendPostRequestAsserted<SysconPersonMergeResponseBody>(
     url = "/syscon-sync/person/$toPrisonNumber/merge",
     body = prisonMerge,
     roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
     expectedStatus = CREATED,
   ).returnResult().responseBody!!
 
-  private fun validPrisonMerge(fromPrisonNumber: String) = PrisonMerge(
+  private fun validPrisonMerge(fromPrisonNumber: String) = SyncPrisonMerge(
     fromPrisonNumber = fromPrisonNumber,
     toPrisonAddressesAndContactsRequest = SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest.validPrisonAddressesAndContactsRequest,
     toPrisonAliasesAndIdentifiersRequest = SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.validPrisonPseudoymnAndReferencesRequest,

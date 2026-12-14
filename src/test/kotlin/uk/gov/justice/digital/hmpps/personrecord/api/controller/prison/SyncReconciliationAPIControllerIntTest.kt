@@ -12,7 +12,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECO
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest.Companion.validPrisonAddressesAndContactsRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.Companion.validPrisonPseudoymnAndReferencesRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncReconciliation
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressesAndContactsResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasesAndIdentifiersResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconReligionResponseBody
@@ -162,7 +162,7 @@ class SyncReconciliationAPIControllerIntTest : WebTestBase() {
       createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
 
       val currentReligion = createPrisonReligionHistory(current = true)
-      val religionsRequest = PrisonReligionRequest(listOf(currentReligion, createPrisonReligionHistory(current = false)))
+      val religionsRequest = SyncPrisonReligionRequest(listOf(currentReligion, createPrisonReligionHistory(current = false)))
       val religionMappings = sendPostRequestAsserted<SysconReligionResponseBody>(
         url = "/syscon-sync/religion/$prisonNumber",
         body = religionsRequest,

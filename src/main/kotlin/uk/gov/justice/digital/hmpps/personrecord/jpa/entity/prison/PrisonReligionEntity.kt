@@ -9,7 +9,7 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import org.hibernate.annotations.Generated
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionHistory
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionHistory
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode
 import java.time.LocalDate
@@ -71,7 +71,7 @@ class PrisonReligionEntity(
 ) {
 
   companion object {
-    fun from(prisonNumber: String, prisonReligionHistory: PrisonReligionHistory) = PrisonReligionEntity(
+    fun from(prisonNumber: String, prisonReligionHistory: SyncPrisonReligionHistory) = PrisonReligionEntity(
       prisonNumber = prisonNumber,
       code = prisonReligionHistory.religionCode,
       changeReasonKnown = prisonReligionHistory.changeReasonKnown,

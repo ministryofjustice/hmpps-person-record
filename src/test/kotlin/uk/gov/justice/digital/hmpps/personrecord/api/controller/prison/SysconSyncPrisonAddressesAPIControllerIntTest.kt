@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus.NO_CONTENT
 import org.springframework.http.HttpStatus.OK
 import org.springframework.http.HttpStatus.UNAUTHORIZED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddress
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddress
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressMapping
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.extensions.toUkLocalDate
@@ -74,7 +74,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
 
       @Test
       fun `should return UNAUTHORIZED 401 when role is not set`() {
-        sendGetRequestAsserted<PrisonAddress>(
+        sendGetRequestAsserted<SyncPrisonAddress>(
           url = getPrisonerAddressUrl(randomPrisonNumber(), UUID.randomUUID().toString()),
           roles = emptyList(),
           expectedStatus = UNAUTHORIZED,
@@ -126,7 +126,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
           ),
         )
 
-        val response = sendGetRequestAsserted<PrisonAddress>(
+        val response = sendGetRequestAsserted<SyncPrisonAddress>(
           url = getPrisonerAddressUrl(prisonNumber, addressEntity.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = OK,
@@ -155,7 +155,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
           createUserId = "createUserId",
         )
         val addressEntityPrimaryMail = addressRepository.saveAndFlush(addressEntity(AddressStatusCode.PM))
-        val responsePrimaryMail = sendGetRequestAsserted<PrisonAddress>(
+        val responsePrimaryMail = sendGetRequestAsserted<SyncPrisonAddress>(
           url = getPrisonerAddressUrl(prisonNumber, addressEntityPrimaryMail.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = OK,
@@ -164,7 +164,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
         assertThat(responsePrimaryMail.isMail).isTrue()
 
         val addressEntityPrimaryNotMail = addressRepository.saveAndFlush(addressEntity(AddressStatusCode.M))
-        val responsePrimaryNotMail = sendGetRequestAsserted<PrisonAddress>(
+        val responsePrimaryNotMail = sendGetRequestAsserted<SyncPrisonAddress>(
           url = getPrisonerAddressUrl(prisonNumber, addressEntityPrimaryNotMail.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = OK,
@@ -173,7 +173,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
         assertThat(responsePrimaryNotMail.isMail).isFalse()
 
         val addressEntityNotPrimaryMail = addressRepository.saveAndFlush(addressEntity(AddressStatusCode.MA))
-        val responseNotPrimaryMail = sendGetRequestAsserted<PrisonAddress>(
+        val responseNotPrimaryMail = sendGetRequestAsserted<SyncPrisonAddress>(
           url = getPrisonerAddressUrl(prisonNumber, addressEntityNotPrimaryMail.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = OK,
@@ -182,7 +182,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
         assertThat(responseNotPrimaryMail.isMail).isTrue()
 
         val addressEntityNotPrimaryNotMail = addressRepository.saveAndFlush(addressEntity(AddressStatusCode.P))
-        val responseNotPrimaryNotMail = sendGetRequestAsserted<PrisonAddress>(
+        val responseNotPrimaryNotMail = sendGetRequestAsserted<SyncPrisonAddress>(
           url = getPrisonerAddressUrl(prisonNumber, addressEntityNotPrimaryNotMail.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = OK,
@@ -196,7 +196,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class CreatePrisonerAddress {
 
-    private val validRequestBody = PrisonAddress(
+    private val validRequestBody = SyncPrisonAddress(
       nomisAddressId = 10000L,
       fullAddress = "fullAddress",
       noFixedAbode = false,
@@ -287,7 +287,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class UpdatePrisonerAddress {
 
-    private val validRequestBody = PrisonAddress(
+    private val validRequestBody = SyncPrisonAddress(
       nomisAddressId = 10000L,
       fullAddress = "fullAddress",
       noFixedAbode = false,
@@ -475,7 +475,7 @@ class SysconSyncPrisonAddressesAPIControllerIntTest : WebTestBase() {
     }
   }
   companion object {
-    fun assertAddressMatches(request: PrisonAddress, entity: AddressEntity): Unit = with(entity) {
+    fun assertAddressMatches(request: SyncPrisonAddress, entity: AddressEntity): Unit = with(entity) {
       assertThat(fullAddress).isEqualTo(request.fullAddress)
       assertThat(noFixedAbode).isEqualTo(request.noFixedAbode)
       assertThat(startDate?.toUkLocalDate()).isEqualTo(request.startDate)

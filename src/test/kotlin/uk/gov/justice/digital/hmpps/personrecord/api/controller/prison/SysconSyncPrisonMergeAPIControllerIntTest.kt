@@ -19,11 +19,11 @@ import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyn
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAddressesHandler.Companion.toPrisonAddress
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAddressesHandler.Companion.toPrisonAddressUsage
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncContactsHandler.Companion.toDto
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddress
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressesAndContactsRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonContact
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressesAndContactsRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonContact
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonMerge
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressUsageMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressesAndContactsResponseBody
@@ -121,10 +121,10 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
       // The to person retains one of the addresses and the other is replaced by the from person address
       val mergeAddressReqBodyRetained = toAddressBeforeMergeToBeRetained.toPrisonAddress().copy(nomisAddressId = 1L)
       val mergeAddressReqBodyDonated = fromAddressBeforeMergeToDonate.toPrisonAddress().copy(nomisAddressId = 2L)
-      val requestBody = PrisonMerge(
+      val requestBody = SyncPrisonMerge(
         fromPrisonNumber = fromPrisonNumber,
         toPrisonAliasesAndIdentifiersRequest = validPrisonPseudoymnAndReferencesRequest,
-        toPrisonAddressesAndContactsRequest = PrisonAddressesAndContactsRequest(
+        toPrisonAddressesAndContactsRequest = SyncPrisonAddressesAndContactsRequest(
           addresses = listOf(mergeAddressReqBodyRetained, mergeAddressReqBodyDonated),
           contacts = emptyList(),
         ),
@@ -232,10 +232,10 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
           contacts = listOf(toAddressContactToBeRetainedReqBody, fromAddressContactToDonateReqBody),
           addressUsage = listOf(toAddressUsageToBeRetainedReqBody, fromAddressUsageToDonateReqBody),
         )
-      val requestBody = PrisonMerge(
+      val requestBody = SyncPrisonMerge(
         fromPrisonNumber = fromPrisonNumber,
         toPrisonAliasesAndIdentifiersRequest = validPrisonPseudoymnAndReferencesRequest,
-        toPrisonAddressesAndContactsRequest = PrisonAddressesAndContactsRequest(
+        toPrisonAddressesAndContactsRequest = SyncPrisonAddressesAndContactsRequest(
           addresses = listOf(mergeAddressReqBody),
           contacts = emptyList(),
         ),
@@ -297,7 +297,7 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
       val nomisAddressId = 1L // The address usage id has to be the same as the address id it is associated with.
       val toAddressUsageToBeRetainedReqBody = toAddressUsageBeforeMergeToBeRetained.toPrisonAddressUsage().copy(nomisAddressUsageId = nomisAddressId)
       // A brand new usage with no cpr id
-      val newAddressUsageReqBody = PrisonAddressUsage(
+      val newAddressUsageReqBody = SyncPrisonAddressUsage(
         nomisAddressUsageId = nomisAddressId,
         addressUsageCode = A02,
         isActive = false,
@@ -308,10 +308,10 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
         nomisAddressId = nomisAddressId,
         addressUsage = listOf(toAddressUsageToBeRetainedReqBody, newAddressUsageReqBody),
       )
-      val requestBody = PrisonMerge(
+      val requestBody = SyncPrisonMerge(
         fromPrisonNumber = fromPrisonNumber,
         toPrisonAliasesAndIdentifiersRequest = validPrisonPseudoymnAndReferencesRequest,
-        toPrisonAddressesAndContactsRequest = PrisonAddressesAndContactsRequest(
+        toPrisonAddressesAndContactsRequest = SyncPrisonAddressesAndContactsRequest(
           addresses = listOf(mergeAddressReqBody),
           contacts = emptyList(),
         ),
@@ -406,10 +406,10 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
       // Only one address can be primary and only one can be mail, so the to address loses both flags
       val mergeAddressReqBodyRetained = toAddressBeforeMergeToBeRetained.toPrisonAddress().copy(nomisAddressId = 1L, isPrimary = false, isMail = false)
       val mergeAddressReqBodyDonated = fromAddressBeforeMergeToDonate.toPrisonAddress().copy(nomisAddressId = 2L, isPrimary = true, isMail = true)
-      val requestBody = PrisonMerge(
+      val requestBody = SyncPrisonMerge(
         fromPrisonNumber = fromPrisonNumber,
         toPrisonAliasesAndIdentifiersRequest = validPrisonPseudoymnAndReferencesRequest,
-        toPrisonAddressesAndContactsRequest = PrisonAddressesAndContactsRequest(
+        toPrisonAddressesAndContactsRequest = SyncPrisonAddressesAndContactsRequest(
           addresses = listOf(mergeAddressReqBodyRetained, mergeAddressReqBodyDonated),
           contacts = emptyList(),
         ),
@@ -463,10 +463,10 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
 
       val mergeContactReqBodyRetained = toContactBeforeMergeToBeRetained.toDto().copy(nomisContactId = 1L)
       val mergeContactReqBodyDonated = fromContactBeforeMergeToDonate.toDto().copy(nomisContactId = 2L)
-      val requestBody = PrisonMerge(
+      val requestBody = SyncPrisonMerge(
         fromPrisonNumber = fromPrisonNumber,
         toPrisonAliasesAndIdentifiersRequest = validPrisonPseudoymnAndReferencesRequest,
-        toPrisonAddressesAndContactsRequest = PrisonAddressesAndContactsRequest(
+        toPrisonAddressesAndContactsRequest = SyncPrisonAddressesAndContactsRequest(
           contacts = listOf(mergeContactReqBodyRetained, mergeContactReqBodyDonated),
           addresses = emptyList(),
         ),
@@ -754,7 +754,7 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
 
   private fun prisonMergeEventAndResponseSetup(
     targetPrisonNumber: String,
-    prisonMerge: PrisonMerge,
+    prisonMerge: SyncPrisonMerge,
     scenario: String = BASE_SCENARIO,
     currentScenarioState: String = STARTED,
     nextScenarioState: String = STARTED,
@@ -770,7 +770,7 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
   }
   private inline fun <reified T : Any> publishPrisonPersonMergedEvent(
     targetPrisonNumber: String,
-    prisonMerge: PrisonMerge,
+    prisonMerge: SyncPrisonMerge,
     expectedStatus: HttpStatus = HttpStatus.CREATED,
   ): WebTestClient.BodySpec<T, *> = sendPostRequestAsserted<T>(
     url = prisonMergeEndpoint(targetPrisonNumber),
@@ -779,14 +779,14 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
     expectedStatus = expectedStatus,
   )
 
-  private fun validPrisonMerge(fromPrisonNumber: String) = PrisonMerge(
+  private fun validPrisonMerge(fromPrisonNumber: String) = SyncPrisonMerge(
     fromPrisonNumber = fromPrisonNumber,
     toPrisonAliasesAndIdentifiersRequest = validPrisonPseudoymnAndReferencesRequest,
     toPrisonAddressesAndContactsRequest = validPrisonAddressesAndContactsRequest,
   )
 
   companion object {
-    fun assertAddressMatches(request: PrisonAddress, entity: AddressEntity): Unit = with(entity) {
+    fun assertAddressMatches(request: SyncPrisonAddress, entity: AddressEntity): Unit = with(entity) {
       assertThat(fullAddress).isEqualTo(request.fullAddress)
       assertThat(noFixedAbode).isEqualTo(request.noFixedAbode)
       assertThat(startDate?.toUkLocalDate()).isEqualTo(request.startDate)
@@ -808,7 +808,7 @@ class SysconSyncPrisonMergeAPIControllerIntTest : WebTestBase() {
       assertThat(modifyUserId).isEqualTo(request.modifyUserId)
     }
 
-    fun assertContactMatches(request: PrisonContact, entity: ContactEntity) = with(entity) {
+    fun assertContactMatches(request: SyncPrisonContact, entity: ContactEntity) = with(entity) {
       assertThat(contactType).isEqualTo(request.type)
       assertThat(contactValue).isEqualTo(request.value)
       assertThat(extension).isEqualTo(request.extension)

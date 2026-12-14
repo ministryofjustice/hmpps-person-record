@@ -2,10 +2,10 @@ package uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync
 
 import io.swagger.v3.oas.annotations.media.Schema
 
-data class PrisonAddressesAndContactsRequest(
+data class SyncPrisonAddressesAndContactsRequest(
   @Schema(description = "List of addresses")
-  val addresses: List<PrisonAddress>,
+  val addresses: List<SyncPrisonAddress>,
 
   @Schema(description = "List of address contacts")
-  val contacts: List<PrisonContact>,
+  val contacts: List<SyncPrisonContact>,
 )

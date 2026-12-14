@@ -4,7 +4,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionUpdateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.SyncPrisonReligionUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.prison.PrisonReligionEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
@@ -16,7 +16,7 @@ import java.util.UUID
 class PrisonReligionUpdateHandler(private val prisonReligionRepository: PrisonReligionRepository, private val publisher: ApplicationEventPublisher) {
 
   @Transactional
-  fun handleUpdate(cprReligionId: String, updateRequest: PrisonReligionUpdateRequest) {
+  fun handleUpdate(cprReligionId: String, updateRequest: SyncPrisonReligionUpdateRequest) {
     val existingPrisonReligion = validateRequest(cprReligionId)
     updatePrisonReligion(updateRequest, existingPrisonReligion)
   }
@@ -27,7 +27,7 @@ class PrisonReligionUpdateHandler(private val prisonReligionRepository: PrisonRe
     return existingPrisonReligion
   }
 
-  fun updatePrisonReligion(updateRequest: PrisonReligionUpdateRequest, existingPrisonReligion: PrisonReligionEntity): PrisonReligionEntity {
+  fun updatePrisonReligion(updateRequest: SyncPrisonReligionUpdateRequest, existingPrisonReligion: PrisonReligionEntity): PrisonReligionEntity {
     existingPrisonReligion.comments = updateRequest.comments
     existingPrisonReligion.modifyDateTime = updateRequest.modifyDateTime
     existingPrisonReligion.modifyUserId = updateRequest.modifyUserId

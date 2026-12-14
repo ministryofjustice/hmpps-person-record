@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.NomisIdentifierId
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconIdentifierMapping
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconIdentifiersResponseBody
@@ -23,7 +23,7 @@ class SyncIdentifiersHandler(
 ) {
 
   @Transactional
-  fun handleReplace(prisonNumber: String, cprAliasId: String, request: PrisonIdentifiersRequest): SysconIdentifiersResponseBody {
+  fun handleReplace(prisonNumber: String, cprAliasId: String, request: SyncPrisonIdentifiersRequest): SysconIdentifiersResponseBody {
     val pseudonymEntity = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
       ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
 
