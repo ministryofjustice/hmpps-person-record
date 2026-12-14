@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.personrecord.api.controller.prison
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -378,14 +379,20 @@ class PrisonAPIAliasesControllerIntTest(
   @DisplayName("PUT /person/prison/{prisonNumber}/aliases/{cprAliasId}")
   inner class UpdateAliasByPrisonNumber {
 
-    private fun createPrisoner(prisonNumber: String = randomPrisonNumber()): Triple<String, PseudonymEntity, PseudonymEntity> {
+    private lateinit var prisonNumber: String
+    private lateinit var primaryName: PseudonymEntity
+    private lateinit var alias: PseudonymEntity
+
+    @BeforeEach
+    fun beforeEach() {
+      prisonNumber = randomPrisonNumber()
       val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
-      val alias = person.getAliases().first().apply {
+      primaryName = person.getPrimaryName()
+      alias = person.getAliases().first().apply {
         createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0)
         createUserId = "aliasCreateUser"
       }
       pseudonymRepository.saveAndFlush(alias)
-      return Triple(prisonNumber, person.getPrimaryName(), alias)
     }
 
     @Nested
@@ -394,7 +401,6 @@ class PrisonAPIAliasesControllerIntTest(
       fun `should update the alias and return it`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()
-        val (prisonNumber, primaryName, alias) = createPrisoner()
         val aliasId = alias.updateId.toString()
 
         val response = sendPutRequestAsserted<PrisonAliasResponse>(
@@ -442,7 +448,6 @@ class PrisonAPIAliasesControllerIntTest(
       fun `should store a blank birth place as null`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()
-        val (prisonNumber, _, alias) = createPrisoner()
 
         val response = sendPutRequestAsserted<PrisonAliasResponse>(
           url = aliasUrl(prisonNumber, alias.updateId.toString()),
@@ -459,7 +464,6 @@ class PrisonAPIAliasesControllerIntTest(
       fun `should make the alias the primary name and set the existing primary name to alias`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()
-        val (prisonNumber, primaryName, alias) = createPrisoner()
 
         val response = sendPutRequestAsserted<PrisonAliasResponse>(
           url = aliasUrl(prisonNumber, alias.updateId.toString()),
@@ -477,7 +481,6 @@ class PrisonAPIAliasesControllerIntTest(
       fun `should update the primary name and keep it as primary`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()
-        val (prisonNumber, primaryName, alias) = createPrisoner()
 
         sendPutRequestAsserted<PrisonAliasResponse>(
           url = aliasUrl(prisonNumber, primaryName.updateId.toString()),
@@ -497,7 +500,6 @@ class PrisonAPIAliasesControllerIntTest(
     inner class NotFound {
       @Test
       fun `should return not found when the alias does not exist`() {
-        val prisonNumber = randomPrisonNumber()
         val cprAliasId = UUID.randomUUID().toString()
         val response = sendPutRequestAsserted<String>(
           url = aliasUrl(prisonNumber, cprAliasId),
@@ -510,7 +512,6 @@ class PrisonAPIAliasesControllerIntTest(
 
       @Test
       fun `should return not found when the alias belongs to a different prisoner`() {
-        val (_, _, alias) = createPrisoner()
         sendPutRequestAsserted<String>(
           url = aliasUrl(randomPrisonNumber(), alias.updateId.toString()),
           body = validUpdateRequest(),
@@ -524,7 +525,6 @@ class PrisonAPIAliasesControllerIntTest(
     inner class BusinessValidation {
       @Test
       fun `should return bad request when changing the primary name to an alias`() {
-        val (prisonNumber, primaryName, _) = createPrisoner()
         val response = sendPutRequestAsserted<String>(
           url = aliasUrl(prisonNumber, primaryName.updateId.toString()),
           body = validUpdateRequest().copy(nameType = NameType.ALIAS),
