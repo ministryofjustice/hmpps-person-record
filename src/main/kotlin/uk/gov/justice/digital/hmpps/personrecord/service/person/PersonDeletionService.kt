@@ -32,8 +32,8 @@ class PersonDeletionService(
       personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
 
       reclusterRemainingPeopleInCluster(otherPersonsOnCluster)
-      if (cluster?.containsRecords() == true) {
-        publisher.publishEvent(ClusterChanged(cluster))
+      if (otherPersonsOnCluster.isNotEmpty()) {
+        cluster?.let { publisher.publishEvent(ClusterChanged(it)) }
       }
     }
   }
@@ -61,7 +61,7 @@ class PersonDeletionService(
     }
   }
 
-  private fun reclusterRemainingPeopleInCluster(personsOnCluster: List<PersonEntity>?) {
-    personsOnCluster?.forEach { reclusterService.recluster(it) }
+  private fun reclusterRemainingPeopleInCluster(personsOnCluster: List<PersonEntity>) {
+    personsOnCluster.forEach { reclusterService.recluster(it) }
   }
 }
