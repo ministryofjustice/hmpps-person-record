@@ -69,12 +69,12 @@ class PrisonAliasesHandler(
       }
       pseudonymEntity.titleCode = request.title
       pseudonymEntity.firstName = request.firstName
-      pseudonymEntity.middleNames = request.middleNames?.ifBlank { null }
+      pseudonymEntity.middleNames = request.middleNames
       pseudonymEntity.lastName = request.lastName
       pseudonymEntity.dateOfBirth = request.dateOfBirth
       pseudonymEntity.sexCode = request.sex
       pseudonymEntity.ethnicityCode = request.ethnicity
-      pseudonymEntity.birthplace = request.birthPlace?.ifBlank { null }
+      pseudonymEntity.birthplace = request.birthPlace
       pseudonymEntity.birthCountryCode = request.birthCountry
       pseudonymEntity.nameType = request.nameType
       pseudonymEntity.modifyDateTime = LocalDateTime.now()
