@@ -18,7 +18,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 class PrisonReferenceDataControllerIntTest : WebTestBase() {
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison/alias-suffixes")
+  @DisplayName("GET /person/prison/reference-data/alias-suffixes")
   inner class GetPrisonAliasSuffixes {
     @Nested
     inner class SuccessfulProcessing {
@@ -62,11 +62,11 @@ class PrisonReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonAliasSuffixesApiUrl() = "/person/reference-data/prison/alias-suffixes"
+    private fun prisonAliasSuffixesApiUrl() = "/person/prison/reference-data/alias-suffixes"
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison/alias-name-types")
+  @DisplayName("GET /person/prison/reference-data/alias-name-types")
   inner class GetPrisonAliasNameTypes {
     @Nested
     inner class SuccessfulProcessing {
@@ -110,11 +110,11 @@ class PrisonReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonAliasNameTypesApiUrl() = "/person/reference-data/prison/alias-name-types"
+    private fun prisonAliasNameTypesApiUrl() = "/person/prison/reference-data/alias-name-types"
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison/title-codes")
+  @DisplayName("GET /person/prison/reference-data/title-codes")
   inner class GetPrisonTitleCodes {
     @Nested
     inner class SuccessfulProcessing {
@@ -158,11 +158,11 @@ class PrisonReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonTitleCodesApiUrl() = "/person/reference-data/prison/title-codes"
+    private fun prisonTitleCodesApiUrl() = "/person/prison/reference-data/title-codes"
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison/ethnicity-codes")
+  @DisplayName("GET /person/prison/reference-data/ethnicity-codes")
   inner class GetPrisonEthnicityCodes {
     @Nested
     inner class SuccessfulProcessing {
@@ -206,11 +206,11 @@ class PrisonReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonEthnicityCodesApiUrl() = "/person/reference-data/prison/ethnicity-codes"
+    private fun prisonEthnicityCodesApiUrl() = "/person/prison/reference-data/ethnicity-codes"
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison/identifier-types")
+  @DisplayName("GET /person/prison/reference-data/identifier-types")
   inner class GetPrisonIdentifierTypes {
     @Nested
     inner class SuccessfulProcessing {
@@ -254,11 +254,11 @@ class PrisonReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonIdentifierTypesApiUrl() = "/person/reference-data/prison/identifier-types"
+    private fun prisonIdentifierTypesApiUrl() = "/person/prison/reference-data/identifier-types"
   }
 
   @Nested
-  @DisplayName("GET /person/reference-data/prison/country-codes")
+  @DisplayName("GET /person/prison/reference-data/country-codes")
   inner class GetPrisonCountryCodes {
     @Nested
     inner class SuccessfulProcessing {
@@ -302,6 +302,6 @@ class PrisonReferenceDataControllerIntTest : WebTestBase() {
       }
     }
 
-    private fun prisonCountryCodesApiUrl() = "/person/reference-data/prison/country-codes"
+    private fun prisonCountryCodesApiUrl() = "/person/prison/reference-data/country-codes"
   }
 }

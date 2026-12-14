@@ -19,7 +19,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 @Tag(name = "Prison")
 @RestController
 @PreAuthorize("hasRole('$API_READ_ONLY')")
-@RequestMapping("/person/reference-data/prison")
+@RequestMapping("/person/prison/reference-data")
 class PrisonReferenceDataController {
   @Operation(
     description = "Retrieve list of country codes represented in prison (NOMIS). Role required is **$API_READ_ONLY**. ",
