@@ -439,6 +439,23 @@ class PrisonAPIAliasesControllerIntTest(
       }
 
       @Test
+      fun `should store a blank birth place as null`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val (prisonNumber, _, alias) = createPrisoner()
+
+        val response = sendPutRequestAsserted<PrisonAliasResponse>(
+          url = aliasUrl(prisonNumber, alias.updateId.toString()),
+          body = validUpdateRequest().copy(birthPlace = "   "),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response.birthPlace).isNull()
+        assertThat(pseudonymRepository.findByUpdateId(alias.updateId!!)!!.birthplace).isNull()
+      }
+
+      @Test
       fun `should make the alias the primary name and set the existing primary name to alias`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()

@@ -10,6 +10,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSe
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpdateRequest
+import uk.gov.justice.digital.hmpps.personrecord.extensions.nullIfBlank
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
@@ -74,7 +75,7 @@ class PrisonAliasesHandler(
       pseudonymEntity.dateOfBirth = request.dateOfBirth
       pseudonymEntity.sexCode = request.sex
       pseudonymEntity.ethnicityCode = request.ethnicity
-      pseudonymEntity.birthplace = request.birthPlace
+      pseudonymEntity.birthplace = request.birthPlace.nullIfBlank()
       pseudonymEntity.birthCountryCode = request.birthCountry
       pseudonymEntity.nameType = request.nameType
       pseudonymEntity.modifyDateTime = LocalDateTime.now()

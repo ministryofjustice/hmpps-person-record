@@ -728,7 +728,7 @@ class PrisonAPIIdentifiersControllerIntTest(
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = BAD_REQUEST,
         ).returnResult().responseBody!!
-        assertThat(response).contains("missing (therefore NULL) value for creator parameter identifier")
+        assertThat(response).contains("Validation failure: identifier: must not be blank")
       }
 
       @Test
