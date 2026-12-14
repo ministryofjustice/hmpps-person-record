@@ -21,7 +21,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.S
 
 @Tag(name = "Syscon Sync")
 @RestController
-@Profile("!prod & !preprod")
+@Profile("!prod")
 @PreAuthorize("hasRole('${PERSON_RECORD_SYSCON_SYNC_WRITE}')")
 @RequestMapping(produces = [MediaType.APPLICATION_JSON_VALUE])
 class SysconSyncPrisonAliasesIdentifiersAPIController(

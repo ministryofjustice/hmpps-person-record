@@ -4,7 +4,6 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotEmpty
 
 data class PrisonAliasesAndIdentifiersRequest(
-  @Valid
   @NotEmpty
-  val aliases: List<PrisonAlias>,
+  val aliases: List<@Valid PrisonAlias>,
 )

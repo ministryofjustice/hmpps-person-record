@@ -56,7 +56,8 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(newPerson))
 
       expectMessageCountMessagesOn(testOnlyCPRDomainEventsQueue, 2)
-      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      val actualDomainEvents = receiveDomainEventMessages(listOf(CPR_CLUSTER_CHANGED, CPR_PROBATION_PERSON_CREATED)) // order of publishing is uncertain, usually CPR_CLUSTER_CHANGED first but not always
+      val actualDomainEvent = actualDomainEvents.first { it.eventType == CPR_CLUSTER_CHANGED } as CprClusterChanged
       assertThat(actualDomainEvent.version).isEqualTo(1)
       assertThat(actualDomainEvent.occurredAt).isNotBlank
       assertThat(actualDomainEvent.description).isEqualTo("A person record match has changed")
@@ -198,7 +199,7 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should not publish domain event when performing an unmerge which results in reactivated person joining it's own new cluster`() {
+    fun `should not publish domain event when performing an unmerge which results in reactivated person joining a new cluster`() {
       val fromCrn = randomCrn()
       val toCrn = randomCrn()
       val basePerson = createRandomProbationCase()

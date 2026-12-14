@@ -42,7 +42,6 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.GenderIdentityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NOMS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PASS
@@ -166,7 +165,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
             "2222",
           ),
           ApiResponseSetupAdditionalIdentifier(
-            "NINO",
+            NINO.name,
             additionalIdentifierNinoValue,
           ),
 
@@ -202,7 +201,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(personEntity.personKey?.status).isEqualTo(UUIDStatusType.ACTIVE)
       assertThat(personEntity.crn).isEqualTo(crn)
       assertThat(personEntity.dateOfDeath).isEqualTo(dateOfDeath)
-      assertThat(personEntity.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(ethnicity))
+      assertThat(personEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(ethnicity))
 
       val populatedReferencesUpdateIdCount = personEntity.references.count { it.updateId != null }
       assertThat(populatedReferencesUpdateIdCount).isEqualTo(6)
@@ -302,7 +301,7 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
         nationalInsuranceNumber = nino,
         additionalIdentifiers = listOf(
           ApiResponseSetupAdditionalIdentifier(
-            "NINO",
+            NINO.name,
             nino,
           ),
         ),
@@ -324,8 +323,8 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(personEntity.getPnc()).isEqualTo(originalDetails.identifiers.pnc)
       assertThat(personEntity.getPrimaryName().sexCode).isEqualTo(SexCode.from(originalDetails))
       assertThat(personEntity.dateOfDeath).isNull()
-      assertThat(personEntity.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(originalDetails.ethnicity?.value))
       assertThat(personEntity.religion).isNull()
+      assertThat(personEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(originalDetails.ethnicity?.value))
       assertThat(personEntity.genderIdentity).isNull()
       assertThat(personEntity.selfDescribedGenderIdentity).isNull()
       assertThat(personEntity.getPrimaryName().titleCode).isEqualTo(TitleCode.from(originalDetails.title?.value))
@@ -349,11 +348,10 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
       assertThat(updatedLastModified).isAfter(createdLastModified)
       assertThat(updatedPersonEntity.getPrimaryName().dateOfBirth).isEqualTo(changedPersonDetails.dateOfBirth)
 
-      assertThat(updatedPersonEntity.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(changedPersonDetails.ethnicity?.value))
-
       checkNationalities(updatedPersonEntity.nationalities, listOfNotNull(changedPersonDetails.nationality?.value, changedPersonDetails.secondNationality?.value))
 
       assertThat(updatedPersonEntity.getPrimaryName().titleCode).isEqualTo(TitleCode.from(changedPersonDetails.title?.value))
+      assertThat(updatedPersonEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(changedPersonDetails.ethnicity?.value))
       assertThat(updatedPersonEntity.sexualOrientation).isEqualTo(SexualOrientation.fromProbation(changedPersonDetails))
       assertThat(updatedPersonEntity.religion!!.name).isEqualTo(changedPersonDetails.religion?.value)
       assertThat(updatedPersonEntity.genderIdentity).isEqualTo(GenderIdentityCode.from(changedPersonDetails))
@@ -706,25 +704,6 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
 
       val updatedEmailEntity = updatedPerson.contacts.getEmail()
       assertThat(updatedEmailEntity?.id).isNotEqualTo(mobilePhoneNumberEntity?.id)
-    }
-
-    @Test
-    fun `should update references and not introduce duplicates when deprecated types already exist`() {
-      val nino = randomNationalInsuranceNumber()
-
-      val personDetails = createRandomProbationPersonDetails()
-        .copy(references = listOf(Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = nino)))
-      createPersonWithNewKey(personDetails)
-
-      probationUpdateEventAndResponseSetup(ApiResponseSetup(crn = personDetails.crn, nationalInsuranceNumber = nino))
-
-      checkTelemetry(CPR_RECORD_UPDATED, mapOf("SOURCE_SYSTEM" to "DELIUS", "CRN" to personDetails.crn))
-
-      val updatedPerson = awaitNotNull { personRepository.findByCrn(personDetails.crn!!) }
-
-      assertThat(updatedPerson.references).hasSize(1)
-      assertThat(updatedPerson.references.first().identifierType).isEqualTo(NINO)
-      assertThat(updatedPerson.references.first().identifierValue).isEqualTo(nino)
     }
 
     @Test

@@ -9,6 +9,12 @@ Dealing with record updates and creation, as well detecting/preventing any dupli
 ## Service
 For any service enquiries / troubleshooting see the [runbook](./runbooks/000-Person-Record.md).
 
+## Domain events
+
+The [AsyncAPI document](./async-api.yml) describes the probation address created,
+updated and deleted events published by this service. Note, it does not yet list all
+published events.
+
 ## Development
 
 ### Prerequisites

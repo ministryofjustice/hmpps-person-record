@@ -15,7 +15,7 @@ enum class IdentifierType(val description: String) {
   URN("CPS Unique Reference Number"),
   CRO("Criminal Records Office Number"),
   TBRI("Did Not Enter Prison Tagged Bail Rel"),
-  DRIVER_LICENSE_NUMBER("Driving Licence"), // DL in the spreadsheet - 75170 records in production
+  DL("Driving Licence"),
   DNOMS("Duplicate NOMIS Number"),
   XIMMN("Former Immigration Number"),
   XNOMS("Former NOMS Number"),
@@ -36,10 +36,10 @@ enum class IdentifierType(val description: String) {
   PCRN("Other Previous CRN"),
   PARK("Park Run Number"),
   PARN("Parole Number"),
-  PST("Passport Number"), // PASS in the spreadsheet - 129 records in production
+  PASS("Passport Number"),
   PNC("PNC Number"),
   PORT_REF("Port Reference (Immigration)"),
-  AI02("Previous NOMS Number"), // NOMS in the spreadsheet - 26041 records in production
+  NOMS("Previous NOMS Number"),
   PRNOMS("Previously recorded as NOMS Number"),
   HMPS("Prison Legacy System Number"),
   NPD("Probation Legacy System Number"),
@@ -52,20 +52,6 @@ enum class IdentifierType(val description: String) {
   VISO("Violent and Sex Offender Register Number"),
   YJAF("Young Justice Application Framework Identifier"),
   YCRN("Youth Offending Team Identifier/CRN"),
-
-  // existing CPR types have duplicate mappings - require migration
-  DRL("Driving Licence"), // DELIUS USE - 1621 records in production - maps to our existing DRIVER_LICENSE_NUMBER and DL in the spreadsheet
-  NOMS("Previous NOMS Number"), // NOMIS USE - 19 records in production - maps to our existing AI02 and NOMS in the spreadsheet
-
-  // new types that replace existing ones - require migration
-  DL("Driving Licence"), // replaces existing DRIVER_LICENSE_NUMBER and DRL
-  PASS("Passport Number"), // replaces existing PST
-
-  // deprecated - to be migrated
-  @Deprecated("Use NINO instead")
-  NATIONAL_INSURANCE_NUMBER("National Insurance Number"), // NINO in the spreadsheet - 248603 records in production
-
-  // internal use
   UNKNOWN("Unknown"),
   ;
 
@@ -117,7 +103,7 @@ enum class IdentifierType(val description: String) {
     private fun removeDuplicateNationalInsuranceNumbers(probationCase: ProbationCase) = probationCase
       .identifiers
       .additionalIdentifiers?.filterNot {
-        it.type?.value == "NINO" && it.value == probationCase.identifiers.nationalInsuranceNumber
+        it.type?.value == NINO.name && it.value == probationCase.identifiers.nationalInsuranceNumber
       }
   }
 }

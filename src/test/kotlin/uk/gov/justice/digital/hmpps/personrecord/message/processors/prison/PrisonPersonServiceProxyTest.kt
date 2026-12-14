@@ -13,6 +13,8 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ContactEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
@@ -21,7 +23,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServ
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PrisonPersonServiceProxyProd
 
 @Suppress("SpringJavaInjectionPointsAutowiringInspection")
-@SpringJUnitConfig(PrisonPersonServiceProxyImpl::class, PrisonPersonServiceProxyProd::class)
+@SpringJUnitConfig(PrisonPersonServiceProxyProd::class, PrisonPersonServiceProxyImpl::class)
 class PrisonPersonServiceProxyTest {
   private val person = Person(sourceSystem = NOMIS)
   private val personEntity = PersonEntity.new(NOMIS)
@@ -67,7 +69,7 @@ class PrisonPersonServiceProxyTest {
 
     @Test
     fun `uses the correct prison person service proxy for the active profile`() {
-      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyProd::class.java)
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
     }
 
     @Test
@@ -76,7 +78,7 @@ class PrisonPersonServiceProxyTest {
 
       verify(personService).processPerson(
         person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
         findPerson = any(),
       )
     }
@@ -87,7 +89,7 @@ class PrisonPersonServiceProxyTest {
 
       verify(personService).processPerson(
         person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
         findPerson = any(),
       )
     }
@@ -108,7 +110,7 @@ class PrisonPersonServiceProxyTest {
 
       verify(personService).processPerson(
         person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
         findPerson = any(),
       )
     }
@@ -119,7 +121,39 @@ class PrisonPersonServiceProxyTest {
 
       verify(personService).processPerson(
         person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
+        findPerson = any(),
+      )
+    }
+  }
+
+  @Nested
+  @ActiveProfiles("test")
+  inner class NonProdProfileTest(@Autowired private val prisonPersonServiceProxy: PrisonPersonServiceProxy) {
+
+    @Test
+    fun `uses the correct prison person service proxy for the active profile`() {
+      assertThat(prisonPersonServiceProxy).isInstanceOf(PrisonPersonServiceProxyImpl::class.java)
+    }
+
+    @Test
+    fun `delegates update to the personService`() {
+      prisonPersonServiceProxy.processPersonUpdate(person) { personEntity }
+
+      verify(personService).processPerson(
+        person = eq(person),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
+        findPerson = any(),
+      )
+    }
+
+    @Test
+    fun `delegates create to the personService`() {
+      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
+
+      verify(personService).processPerson(
+        person = eq(person),
+        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
         findPerson = any(),
       )
     }

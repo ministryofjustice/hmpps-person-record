@@ -36,8 +36,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ASN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NATIONAL_INSURANCE_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.OTHR
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
@@ -53,7 +52,6 @@ import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressUsageCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomArrestSummonsNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBoolean
 import uk.gov.justice.digital.hmpps.personrecord.test.randomBuildingNumber
-import uk.gov.justice.digital.hmpps.personrecord.test.randomCommonPlatformEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCountryCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
@@ -102,7 +100,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
         val postcode = randomPostcode()
         val nationality = randomNationalityCode()
         val religion = ReligionCode.entries.random()
-        val ethnicity = randomCommonPlatformEthnicity()
+        val ethnicity = randomProbationEthnicity()
         val primarySex = randomProbationSexCode()
         val aliasSex1 = randomProbationSexCode()
         val aliasSex2 = randomProbationSexCode()
@@ -141,7 +139,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
             prisonNumber = prisonNumber,
             nationalities = listOf(nationality),
             religion = religion,
-            ethnicityCode = EthnicityCode.fromCommonPlatform(ethnicity),
+            ethnicityCode = EthnicityCode.fromProbation(ethnicity),
             aliases = listOf(
               Alias(
                 firstName = firstName,
@@ -322,7 +320,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
               identifierValue = personOneArrestSummonNumber,
             ),
             Reference(
-              identifierType = DRIVER_LICENSE_NUMBER,
+              identifierType = DL,
               identifierValue = personOneDriversLicenseNumber,
             ),
             Reference(
@@ -352,7 +350,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
               identifierValue = personTwoArrestSummonNumber,
             ),
             Reference(
-              identifierType = DRIVER_LICENSE_NUMBER,
+              identifierType = DL,
               identifierValue = personTwoDriversLicenseNumber,
             ),
             Reference(
@@ -385,39 +383,6 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
           ),
 
         )
-      }
-
-      @Test
-      fun `should return the deprecated identifier types pre-migration as well as the new ones`() {
-        val expectedCro = randomCro()
-        val expectedPnc = randomLongPnc()
-        val expectedDeprecatedNino = randomNationalInsuranceNumber()
-        val expectedNewNino = randomNationalInsuranceNumber()
-
-        val personDetails = createRandomProbationPersonDetails()
-          .copy(
-            references = listOf(
-              Reference(identifierType = CRO, identifierValue = expectedCro),
-              Reference(identifierType = PNC, identifierValue = expectedPnc),
-              Reference(identifierType = NATIONAL_INSURANCE_NUMBER, identifierValue = expectedDeprecatedNino),
-              Reference(identifierType = NINO, identifierValue = expectedNewNino),
-            ),
-          )
-        createPersonWithNewKey(personDetails)
-
-        val responseBody = webTestClient.get()
-          .uri(probationApiUrl(personDetails.crn!!))
-          .authorised(listOf(API_READ_ONLY))
-          .exchange()
-          .expectStatus()
-          .isOk
-          .expectBody<CanonicalRecord>()
-          .returnResult()
-          .responseBody!!
-
-        assertThat(responseBody.identifiers.cros).containsExactly(expectedCro)
-        assertThat(responseBody.identifiers.pncs).containsExactly(expectedPnc)
-        assertThat(responseBody.identifiers.nationalInsuranceNumbers).containsExactlyInAnyOrder(expectedDeprecatedNino, expectedNewNino)
       }
 
       @Test
@@ -555,8 +520,8 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
 
         val offender = awaitNotNull { personRepository.findByCrn(probationCase.identifiers.crn!!) }
         assertThat(offender.getPnc()).isEqualTo(probationCase.identifiers.pnc)
-        assertThat(offender.ethnicityCode).isEqualTo(EthnicityCode.fromProbation(probationCase.ethnicity?.value))
         assertThat(offender.getCro()).isEqualTo(probationCase.identifiers.cro)
+        assertThat(offender.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromProbation(probationCase.ethnicity?.value))
         assertThat(offender.getAliases().size).isEqualTo(1)
         val firstOffenderAlias = offender.getAliases()[0]
         val firstProbationCaseAlias = probationCase.aliases?.get(0)

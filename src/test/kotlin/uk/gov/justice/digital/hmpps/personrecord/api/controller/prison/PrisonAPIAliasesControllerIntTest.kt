@@ -18,7 +18,6 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSex
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.DpsPrisonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasCreateRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpdateRequest
@@ -49,18 +48,69 @@ class PrisonAPIAliasesControllerIntTest(
 ) : WebTestBase() {
 
   @Nested
+  @TestInstance(TestInstance.Lifecycle.PER_CLASS)
   @DisplayName("GET /person/prison/{prisonNumber}/aliases")
   inner class GetAliasesByPrisonNumber {
+
+    private val prisonNumber = randomPrisonNumber()
+    private lateinit var primaryName: PseudonymEntity
+    private lateinit var alias: PseudonymEntity
+
+    @BeforeAll
+    fun beforeAll() {
+      val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      primaryName = person.getPrimaryName().apply { createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0) }
+      alias = person.getAliases().single().apply {
+        dateOfBirth = LocalDate.of(1980, 2, 28)
+        createDateTime = LocalDateTime.of(2024, 1, 1, 12, 0)
+      }
+      pseudonymRepository.saveAllAndFlush(listOf(primaryName, alias))
+      prisonPseudonymRepository.saveAndFlush(
+        PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN, suffix = PrisonPseudonymSuffix.II),
+      )
+    }
 
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return not implemented`() {
-        sendGetRequestAsserted<Unit>(
-          url = aliasesUrl(randomPrisonNumber()),
+      fun `should return all names ordered by create date descending`() {
+        val response = sendGetRequestAsserted<List<PrisonAliasResponse>>(
+          url = aliasesUrl(prisonNumber),
           roles = listOf(API_READ_ONLY),
-          expectedStatus = NOT_IMPLEMENTED,
-        )
+          expectedStatus = OK,
+        ).returnResult().responseBody!!
+
+        assertThat(response.map { it.cprAliasId })
+          .containsExactly(alias.updateId.toString(), primaryName.updateId.toString())
+        assertThat(response).allMatch { it.prisonNumber == prisonNumber }
+
+        val returnedAlias = response[0]
+        assertThat(returnedAlias.nameType).isEqualTo(NameType.ALIAS)
+        assertThat(returnedAlias.firstName).isEqualTo(alias.firstName)
+        assertThat(returnedAlias.lastName).isEqualTo(alias.lastName)
+        assertThat(returnedAlias.dateOfBirth).isEqualTo(LocalDate.of(1980, 2, 28))
+        assertThat(returnedAlias.aliasNameType).isEqualTo(PrisonAliasNameType.CN)
+        assertThat(returnedAlias.suffix).isEqualTo(PrisonPseudonymSuffix.II)
+
+        val returnedPrimary = response[1]
+        assertThat(returnedPrimary.nameType).isEqualTo(NameType.PRIMARY)
+        assertThat(returnedPrimary.firstName).isEqualTo(primaryName.firstName)
+        assertThat(returnedPrimary.lastName).isEqualTo(primaryName.lastName)
+        assertThat(returnedPrimary.aliasNameType).isNull()
+      }
+    }
+
+    @Nested
+    inner class Validation {
+      @Test
+      fun `should return not found when the person does not exist`() {
+        val unknownPrisonNumber = randomPrisonNumber()
+        val response = sendGetRequestAsserted<String>(
+          url = aliasesUrl(unknownPrisonNumber),
+          roles = listOf(API_READ_ONLY),
+          expectedStatus = NOT_FOUND,
+        ).returnResult().responseBody!!
+        assertThat(response).contains("Person with $unknownPrisonNumber not found")
       }
     }
 
@@ -164,19 +214,6 @@ class PrisonAPIAliasesControllerIntTest(
             birthPlace = "London",
             birthCountry = CountryCode.GBR,
             suffix = PrisonPseudonymSuffix.II,
-            identifiers = listOf(
-              DpsPrisonIdentifier(
-                cprIdentifierId = identifier.updateId.toString(),
-                type = IdentifierType.PNC,
-                value = "2000/1234567A",
-                comment = "Some comment",
-                verified = true,
-                createDateTime = LocalDateTime.of(2022, 3, 3, 14, 0),
-                createUserId = "identifierCreateUser",
-                modifyDateTime = LocalDateTime.of(2023, 4, 4, 15, 0),
-                modifyUserId = "identifierModifyUser",
-              ),
-            ),
             createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),
             createUserId = "aliasCreateUser",
             modifyDateTime = LocalDateTime.of(2021, 2, 2, 13, 0),
@@ -287,7 +324,7 @@ class PrisonAPIAliasesControllerIntTest(
             "lastName" to "Smith",
             "dateOfBirth" to "1970-01-01",
             "sex" to "NOT_A_SEX",
-            "isPrimary" to true,
+            "nameType" to "PRIMARY",
             "userId" to "TEST",
           ),
           roles = listOf(PRISON_API_READ_WRITE),
@@ -296,7 +333,7 @@ class PrisonAPIAliasesControllerIntTest(
       }
 
       @Test
-      fun `should return bad request when isPrimary is missing`() {
+      fun `should return bad request when nameType is missing`() {
         sendPostRequestAsserted<String>(
           url = aliasesUrl(randomPrisonNumber()),
           body = mapOf(
@@ -375,6 +412,23 @@ class PrisonAPIAliasesControllerIntTest(
             "lastName" to "Smith",
             "dateOfBirth" to "1970-01-01",
             "sex" to "M",
+            "nameType" to "ALIAS",
+          ),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = BAD_REQUEST,
+        )
+      }
+
+      @Test
+      fun `should return bad request when nameType is missing`() {
+        sendPutRequestAsserted<String>(
+          url = aliasUrl(randomPrisonNumber()),
+          body = mapOf(
+            "firstName" to "John",
+            "lastName" to "Smith",
+            "dateOfBirth" to "1970-01-01",
+            "sex" to "M",
+            "userId" to "TEST",
           ),
           roles = listOf(PRISON_API_READ_WRITE),
           expectedStatus = BAD_REQUEST,
@@ -419,8 +473,11 @@ class PrisonAPIAliasesControllerIntTest(
     sex = SexCode.M,
     title = TitleCode.MR,
     ethnicity = EthnicityCode.W1,
-    nameType = PrisonAliasNameType.CN,
-    isPrimary = true,
+    aliasNameType = PrisonAliasNameType.CN,
+    nameType = NameType.PRIMARY,
+    birthPlace = "London",
+    birthCountry = CountryCode.GBR,
+    suffix = PrisonPseudonymSuffix.II,
     userId = "TEST",
   )
 
@@ -432,7 +489,11 @@ class PrisonAPIAliasesControllerIntTest(
     sex = SexCode.M,
     title = TitleCode.MR,
     ethnicity = EthnicityCode.W1,
-    nameType = PrisonAliasNameType.CN,
+    aliasNameType = PrisonAliasNameType.CN,
+    nameType = NameType.ALIAS,
+    birthPlace = "London",
+    birthCountry = CountryCode.GBR,
+    suffix = PrisonPseudonymSuffix.II,
     userId = "TEST",
   )
 }

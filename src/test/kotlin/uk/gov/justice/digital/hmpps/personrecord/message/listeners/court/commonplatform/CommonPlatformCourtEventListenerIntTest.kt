@@ -162,10 +162,9 @@ class CommonPlatformCourtEventListenerIntTest : MessagingTestBase() {
     awaitAssert {
       val updatedPersonEntity = personRepository.findByDefendantId(defendantId)!!
       assertThat(updatedPersonEntity.getPrimaryName().lastName).isEqualTo(changedLastName)
-      assertThat(updatedPersonEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
       assertThat(updatedPersonEntity.getPnc()).isEqualTo(pnc)
       assertThat(updatedPersonEntity.getCro()).isEqualTo(cro)
-      assertThat(updatedPersonEntity.ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
+      assertThat(updatedPersonEntity.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
     }
 
     checkTelemetry(
@@ -266,8 +265,7 @@ class CommonPlatformCourtEventListenerIntTest : MessagingTestBase() {
     assertThat(firstPerson.getAliases()[1].firstName).isEqualTo("aliasFirstName2")
     assertThat(firstPerson.getAliases()[1].lastName).isEqualTo("aliasLastName2")
     assertThat(firstPerson.getAliases()[1].ethnicityCode).isNull()
-
-    assertThat(firstPerson.ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
+    assertThat(firstPerson.getPrimaryName().ethnicityCode).isEqualTo(EthnicityCode.fromCommonPlatform(ethnicity))
 
     assertThat(firstPerson.references.getType(NINO).first()).isEqualTo(firstDefendantNINumber)
 

@@ -6,10 +6,10 @@ kotlin {
   jvmToolchain(25)
 }
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
-  kotlin("plugin.spring") version "2.4.21"
-  kotlin("jvm") version "2.4.21"
-  kotlin("plugin.jpa") version "2.4.21"
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.4"
+  kotlin("plugin.spring") version "2.5.0"
+  kotlin("jvm") version "2.5.0"
+  kotlin("plugin.jpa") version "2.5.0"
   id("org.jetbrains.kotlinx.kover") version "0.9.11"
   id("org.owasp.dependencycheck") version "12.2.2"
 }
@@ -40,7 +40,7 @@ dependencies {
 
   testImplementation("org.wiremock:wiremock-standalone:3.13.2")
 
-  testImplementation("org.awaitility:awaitility-kotlin:4.3.0")
+  testImplementation("org.awaitility:awaitility-kotlin:4.4.0")
   testImplementation("org.jmock:jmock:2.13.1")
   testImplementation("uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter-test:3.1.0")
   testImplementation("org.springframework.boot:spring-boot-starter-webclient-test")
@@ -156,5 +156,6 @@ tasks {
 
   withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
     compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
+    compilerOptions.freeCompilerArgs.add("-Xemit-jvm-type-annotations")
   }
 }

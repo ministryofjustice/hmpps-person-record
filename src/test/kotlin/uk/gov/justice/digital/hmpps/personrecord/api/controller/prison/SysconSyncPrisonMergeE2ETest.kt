@@ -1,13 +1,17 @@
-package uk.gov.justice.digital.hmpps.personrecord.service
+package uk.gov.justice.digital.hmpps.personrecord.api.controller.prison
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonReligionMergeHandler
-import uk.gov.justice.digital.hmpps.personrecord.config.IntegrationTestBase
-import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
+import org.springframework.http.HttpStatus.CREATED
+import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconPersonMergeResponseBody
+import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType.CURRENT
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.ADV
@@ -15,17 +19,69 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.BAHA
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.CALV
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.DRU
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.EODX
+import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
+import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
+class SysconSyncPrisonMergeE2ETest(
+  @Autowired private val prisonReligionRepository: PrisonReligionRepository,
+) : E2ETestBase() {
 
-  @Autowired
-  lateinit var prisonReligionMergeHandler: PrisonReligionMergeHandler
+  @Nested
+  inner class MergeAddressesAndContacts {
+    @Test
+    fun `Should return mappings for the merge`() {
+      val toPrisonNumber = randomPrisonNumber()
+      val fromPrisonNumber = randomPrisonNumber()
+      createPersonKey()
+        .addPerson(Person(prisonNumber = toPrisonNumber, sourceSystem = NOMIS))
+        .addPerson(Person(prisonNumber = fromPrisonNumber, sourceSystem = NOMIS))
+      stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
+      val response = merge(toPrisonNumber, validPrisonMerge(fromPrisonNumber))
+      assertThat(response.toPrisonNumber).isEqualTo(toPrisonNumber)
+    }
+  }
 
-  @Autowired
-  lateinit var prisonReligionRepository: PrisonReligionRepository
+  @Nested
+  inner class MergeAliasesAndIdentifiers {
+    @Test
+    fun `Should replace the aliases and identifiers of the to person with those in the request`() {
+      val toPrisonNumber = randomPrisonNumber()
+      val fromPrisonNumber = randomPrisonNumber()
+      createPersonKey()
+        .addPerson(createRandomPrisonPersonDetails(toPrisonNumber))
+        .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber))
+      val toPseudonymIdsBeforeMerge = personRepository.findByPrisonNumber(toPrisonNumber)!!.pseudonyms.map { it.updateId }
+      val fromAliasToDonate = personRepository.findByPrisonNumber(fromPrisonNumber)!!.getAliases().single()
+      stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
+
+      val request = SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.validPrisonPseudoymnAndReferencesRequest
+      val donatedAliasRequest = request.aliases.first { !it.isPrimary }.copy(cprAliasId = fromAliasToDonate.updateId.toString())
+      val primaryAliasRequest = request.aliases.first { it.isPrimary }
+      val prisonMerge = validPrisonMerge(fromPrisonNumber).copy(
+        toPrisonAliasesAndIdentifiersRequest = PrisonAliasesAndIdentifiersRequest(aliases = listOf(primaryAliasRequest, donatedAliasRequest)),
+      )
+
+      val response = merge(toPrisonNumber, prisonMerge)
+
+      val aliasMappings = response.sysconAliasesAndIdentifiersResponseBody!!.aliasesMappings
+      assertThat(response.sysconAliasesAndIdentifiersResponseBody.prisonNumber).isEqualTo(toPrisonNumber)
+      assertThat(aliasMappings.map { it.nomisOffenderId }).containsExactly(primaryAliasRequest.nomisOffenderId, donatedAliasRequest.nomisOffenderId)
+      assertThat(aliasMappings[1].cprAliasId).isEqualTo(fromAliasToDonate.updateId.toString())
+      assertThat(aliasMappings[0].identifierMappings).hasSize(primaryAliasRequest.identifiers.size)
+      assertThat(aliasMappings[1].identifierMappings).hasSize(donatedAliasRequest.identifiers.size)
+
+      val toPersonAfterMerge = personRepository.findByPrisonNumber(toPrisonNumber)!!
+      assertThat(toPersonAfterMerge.pseudonyms.map { it.updateId.toString() }).containsExactlyInAnyOrderElementsOf(aliasMappings.map { it.cprAliasId })
+      assertThat(toPersonAfterMerge.pseudonyms.map { it.updateId }).doesNotContainAnyElementsOf(toPseudonymIdsBeforeMerge)
+      assertThat(toPersonAfterMerge.getPrimaryName().firstName).isEqualTo(primaryAliasRequest.firstName)
+      assertThat(toPersonAfterMerge.getAliases().single().firstName).isEqualTo(donatedAliasRequest.firstName)
+      assertThat(toPersonAfterMerge.references.map { it.updateId.toString() })
+        .containsExactlyInAnyOrderElementsOf(aliasMappings.flatMap { it.identifierMappings }.map { it.cprIdentifierId })
+    }
+  }
 
   @Nested
   inner class MergeReligion {
@@ -34,7 +90,7 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
     fun `should merge religion history`() {
       val fromPrisonNumber = randomPrisonNumber()
       val toPrisonNumber = randomPrisonNumber()
-      val personKey = createPersonKey()
+      createPersonKey()
         .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber))
         .addPerson(createRandomPrisonPersonDetails(toPrisonNumber))
 
@@ -66,8 +122,8 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
       )
       prisonReligionRepository.saveAll(prisonerFromReligionHistory + prisonerToReligionHistory)
 
-      // Method under test
-      prisonReligionMergeHandler.handleMerge(personKey.getPrisoner(fromPrisonNumber), personKey.getPrisoner(toPrisonNumber))
+      stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
+      merge(toPrisonNumber, validPrisonMerge(fromPrisonNumber))
 
       assertThat(prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(fromPrisonNumber)).isEmpty()
       val prisonerFromReligionHistoryMerged =
@@ -88,7 +144,7 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
     fun `should use create date time when current religions have the same start date`() {
       val fromPrisonNumber = randomPrisonNumber()
       val toPrisonNumber = randomPrisonNumber()
-      val personKey = createPersonKey()
+      createPersonKey()
         .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber))
         .addPerson(createRandomPrisonPersonDetails(toPrisonNumber))
 
@@ -106,7 +162,8 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
       )
       prisonReligionRepository.saveAll(listOf(olderReligion, newerReligion))
 
-      prisonReligionMergeHandler.handleMerge(personKey.getPrisoner(fromPrisonNumber), personKey.getPrisoner(toPrisonNumber))
+      stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
+      merge(toPrisonNumber, validPrisonMerge(fromPrisonNumber))
 
       val currentReligion =
         prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(toPrisonNumber)
@@ -119,7 +176,7 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
     fun `should leave only one null end date when multiple religions are current before merge`() {
       val fromPrisonNumber = randomPrisonNumber()
       val toPrisonNumber = randomPrisonNumber()
-      val personKey = createPersonKey()
+      createPersonKey()
         .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber))
         .addPerson(createRandomPrisonPersonDetails(toPrisonNumber))
 
@@ -146,7 +203,8 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
 
       prisonReligionRepository.saveAll(fromPrisonerReligionHistory + toPrisonerReligionHistory)
 
-      prisonReligionMergeHandler.handleMerge(personKey.getPrisoner(fromPrisonNumber), personKey.getPrisoner(toPrisonNumber))
+      stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
+      merge(toPrisonNumber, validPrisonMerge(fromPrisonNumber))
 
       val mergedHistory = prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(toPrisonNumber)
       assertThat(mergedHistory.filter { it.endDate == null && it.prisonRecordType == CURRENT }).hasSize(1)
@@ -157,7 +215,7 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
     fun `should set modify date time when merge updates an existing religion`() {
       val fromPrisonNumber = randomPrisonNumber()
       val toPrisonNumber = randomPrisonNumber()
-      val personKey = createPersonKey()
+      createPersonKey()
         .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber))
         .addPerson(createRandomPrisonPersonDetails(toPrisonNumber))
 
@@ -173,7 +231,8 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
       )
       prisonReligionRepository.saveAll(listOf(fromReligion, toReligion))
 
-      prisonReligionMergeHandler.handleMerge(personKey.getPrisoner(fromPrisonNumber), personKey.getPrisoner(toPrisonNumber))
+      stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
+      merge(toPrisonNumber, validPrisonMerge(fromPrisonNumber))
 
       val updatedReligion =
         prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(toPrisonNumber)
@@ -188,7 +247,7 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
     fun `should merge religion history when only one prisoner has a history`() {
       val fromPrisonNumber = randomPrisonNumber()
       val toPrisonNumber = randomPrisonNumber()
-      val personKey = createPersonKey()
+      createPersonKey()
         .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber))
         .addPerson(createRandomPrisonPersonDetails(toPrisonNumber))
       val prisonerFromReligionHistory =
@@ -199,8 +258,8 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
         )
       prisonReligionRepository.save(prisonerFromReligionHistory)
 
-      // Method under test
-      prisonReligionMergeHandler.handleMerge(personKey.getPrisoner(fromPrisonNumber), personKey.getPrisoner(toPrisonNumber))
+      stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
+      merge(toPrisonNumber, validPrisonMerge(fromPrisonNumber))
 
       // The religion should have been moved to the to person
       assertThat(prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(fromPrisonNumber)).isEmpty()
@@ -213,5 +272,16 @@ class PrisonReligionMergeHandlerIntTest : IntegrationTestBase() {
     }
   }
 
-  private fun PersonKeyEntity.getPrisoner(prisonNumber: String) = personEntities.first { it.prisonNumber == prisonNumber }
+  private fun merge(toPrisonNumber: String, prisonMerge: PrisonMerge): SysconPersonMergeResponseBody = sendPostRequestAsserted<SysconPersonMergeResponseBody>(
+    url = "/syscon-sync/person/$toPrisonNumber/merge",
+    body = prisonMerge,
+    roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
+    expectedStatus = CREATED,
+  ).returnResult().responseBody!!
+
+  private fun validPrisonMerge(fromPrisonNumber: String) = PrisonMerge(
+    fromPrisonNumber = fromPrisonNumber,
+    toPrisonAddressesAndContactsRequest = SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest.validPrisonAddressesAndContactsRequest,
+    toPrisonAliasesAndIdentifiersRequest = SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.validPrisonPseudoymnAndReferencesRequest,
+  )
 }

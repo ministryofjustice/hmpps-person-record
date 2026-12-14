@@ -25,7 +25,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType.MOBILE
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.ASN
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
-import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DRIVER_LICENSE_NUMBER
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.DL
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.test.randomArrestSummonsNumber
@@ -112,7 +112,7 @@ class PrisonAPIGetControllerIntTest : WebTestBase() {
       )
 
       val canonicalReligion = CanonicalReligion(code = prisonPerson.religion?.name, description = prisonPerson.religion?.description)
-      val canonicalEthnicity = CanonicalEthnicity.from(prisonPerson.ethnicityCode)
+      val canonicalEthnicity = CanonicalEthnicity.from(person.getPrimaryName().ethnicityCode)
       assertThat(responseBody.cprUUID).isNull()
       assertThat(responseBody.firstName).isEqualTo(person.getPrimaryName().firstName)
       assertThat(responseBody.middleNames).isEqualTo(person.getPrimaryName().middleNames)
@@ -168,7 +168,7 @@ class PrisonAPIGetControllerIntTest : WebTestBase() {
             identifierValue = personOneArrestSummonNumber,
           ),
           Reference(
-            identifierType = DRIVER_LICENSE_NUMBER,
+            identifierType = DL,
             identifierValue = personOneDriversLicenseNumber,
           ),
         ),
@@ -245,7 +245,7 @@ class PrisonAPIGetControllerIntTest : WebTestBase() {
         identifierValue = randomArrestSummonsNumber(),
       ),
       Reference(
-        identifierType = DRIVER_LICENSE_NUMBER,
+        identifierType = DL,
         identifierValue = randomDriverLicenseNumber(),
       ),
     )

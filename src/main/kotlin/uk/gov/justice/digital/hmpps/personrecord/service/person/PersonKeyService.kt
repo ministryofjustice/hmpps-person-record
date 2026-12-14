@@ -24,7 +24,7 @@ class PersonKeyService(
   fun linkRecordToPersonKey(personEntity: PersonEntity) {
     val clusters = personMatchService.findClustersToJoin(personEntity)
     when {
-      clusters.containsExcludeOverrides() -> personEntity.setAsOverrideConflict(clusters)
+      clusters.containsExcludeOverrides() -> personEntity.setAsOverrideConflict(clusters) // this is probably not working, check that it cannot lead to false positives
       else -> personEntity.selectClusterToAssignTo(clusters)
     }
   }
@@ -71,6 +71,7 @@ class PersonKeyService(
       val otherClusters = this.filter { it != cluster }
       otherClusters.forEach { otherCluster ->
         val otherClusterScopes = otherCluster.getExcludeScopes()
+        // TODO: This probably doesn't work due to using object reference equality checks
         if (otherClusterScopes.any { thisClusterScopes.contains(it) }) {
           return true
         }

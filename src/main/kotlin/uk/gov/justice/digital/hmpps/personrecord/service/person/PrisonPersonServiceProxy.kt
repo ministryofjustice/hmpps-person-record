@@ -8,6 +8,8 @@ import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.Resou
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ContactEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 
 interface PrisonPersonServiceProxy {
@@ -22,10 +24,10 @@ interface PrisonPersonServiceProxy {
   )
 }
 
-@Profile("!prod & !preprod")
+@Profile("prod")
 @Component
 @Transactional(isolation = Isolation.REPEATABLE_READ)
-class PrisonPersonServiceProxyImpl(
+class PrisonPersonServiceProxyProd(
   private val personService: PersonService,
 ) : PrisonPersonServiceProxy {
 
@@ -52,10 +54,10 @@ class PrisonPersonServiceProxyImpl(
   }
 }
 
-@Profile("prod | preprod")
+@Profile("!prod")
 @Component
 @Transactional(isolation = Isolation.REPEATABLE_READ)
-class PrisonPersonServiceProxyProd(
+class PrisonPersonServiceProxyImpl(
   private val personService: PersonService,
 ) : PrisonPersonServiceProxy {
 
@@ -69,10 +71,15 @@ class PrisonPersonServiceProxyProd(
   override fun processPersonUpdate(
     person: Person,
     findPerson: () -> PersonEntity?,
-  ): PersonEntity = personService.processPerson(
-    person = person,
-    childrenToIgnore = setOf(AddressEntity::class, ContactEntity::class),
-  ) {
-    findPerson()
+  ): PersonEntity {
+    if (findPerson() == null) {
+      throw ResourceNotFoundException("Person with ${person.prisonNumber} not found")
+    }
+    return personService.processPerson(
+      person = person,
+      childrenToIgnore = setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class),
+    ) {
+      findPerson()
+    }
   }
 }
