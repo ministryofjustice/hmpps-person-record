@@ -31,11 +31,11 @@ class PersonMatchService(
   private val jsonMapper: JsonMapper,
 ) {
 
-  fun findClustersToJoin(personEntity: PersonEntity): List<PersonKeyEntity> = findPersonRecordsAboveFractureThresholdByMatchWeightDesc(personEntity)
+  fun findClustersToJoin(personEntity: PersonEntity): List<PersonKeyEntity> = findMatchingRecords(personEntity)
     .getClustersThatItCanJoin()
     .collectDistinctClusters()
 
-  fun findPersonRecordsAboveFractureThresholdByMatchWeightDesc(personEntity: PersonEntity): List<PersonMatchResult> {
+  fun findMatchingRecords(personEntity: PersonEntity): List<PersonMatchResult> {
     val personScores = collectPersonScores(personEntity)
     val aboveFractureThresholdPersonRecords = getPersonRecords(personScores.getClustersAboveFractureThreshold())
       .allowMatchesWithUUID()
@@ -47,11 +47,6 @@ class PersonMatchService(
 
   fun examineIsClusterValid(cluster: PersonKeyEntity): IsClusterValidResponse = runBlocking {
     cluster.getRecordsMatchIds().checkClusterIsValid()
-  }
-
-  fun examineIsClusterMergeValid(currentCluster: PersonKeyEntity, matchedClusters: List<PersonKeyEntity>): IsClusterValidResponse = runBlocking {
-    val records = currentCluster.getRecordsMatchIds() + matchedClusters.flatMap { it.getRecordsMatchIds() }
-    records.checkClusterIsValid()
   }
 
   fun retrieveClusterVisualisationSpec(cluster: PersonKeyEntity): VisualiseCluster = personMatchClient.postVisualiseCluster(cluster.getRecordsMatchIds())

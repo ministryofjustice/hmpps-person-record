@@ -138,6 +138,13 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       joiningCluster.assertClusterIsOfSize(4)
       joiningCluster.assertClusterStatus(NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
       removingCluster.assertPersonKeyDeleted()
+      checkTelemetry(
+        CPR_RECLUSTER_CLUSTER_RECORDS_NOT_LINKED,
+        mapOf(
+          "UUID" to joiningCluster.personUUID.toString(),
+        ),
+        times = 1,
+      )
     }
 
     @Test

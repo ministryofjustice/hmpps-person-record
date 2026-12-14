@@ -2,7 +2,6 @@ package uk.gov.justice.digital.hmpps.personrecord.service.recluster
 
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
-import uk.gov.justice.digital.hmpps.personrecord.client.model.match.isclustervalid.IsClusterValidResponse.Companion.result
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonKeyRepository
@@ -41,8 +40,7 @@ class ReclusterService(
   }
 
   private fun processRecluster(cluster: PersonKeyEntity, changedPerson: PersonEntity) {
-    val matchesToChangedRecord: List<PersonMatchResult> =
-      personMatchService.findPersonRecordsAboveFractureThresholdByMatchWeightDesc(changedPerson)
+    val matchesToChangedRecord: List<PersonMatchResult> = personMatchService.findMatchingRecords(changedPerson)
     val clusterDetails = ClusterDetails(cluster, changedPerson, matchesToChangedRecord)
     when {
       clusterDetails.relationship.isDifferent() -> handleClusterChange(clusterDetails)
@@ -55,19 +53,16 @@ class ReclusterService(
   }
 
   private fun handleUnmatchedPersons(clusterDetails: ClusterDetails) {
-    personMatchService.examineIsClusterValid(clusterDetails.cluster).result(
-      isValid = { },
-      isNotValid = { handleInvalidClusterComposition(clusterDetails) },
-    )
+    val isClusterValid = personMatchService.examineIsClusterValid(clusterDetails.cluster).isClusterValid
+    if (!isClusterValid) {
+      handleInvalidCluster(clusterDetails)
+    }
   }
 
   private fun migratePersonsToMatchingCluster(clusterDetails: ClusterDetails) {
-    val matchedRecordsClusters: List<PersonKeyEntity> =
-      clusterDetails.shouldJoinRecords
-        .collectDistinctClusters()
-        .removeUpdatedCluster(clusterDetails.cluster)
+    val clustersWithMatchingRecords = clusterDetails.getRecordsThatShouldBeOnSameCluster()
     when {
-      matchedRecordsClusters.isNotEmpty() -> checkCombinedClustersIsAValidClusterAndMigrate(matchedRecordsClusters, clusterDetails)
+      clustersWithMatchingRecords.isNotEmpty() -> checkCombinedClustersIsAValidClusterAndMigrate(clustersWithMatchingRecords, clusterDetails)
     }
   }
 
@@ -84,9 +79,11 @@ class ReclusterService(
     publisher.publishEvent(ClusterChanged(clusterDetails.changedPerson.personKey!!))
   }
 
-  private fun handleInvalidClusterComposition(clusterDetails: ClusterDetails) {
-    clusterDetails.cluster.setToNeedsAttention(BROKEN_CLUSTER)
-    publisher.publishEvent(BrokenCluster(clusterDetails.cluster))
+  private fun handleInvalidCluster(clusterDetails: ClusterDetails) {
+    if (clusterDetails.cluster.isActive()) {
+      clusterDetails.cluster.setToNeedsAttention(BROKEN_CLUSTER)
+      publisher.publishEvent(BrokenCluster(clusterDetails.cluster))
+    }
   }
 
   private fun handleExclusionsBetweenMatchedClusters(cluster: PersonKeyEntity, matchedRecords: List<PersonKeyEntity>) {
@@ -135,10 +132,6 @@ class ReclusterService(
   private fun PersonKeyEntity.clusterIsBrokenAndCanBecomeActive() = this.isNotOverrideConflict() && this.clusterIsValid()
 
   private fun PersonKeyEntity.clusterIsValid() = if (this.hasOneRecord()) true else personMatchService.examineIsClusterValid(this).isClusterValid
-
-  private fun List<PersonKeyEntity>.removeUpdatedCluster(cluster: PersonKeyEntity) = this.filterNot { it.id == cluster.id }
-
-  private fun List<PersonEntity>.collectDistinctClusters(): List<PersonKeyEntity> = this.groupBy { it.personKey!! }.map { it.key }.distinctBy { it.id }
 
   // TODO: once PersonKeyService.containsExcludeOverrides fucntion is fixed/review, move it there
   private fun List<PersonKeyEntity>.containsExcludeOverrides(): Boolean {
