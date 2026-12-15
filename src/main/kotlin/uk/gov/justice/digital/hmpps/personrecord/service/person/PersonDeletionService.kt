@@ -30,16 +30,13 @@ class PersonDeletionService(
     personEntity.deleteFromPersonMatch()
     personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
 
-    val personsOnCluster = cluster.getRecordsLeftOnCluster(personEntity.matchId)
-    if (hasRecordsLeftOnCluster(personsOnCluster)) {
-      personsOnCluster!!.forEach { reclusterService.recluster(it) }
+    cluster.getRecordsLeftOnCluster(personEntity.matchId)?.let { records ->
+      records.forEach { reclusterService.recluster(it) }
       publisher.publishEvent(ClusterChanged(cluster!!))
     }
   }
 
-  private fun PersonKeyEntity?.getRecordsLeftOnCluster(matchId: UUID) = this?.personEntities?.filter { it.matchId != matchId }
-
-  private fun hasRecordsLeftOnCluster(personsOnCluster: List<PersonEntity>?): Boolean = personsOnCluster?.isNotEmpty() == true
+  private fun PersonKeyEntity?.getRecordsLeftOnCluster(matchId: UUID) = this?.personEntities?.filter { it.matchId != matchId }.takeIf { it?.isNotEmpty() == true }
 
   private fun PersonEntity.deleteClusterIfNoRecordsLeft() {
     if (this.personKey?.hasOneRecord() == true) {
