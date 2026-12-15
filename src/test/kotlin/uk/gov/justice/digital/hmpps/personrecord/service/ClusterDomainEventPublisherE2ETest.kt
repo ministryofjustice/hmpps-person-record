@@ -284,6 +284,69 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
     }
 
     @Test
+    fun `should publish a domain event when deleting a person which results in a recluster-merge`() {
+      val crnOne = randomCrn()
+      val crnTwo = randomCrn()
+      val crnThree = randomCrn()
+
+      val basePerson = createRandomProbationCase()
+      val toRemainCluster = createPersonKey()
+        .addPerson(Person.from(basePerson.copy(identifiers = Identifiers(crnOne))))
+        .addPerson(Person.from(basePerson.copy(identifiers = Identifiers(crnTwo))))
+
+      val toBeMergedCluster = createPersonKey()
+        .addPerson(Person.from(basePerson.copy(identifiers = Identifiers(crnThree))))
+
+      publishProbationPersonDeletedEvent(PROBATION_PERSON_DELETED, crnOne)
+
+      checkTelemetry(
+        event = CPR_RECORD_DELETED,
+        expected = mapOf(
+          "UUID" to toRemainCluster.personUUID.toString(),
+          "IS_OVERRIDE_MARKER_DELETE" to "false",
+        ),
+      )
+
+      checkTelemetry(
+        CPR_RECLUSTER_MERGE,
+        mapOf(
+          "FROM_UUID" to toBeMergedCluster.personUUID.toString(),
+          "TO_UUID" to toRemainCluster.personUUID.toString(),
+        ),
+      )
+
+      expectMessageCountMessagesOn(testOnlyCPRDomainEventsQueue, 3)
+      receiveDomainEventMessage(CPR_PROBATION_PERSON_DELETED) as CprPersonDeleted
+      val actualDomainEventFromClusterMerge = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      assertThat(actualDomainEventFromClusterMerge.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
+      assertThat(actualDomainEventFromClusterMerge.version).isEqualTo(1)
+      assertThat(actualDomainEventFromClusterMerge.occurredAt).isNotBlank
+      assertThat(actualDomainEventFromClusterMerge.description).isEqualTo("A person record match has changed")
+      assertThat(actualDomainEventFromClusterMerge.personReference).isEqualTo(
+        PersonReference(
+          identifiers = listOf(
+            PersonIdentifier(type = "CRN", value = crnTwo),
+            PersonIdentifier(type = "CRN", value = crnThree),
+          ),
+        ),
+      )
+
+      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      assertThat(actualDomainEvent.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
+      assertThat(actualDomainEvent.version).isEqualTo(1)
+      assertThat(actualDomainEvent.occurredAt).isNotBlank
+      assertThat(actualDomainEvent.description).isEqualTo("A person record match has changed")
+      assertThat(actualDomainEvent.personReference).isEqualTo(
+        PersonReference(
+          identifiers = listOf(
+            PersonIdentifier(type = "CRN", value = crnTwo),
+            PersonIdentifier(type = "CRN", value = crnThree),
+          ),
+        ),
+      )
+    }
+
+    @Test
     fun `should not publish domain event when deleting a person from a single person cluster`() {
       val personOne = createRandomProbationCase()
       val cluster = createPersonKey()
