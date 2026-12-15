@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
 import java.time.LocalDateTime
 
-data class PrisonContact(
+data class SyncPrisonContact(
   @Schema(description = "The nomis contact id", example = "1234")
   val nomisContactId: Long? = null,
   @Schema(description = "The cpr contact id", example = "4f2b1d8a-9e3c-4a1f-8b2d-112233445566")

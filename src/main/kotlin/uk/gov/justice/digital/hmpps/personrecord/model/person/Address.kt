@@ -17,7 +17,7 @@ import java.time.ZonedDateTime
 import kotlin.Boolean
 import kotlin.collections.mapNotNull
 import kotlin.reflect.full.memberProperties
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddress as SysconAddress
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddress as SysconAddress
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.commonplatform.Address as CommonPlatformAddress
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.Address as LibraAddress
 

@@ -20,7 +20,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECO
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonAliasesHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAliasesHandler
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SysconSyncPseudonymHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
 
 @Tag(name = "Syscon Sync")
 @RestController
@@ -40,7 +40,7 @@ class SysconSyncPrisonAliasesAPIController(
   fun getPrisonerAlias(
     @PathVariable prisonNumber: String,
     @PathVariable cprAliasId: String,
-  ): PrisonAlias = sysconSyncAliasesHandler.handleGet(prisonNumber, cprAliasId)
+  ): SyncPrisonAlias = sysconSyncAliasesHandler.handleGet(prisonNumber, cprAliasId)
 
   @Operation(
     description = """Create prisoner alias record, by Prison Number. Role required is **${PERSON_RECORD_SYSCON_SYNC_WRITE}**.""",
@@ -50,7 +50,7 @@ class SysconSyncPrisonAliasesAPIController(
   @ResponseStatus(HttpStatus.CREATED)
   fun createPrisonerAlias(
     @PathVariable prisonNumber: String,
-    @Valid @RequestBody requestBody: PrisonAlias,
+    @Valid @RequestBody requestBody: SyncPrisonAlias,
   ) = sysconSyncPseudonymHandler.handleInsert(prisonNumber, requestBody)
 
   @Operation(
@@ -62,7 +62,7 @@ class SysconSyncPrisonAliasesAPIController(
   fun updatePrisonerAlias(
     @PathVariable prisonNumber: String,
     @PathVariable cprAliasId: String,
-    @Valid @RequestBody requestBody: PrisonAlias,
+    @Valid @RequestBody requestBody: SyncPrisonAlias,
   ) = sysconSyncAliasesHandler.handleUpdate(prisonNumber, cprAliasId, requestBody)
 
   @Operation(

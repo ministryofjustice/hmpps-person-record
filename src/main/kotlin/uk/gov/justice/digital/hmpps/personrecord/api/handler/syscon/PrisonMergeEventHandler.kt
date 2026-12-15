@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.prison.PrisonReligionMergeHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonMerge
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconPersonMergeResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
@@ -16,7 +16,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.person.PersonChangeChecke
 import uk.gov.justice.digital.hmpps.personrecord.service.person.MergeService
 
 interface PrisonMergeEventHandler {
-  fun handleMerge(toPrisonNumber: String, prisonMerge: PrisonMerge): SysconPersonMergeResponseBody
+  fun handleMerge(toPrisonNumber: String, prisonMerge: SyncPrisonMerge): SysconPersonMergeResponseBody
 }
 
 @Component
@@ -30,7 +30,7 @@ class PrisonMergeEventHandlerProd(
 ) : PrisonMergeEventHandler {
 
   @Transactional
-  override fun handleMerge(toPrisonNumber: String, prisonMerge: PrisonMerge): SysconPersonMergeResponseBody = prisonerSearchClient.getPrisoner(toPrisonNumber)!!.let {
+  override fun handleMerge(toPrisonNumber: String, prisonMerge: SyncPrisonMerge): SysconPersonMergeResponseBody = prisonerSearchClient.getPrisoner(toPrisonNumber)!!.let {
     val fromPersonEntity = personRepository.findByPrisonNumber(prisonMerge.fromPrisonNumber)!!
     val toPersonEntity = personRepository.findByPrisonNumber(toPrisonNumber)!!
     val personChangeChecker = PersonChangeChecker(toPersonEntity)
@@ -60,7 +60,7 @@ class PrisonMergeEventHandlerNonProd(
 ) : PrisonMergeEventHandler {
 
   @Transactional
-  override fun handleMerge(toPrisonNumber: String, prisonMerge: PrisonMerge): SysconPersonMergeResponseBody = prisonerSearchClient.getPrisoner(toPrisonNumber)!!.let {
+  override fun handleMerge(toPrisonNumber: String, prisonMerge: SyncPrisonMerge): SysconPersonMergeResponseBody = prisonerSearchClient.getPrisoner(toPrisonNumber)!!.let {
     val fromPersonEntity = personRepository.findByPrisonNumber(prisonMerge.fromPrisonNumber)!!
     val toPersonEntity = personRepository.findByPrisonNumber(toPrisonNumber)!!
     val personChangeChecker = PersonChangeChecker(toPersonEntity)

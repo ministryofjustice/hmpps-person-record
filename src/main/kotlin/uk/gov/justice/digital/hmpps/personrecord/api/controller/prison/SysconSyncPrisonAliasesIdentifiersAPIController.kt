@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncPersonPseudonymsAndReferencesInsertHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAliasesAndIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasesAndIdentifiersResponseBody
 
 @Tag(name = "Syscon Sync")
@@ -36,6 +36,6 @@ class SysconSyncPrisonAliasesIdentifiersAPIController(
   @PostMapping("/syscon-sync/aliases-identifiers/{prisonNumber}")
   fun saveAliasesAndIdentifiers(
     @PathVariable prisonNumber: String,
-    @Valid @RequestBody aliasAndIdentifiersRequest: PrisonAliasesAndIdentifiersRequest,
+    @Valid @RequestBody aliasAndIdentifiersRequest: SyncPrisonAliasesAndIdentifiersRequest,
   ): SysconAliasesAndIdentifiersResponseBody = syncPersonPseudonymsAndReferencesInsertHandler.handleInsertForMigration(prisonNumber, aliasAndIdentifiersRequest)
 }

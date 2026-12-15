@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
@@ -27,7 +27,7 @@ import java.time.LocalDateTime
 @SpringJUnitConfig(SysconSyncPseudonymHandlerProd::class, SysconSyncPseudonymHandlerImpl::class)
 class SysconSyncPseudonymHandlerTest {
   private val prisonNumber = randomPrisonNumber()
-  private val prisonAlias = PrisonAlias(
+  private val prisonAlias = SyncPrisonAlias(
     nomisOffenderId = 10000L,
     isPrimary = true,
     createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0),

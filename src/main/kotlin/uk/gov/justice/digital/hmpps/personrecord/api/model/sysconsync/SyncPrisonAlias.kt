@@ -11,7 +11,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-data class PrisonAlias(
+data class SyncPrisonAlias(
   @Schema(description = "The nomis offender id for this alias. Required on requests; not stored by CPR so null on GET responses", example = "10000")
   @field:NotNull
   val nomisOffenderId: Long? = null,

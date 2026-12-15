@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncAddressUsagesHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
 
 @Tag(name = "Syscon Sync")
 @RestController
@@ -35,7 +35,7 @@ class SysconSyncPrisonAddressUsagesAPIController(
   fun createPrisonerAddressUsage(
     @PathVariable prisonNumber: String,
     @PathVariable cprAddressId: String,
-    @RequestBody requestBody: PrisonAddressUsage,
+    @RequestBody requestBody: SyncPrisonAddressUsage,
   ) = sysconSyncAddressUsagesHandler.handleInsert(prisonNumber, cprAddressId, requestBody)
 
   @Operation(
@@ -48,7 +48,7 @@ class SysconSyncPrisonAddressUsagesAPIController(
     @PathVariable prisonNumber: String,
     @PathVariable cprAddressId: String,
     @PathVariable cprUsageId: String,
-    @RequestBody requestBody: PrisonAddressUsage,
+    @RequestBody requestBody: SyncPrisonAddressUsage,
   ) = sysconSyncAddressUsagesHandler.handleUpdate(prisonNumber, cprAddressId, cprUsageId, requestBody)
 
   @Operation(

@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.NomisIdentifierId
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconIdentifiersResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
@@ -198,7 +198,7 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
 
   private fun replaceIdentifiers(prisonNumber: String, cprAliasId: String, identifiers: List<PrisonIdentifier>): SysconIdentifiersResponseBody = webTestClient.put()
     .uri(identifiersUrl(prisonNumber, cprAliasId))
-    .bodyValue(PrisonIdentifiersRequest(identifiers))
+    .bodyValue(SyncPrisonIdentifiersRequest(identifiers))
     .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
     .exchange()
     .expectStatus()
@@ -252,7 +252,7 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
     createUserId = "createUserId",
   )
 
-  private fun identifiersRequest() = PrisonIdentifiersRequest(identifiers = listOf(prisonIdentifier(sequence = 1)))
+  private fun identifiersRequest() = SyncPrisonIdentifiersRequest(identifiers = listOf(prisonIdentifier(sequence = 1)))
 
   private fun identifiersUrl(prisonNumber: String, cprAliasId: String = UUID.randomUUID().toString()) = "/syscon-sync/person/$prisonNumber/alias/$cprAliasId/identifiers"
 }

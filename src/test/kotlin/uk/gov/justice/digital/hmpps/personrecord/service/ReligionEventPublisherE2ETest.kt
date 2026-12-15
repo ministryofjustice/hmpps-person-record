@@ -10,7 +10,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECO
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PRISON_API_READ_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionInsertRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionSaveResponse
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionUpdateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.SyncPrisonReligionUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PRISON_RELIGION_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PRISON_RELIGION_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CprReligionCreated
@@ -88,7 +88,7 @@ class ReligionEventPublisherE2ETest(
 
     sendRequestAsserted<Unit>(
       url = "/syscon-sync/person/$prisonNumber/religion/$cprReligionId",
-      body = PrisonReligionUpdateRequest(
+      body = SyncPrisonReligionUpdateRequest(
         modifyUserId = "A user",
         modifyDateTime = LocalDateTime.now(),
         comments = "Comments",
