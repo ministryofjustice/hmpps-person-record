@@ -4,6 +4,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.address.AddressCreated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.address.AddressDeleted
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.address.AddressUpdated
+import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.alias.AliasUpdated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.contact.ContactCreated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.contact.ContactUpdated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.identifier.IdentifierUpdated
@@ -34,4 +35,9 @@ interface IdentifierEventPublisher {
   val sourceSystemType: SourceSystemType
   fun onCreate(identifiersCreated: IdentifiersCreated)
   fun onUpdate(identifierUpdated: IdentifierUpdated)
+}
+
+interface AliasEventPublisher {
+  val sourceSystemType: SourceSystemType
+  fun onUpdate(aliasUpdated: AliasUpdated)
 }
