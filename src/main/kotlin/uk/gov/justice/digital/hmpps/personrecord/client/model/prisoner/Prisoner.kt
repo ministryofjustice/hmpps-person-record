@@ -3,11 +3,6 @@ package uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.NotBlank
-import tools.jackson.databind.annotation.JsonDeserialize
-import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifierDeserializer
-import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifierDeserializer
 import java.time.LocalDate
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -21,12 +16,6 @@ data class Prisoner(
   val lastName: String?,
   val nationality: String? = null,
   val ethnicity: String? = null,
-  @JsonProperty("pncNumberCanonicalShort")
-  @JsonDeserialize(using = PNCIdentifierDeserializer::class)
-  val pnc: PNCIdentifier? = null,
-  @JsonProperty("croNumber")
-  @JsonDeserialize(using = CROIdentifierDeserializer::class)
-  val cro: CROIdentifier? = null,
   val dateOfBirth: LocalDate,
   val allConvictedOffences: List<AllConvictedOffences>? = emptyList(),
   val gender: String? = null,
