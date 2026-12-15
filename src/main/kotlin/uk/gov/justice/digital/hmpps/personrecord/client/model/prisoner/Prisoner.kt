@@ -28,12 +28,6 @@ data class Prisoner(
   @JsonDeserialize(using = CROIdentifierDeserializer::class)
   val cro: CROIdentifier? = null,
   val dateOfBirth: LocalDate,
-  val identifiers: List<Identifier> = emptyList(),
   val allConvictedOffences: List<AllConvictedOffences>? = emptyList(),
   val gender: String? = null,
-) {
-
-  companion object {
-    fun List<Identifier>.getType(type: String): Identifier? = this.find { it.type == type }
-  }
-}
+)

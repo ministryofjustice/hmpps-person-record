@@ -5,7 +5,6 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.court.commonplatfo
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.LibraHearingEvent
 import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationCase
 import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.Prisoner
-import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.Prisoner.Companion.getType
 import uk.gov.justice.digital.hmpps.personrecord.extensions.nullIfBlank
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
@@ -174,18 +173,6 @@ data class Person(
     }
 
     fun from(prisoner: Prisoner): Person {
-      val references = listOfNotNull(
-        Reference.from(identifierType = CRO, identifierValue = prisoner.cro?.toString()),
-        Reference.from(identifierType = PNC, identifierValue = prisoner.pnc?.toString()),
-        Reference.from(
-          identifierType = NINO,
-          identifierValue = prisoner.identifiers.getType(NINO.name)?.value,
-        ),
-        Reference.from(
-          identifierType = DL,
-          identifierValue = prisoner.identifiers.getType(DL.name)?.value,
-        ),
-      )
       val nationalities: List<NationalityCode> = NationalityCode.fromPrisonMapping(prisoner.nationality)?.let { listOf(it) } ?: emptyList()
 
       return Person(
@@ -196,7 +183,6 @@ data class Person(
         lastName = prisoner.lastName.nullIfBlank(),
         dateOfBirth = prisoner.dateOfBirth,
         ethnicityCode = EthnicityCode.fromPrison(prisoner.ethnicity.nullIfBlank()),
-        references = references,
         sourceSystem = NOMIS,
         nationalities = nationalities,
         sentences = prisoner.allConvictedOffences?.mapNotNull { SentenceInfo.from(it) } ?: emptyList(),
