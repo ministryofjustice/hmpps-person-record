@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.ActiveProfiles
@@ -32,7 +31,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.person.MergeService
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 
 @Suppress("SpringJavaInjectionPointsAutowiringInspection")
-@SpringJUnitConfig(PrisonMergeEventHandlerProd::class, PrisonMergeEventHandlerNonProd::class)
+@SpringJUnitConfig(PrisonMergeEventHandlerImpl::class)
 class PrisonMergeEventHandlerTest {
   private val fromPrisonNumber = randomPrisonNumber()
   private val toPrisonNumber = randomPrisonNumber()
@@ -78,22 +77,6 @@ class PrisonMergeEventHandlerTest {
       .thenReturn(aliasesAndIdentifiersResponse)
   }
 
-  private fun assertMergeIgnoresPseudonymsAndReferences(prisonMergeEventHandler: PrisonMergeEventHandler) {
-    val result = prisonMergeEventHandler.handleMerge(toPrisonNumber, prisonMerge)
-
-    assertThat(result.sysconAliasesAndIdentifiersResponseBody).isNull()
-    // We do not call the handler to insert pseudonyms and references
-    verifyNoInteractions(syncPersonPseudonymsAndReferencesInsertHandler)
-    verify(mergeService).processMerge(
-      from = eq(fromPersonEntity),
-      to = eq(toPersonEntity),
-      person = eq(person),
-      personChangeChecker = any(),
-      // We continue to use the search result to populate pseudonyms and references
-      childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class)),
-    )
-  }
-
   private fun assertMergeSyncsPseudonymsAndReferences(prisonMergeEventHandler: PrisonMergeEventHandler) {
     val result = prisonMergeEventHandler.handleMerge(toPrisonNumber, prisonMerge)
 
@@ -116,12 +99,12 @@ class PrisonMergeEventHandlerTest {
 
     @Test
     fun `uses the correct prison merge event handler for the active profile`() {
-      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerProd::class.java)
+      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerImpl::class.java)
     }
 
     @Test
-    fun `merge does not sync pseudonyms and references`() {
-      assertMergeIgnoresPseudonymsAndReferences(prisonMergeEventHandler)
+    fun `merge syncs pseudonyms and references`() {
+      assertMergeSyncsPseudonymsAndReferences(prisonMergeEventHandler)
     }
   }
 
@@ -131,7 +114,7 @@ class PrisonMergeEventHandlerTest {
 
     @Test
     fun `uses the correct prison merge event handler for the active profile`() {
-      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerNonProd::class.java)
+      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerImpl::class.java)
     }
 
     @Test
@@ -146,7 +129,7 @@ class PrisonMergeEventHandlerTest {
 
     @Test
     fun `uses the correct prison merge event handler for the active profile`() {
-      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerNonProd::class.java)
+      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerImpl::class.java)
     }
 
     @Test
@@ -161,7 +144,7 @@ class PrisonMergeEventHandlerTest {
 
     @Test
     fun `uses the correct prison merge event handler for the active profile`() {
-      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerNonProd::class.java)
+      assertThat(prisonMergeEventHandler).isInstanceOf(PrisonMergeEventHandlerImpl::class.java)
     }
 
     @Test

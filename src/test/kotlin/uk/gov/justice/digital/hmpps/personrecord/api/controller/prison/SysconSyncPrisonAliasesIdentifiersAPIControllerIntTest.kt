@@ -8,7 +8,6 @@ import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.http.HttpStatus.CREATED
 import org.springframework.http.HttpStatus.FORBIDDEN
 import org.springframework.http.HttpStatus.NOT_FOUND
-import org.springframework.test.context.ActiveProfiles
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAliasesAPIControllerIntTest.Companion.assertPrisonPseudonymMatches
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAliasesAPIControllerIntTest.Companion.assertPseudonymMatches
@@ -58,23 +57,6 @@ class SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest : WebTestBase() {
 
   @Autowired
   lateinit var transactionalLookup: TransactionalLookup
-
-  @Nested
-  @ActiveProfiles("prod")
-  inner class ProductionProfile {
-
-    @Test
-    fun `should not be available in prod`() {
-      val prisonNumber = randomPrisonNumber()
-      val body = sendPostRequestAsserted<String>(
-        url = pseudonymReferenceUrl(prisonNumber),
-        body = validPrisonPseudoymnAndReferencesRequest,
-        roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
-        expectedStatus = NOT_FOUND,
-      ).returnResult().responseBody!!
-      assertThat(body).contains("\"error\":\"Not Found\"")
-    }
-  }
 
   @Nested
   inner class SuccessfulProcessing {
