@@ -7,6 +7,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.PersonChangeChecker
+import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.cluster.ClusterChanged
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.eventlog.EventLogClusterDetail
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.merge.PersonMerged
 import uk.gov.justice.digital.hmpps.personrecord.service.recluster.ReclusterService
@@ -34,8 +35,15 @@ class MergeService(
     when {
       fromClusterHasOneRecord(from) -> deleteSingleRecordCluster(from)
     }
+    val fromPersonCluster = from.personKey
     merge(from, to, fromClusterDetail, personChangeChecker)
     reclusterService.recluster(to)
+
+    fromPersonCluster?.let { cluster ->
+      if (cluster.personEntities.isNotEmpty()) {
+        publisher.publishEvent(ClusterChanged(cluster))
+      }
+    }
   }
 
   private fun updateToPerson(to: PersonEntity, person: Person, personChangeChecker: PersonChangeChecker, childrenToIgnore: Set<KClass<*>> = emptySet()) {

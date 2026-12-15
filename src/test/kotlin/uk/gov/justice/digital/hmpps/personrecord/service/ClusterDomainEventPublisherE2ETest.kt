@@ -172,7 +172,7 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
       )
 
       receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-//      receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged // un-comment when merges publish cluster change events
+      receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
       val personThreeCrn = randomCrn()
       val basePersonTwo = createRandomProbationCase()
       createPersonKey() // <- cluster 'fromPerson' will join once unmerged
@@ -229,7 +229,7 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
       )
 
       receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-//      receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged // un-comment when merges publish cluster change events
+      receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
 
       probationUnmergeEventAndResponseSetup(
         fromCrn,
@@ -366,113 +366,115 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
       val actualDomainEvent = receiveDomainEventMessage(CPR_PROBATION_PERSON_DELETED) as CprPersonDeleted
       assertThat(actualDomainEvent.eventType).isEqualTo(CPR_PROBATION_PERSON_DELETED)
     }
+
+    @Test
+    fun `should publish a domain event when merging a person in a multi person cluster`() {
+      val fromCrn = randomCrn()
+      val toCrn = randomCrn()
+      createPersonKey()
+        .addPerson(Person.from(createRandomProbationCase(fromCrn)))
+        .addPerson(Person.from(createRandomProbationCase(toCrn)))
+
+      probationMergeEventAndResponseSetup(
+        sourceCrn = fromCrn,
+        targetCrn = toCrn,
+        apiResponseSetup = ApiResponseSetup.from(createRandomProbationCase(toCrn)),
+      )
+
+      checkTelemetry(
+        event = CPR_RECORD_MERGED,
+        expected = mapOf(
+          "FROM_SOURCE_SYSTEM_ID" to fromCrn,
+          "TO_SOURCE_SYSTEM_ID" to toCrn,
+        ),
+      )
+
+      receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
+      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      assertThat(actualDomainEvent.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
+      assertThat(actualDomainEvent.version).isEqualTo(1)
+      assertThat(actualDomainEvent.occurredAt).isNotBlank
+      assertThat(actualDomainEvent.description).isEqualTo("A person record match has changed")
+      val expectedPersonReference = PersonReference(
+        identifiers = listOf(
+          PersonIdentifier(type = "CRN", value = toCrn),
+        ),
+      )
+      assertThat(actualDomainEvent.personReference).isEqualTo(expectedPersonReference)
+    }
+
+    @Test
+    fun `should not publish a domain event when merging a person in a single person cluster`() {
+      val fromCrn = randomCrn()
+      val toCrn = randomCrn()
+      createPersonKey().addPerson(Person.from(createRandomProbationCase(fromCrn)))
+      createPersonKey().addPerson(Person.from(createRandomProbationCase(toCrn)))
+
+      probationMergeEventAndResponseSetup(
+        sourceCrn = fromCrn,
+        targetCrn = toCrn,
+        apiResponseSetup = ApiResponseSetup.from(createRandomProbationCase(toCrn)),
+      )
+
+      checkTelemetry(
+        event = CPR_RECORD_MERGED,
+        expected = mapOf(
+          "FROM_SOURCE_SYSTEM_ID" to fromCrn,
+          "TO_SOURCE_SYSTEM_ID" to toCrn,
+        ),
+      )
+
+      expectOneMessageOn(testOnlyCPRDomainEventsQueue)
+      val actualDomainEvent = receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
+      assertThat(actualDomainEvent.eventType).isEqualTo(CPR_PROBATION_PERSON_MERGED)
+    }
+
+    @Test
+    fun `should publish a domain event when merging a person which results in a recluster-merge`() {
+      val fromCrn = randomCrn()
+      val toCrn = randomCrn()
+      val crnThree = randomCrn()
+
+      val toRemainCluster = createPersonKey()
+        .addPerson(Person.from(createRandomProbationCase(fromCrn)))
+        .addPerson(Person.from(createRandomProbationCase(toCrn)))
+
+      val personThree = createRandomProbationCase(crnThree)
+      val toBeMergedCluster = createPersonKey()
+        .addPerson(Person.from(personThree))
+
+      val updatedToPerson = personThree.copy(identifiers = personThree.identifiers.copy(crn = toCrn))
+      probationMergeEventAndResponseSetup(
+        sourceCrn = fromCrn,
+        targetCrn = toCrn,
+        apiResponseSetup = ApiResponseSetup.from(updatedToPerson),
+      )
+
+      checkTelemetry(
+        CPR_RECLUSTER_MERGE,
+        mapOf(
+          "FROM_UUID" to toBeMergedCluster.personUUID.toString(),
+          "TO_UUID" to toRemainCluster.personUUID.toString(),
+        ),
+      )
+
+      expectMessageCountMessagesOn(testOnlyCPRDomainEventsQueue, 3)
+      receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
+
+      receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      assertThat(actualDomainEvent.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
+      assertThat(actualDomainEvent.version).isEqualTo(1)
+      assertThat(actualDomainEvent.occurredAt).isNotBlank
+      assertThat(actualDomainEvent.description).isEqualTo("A person record match has changed")
+      assertThat(actualDomainEvent.personReference).isEqualTo(
+        PersonReference(
+          identifiers = listOf(
+            PersonIdentifier(type = "CRN", value = toCrn),
+            PersonIdentifier(type = "CRN", value = crnThree),
+          ),
+        ),
+      )
+    }
   }
-//    @Test
-//    fun `should publish a domain event when merging a person in a multi person cluster`() {
-//      val fromCrn = randomCrn()
-//      val toCrn = randomCrn()
-//      createPersonKey()
-//        .addPerson(Person.from(createRandomProbationCase(fromCrn)))
-//        .addPerson(Person.from(createRandomProbationCase(toCrn)))
-//
-//      probationMergeEventAndResponseSetup(
-//        sourceCrn = fromCrn,
-//        targetCrn = toCrn,
-//        apiResponseSetup = ApiResponseSetup.from(createRandomProbationCase(toCrn)),
-//      )
-//
-//      checkTelemetry(
-//        event = CPR_RECORD_MERGED,
-//        expected = mapOf(
-//          "FROM_SOURCE_SYSTEM_ID" to fromCrn,
-//          "TO_SOURCE_SYSTEM_ID" to toCrn,
-//        ),
-//      )
-//
-//      receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-//      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
-//      assertThat(actualDomainEvent.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
-//      assertThat(actualDomainEvent.version).isEqualTo(1)
-//      assertThat(actualDomainEvent.occurredAt).isNotBlank
-//      assertThat(actualDomainEvent.description).isEqualTo("A person record match has changed")
-//      val expectedPersonReference = PersonReference(
-//        identifiers = listOf(
-//          PersonIdentifier(type = "CRN", value = toCrn),
-//        ),
-//      )
-//      assertThat(actualDomainEvent.personReference).isEqualTo(expectedPersonReference)
-//    }
-//
-//    @Test
-//    fun `should not publish a domain event when merging a person in a single person cluster`() {
-//      val fromCrn = randomCrn()
-//      val toCrn = randomCrn()
-//      createPersonKey().addPerson(Person.from(createRandomProbationCase(fromCrn)))
-//      createPersonKey().addPerson(Person.from(createRandomProbationCase(toCrn)))
-//
-//      probationMergeEventAndResponseSetup(
-//        sourceCrn = fromCrn,
-//        targetCrn = toCrn,
-//        apiResponseSetup = ApiResponseSetup.from(createRandomProbationCase(toCrn)),
-//      )
-//
-//      checkTelemetry(
-//        event = CPR_RECORD_MERGED,
-//        expected = mapOf(
-//          "FROM_SOURCE_SYSTEM_ID" to fromCrn,
-//          "TO_SOURCE_SYSTEM_ID" to toCrn,
-//        ),
-//      )
-//
-//      expectOneMessageOn(testOnlyCPRDomainEventsQueue)
-//      val actualDomainEvent = receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-//      assertThat(actualDomainEvent.eventType).isEqualTo(CPR_PROBATION_PERSON_MERGED)
-//    }
-//
-//    @Test
-//    fun `should publish a domain event when merging a person which results in a recluster-merge`() {
-//      val fromCrn = randomCrn()
-//      val toCrn = randomCrn()
-//      val crnThree = randomCrn()
-//
-//      val toRemainCluster = createPersonKey()
-//        .addPerson(Person.from(createRandomProbationCase(fromCrn)))
-//        .addPerson(Person.from(createRandomProbationCase(toCrn)))
-//
-//      val personThree = createRandomProbationCase(crnThree)
-//      val toBeMergedCluster = createPersonKey()
-//        .addPerson(Person.from(personThree))
-//
-//      val updatedToPerson = personThree.copy(identifiers = personThree.identifiers.copy(crn = toCrn))
-//      probationMergeEventAndResponseSetup(
-//        sourceCrn = fromCrn,
-//        targetCrn = toCrn,
-//        apiResponseSetup = ApiResponseSetup.from(updatedToPerson),
-//      )
-//
-//      checkTelemetry(
-//        CPR_RECLUSTER_MERGE,
-//        mapOf(
-//          "FROM_UUID" to toBeMergedCluster.personUUID.toString(),
-//          "TO_UUID" to toRemainCluster.personUUID.toString(),
-//        ),
-//      )
-//
-//      expectMessageCountMessagesOn(testOnlyCPRDomainEventsQueue, 2)
-//      receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-//      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
-//      assertThat(actualDomainEvent.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
-//      assertThat(actualDomainEvent.version).isEqualTo(1)
-//      assertThat(actualDomainEvent.occurredAt).isNotBlank
-//      assertThat(actualDomainEvent.description).isEqualTo("A person record match has changed")
-//      assertThat(actualDomainEvent.personReference).isEqualTo(
-//        PersonReference(
-//          identifiers = listOf(
-//            PersonIdentifier(type = "CRN", value = toCrn),
-//            PersonIdentifier(type = "CRN", value = crnThree),
-//          ),
-//        ),
-//      )
-//    }
-//  }
 }
