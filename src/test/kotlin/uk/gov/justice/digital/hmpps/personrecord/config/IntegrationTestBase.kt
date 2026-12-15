@@ -52,7 +52,6 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Sentences
 import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Value
 import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.AllConvictedOffences
 import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.Prisoner
-import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.PrisonerAlias
 import uk.gov.justice.digital.hmpps.personrecord.extensions.getCROs
 import uk.gov.justice.digital.hmpps.personrecord.extensions.getPNCs
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
@@ -269,13 +268,6 @@ class IntegrationTestBase {
       middleNames = randomName(),
       lastName = randomName(),
       dateOfBirth = randomDate(),
-      aliases = listOf(
-        PrisonerAlias(
-          firstName = randomName(),
-          middleNames = randomName(),
-          lastName = randomName(),
-        ),
-      ),
       allConvictedOffences = listOf(
         AllConvictedOffences(
           sentenceStartDate = randomDate(),

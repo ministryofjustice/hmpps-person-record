@@ -196,7 +196,6 @@ data class Person(
         lastName = prisoner.lastName.nullIfBlank(),
         dateOfBirth = prisoner.dateOfBirth,
         ethnicityCode = EthnicityCode.fromPrison(prisoner.ethnicity.nullIfBlank()),
-        aliases = prisoner.aliases.map { Alias.from(it) },
         references = references,
         sourceSystem = NOMIS,
         nationalities = nationalities,

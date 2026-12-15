@@ -28,7 +28,6 @@ data class Prisoner(
   @JsonDeserialize(using = CROIdentifierDeserializer::class)
   val cro: CROIdentifier? = null,
   val dateOfBirth: LocalDate,
-  val aliases: List<PrisonerAlias> = emptyList(),
   val identifiers: List<Identifier> = emptyList(),
   val allConvictedOffences: List<AllConvictedOffences>? = emptyList(),
   val gender: String? = null,
