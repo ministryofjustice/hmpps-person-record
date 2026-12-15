@@ -4,11 +4,13 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.cluster.ClusterChanged
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.person.PersonDeleted
 import uk.gov.justice.digital.hmpps.personrecord.service.recluster.ReclusterService
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
+import java.util.UUID
 
 @Component
 class PersonDeletionService(
@@ -23,18 +25,21 @@ class PersonDeletionService(
   @Transactional
   fun processDelete(beforeDelete: (PersonEntity) -> Unit = {}, personCallback: () -> PersonEntity?) = personCallback()?.let { personEntity ->
     val cluster = personEntity.personKey
-    val personsOnCluster = cluster?.personEntities?.filter { it.matchId != personEntity.matchId } ?: emptyList()
     personEntity.deleteClusterIfNoRecordsLeft()
     personEntity.delete(beforeDelete)
     personEntity.deleteFromPersonMatch()
     personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
-    reclusterRemainingPeopleInCluster(personsOnCluster)
-    cluster?.let { cluster ->
-      if (personsOnCluster.isNotEmpty()) {
-        publisher.publishEvent(ClusterChanged(cluster))
-      }
+
+    val personsOnCluster = cluster.getRecordsLeftOnCluster(personEntity.matchId)
+    if (hasRecordsLeftOnCluster(personsOnCluster)) {
+      personsOnCluster!!.forEach { reclusterService.recluster(it) }
+      publisher.publishEvent(ClusterChanged(cluster!!))
     }
   }
+
+  private fun PersonKeyEntity?.getRecordsLeftOnCluster(matchId: UUID) = this?.personEntities?.filter { it.matchId != matchId }
+
+  private fun hasRecordsLeftOnCluster(personsOnCluster: List<PersonEntity>?): Boolean = personsOnCluster?.isNotEmpty() == true
 
   private fun PersonEntity.deleteClusterIfNoRecordsLeft() {
     if (this.personKey?.hasOneRecord() == true) {
@@ -57,9 +62,5 @@ class PersonDeletionService(
       personEntity.delete(beforeDelete)
       personEntity.deletePersonEntityThatWasMergedIntoThisOneRecursively(beforeDelete)
     }
-  }
-
-  private fun reclusterRemainingPeopleInCluster(personsOnCluster: List<PersonEntity>) {
-    personsOnCluster.forEach { reclusterService.recluster(it) }
   }
 }
