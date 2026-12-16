@@ -12,7 +12,7 @@ generic-service:
       SecDefaultAction "phase:2,pass,log,tag:github_team=hmpps-person-record,tag:namespace={{ .Release.Namespace }}"
       # Default is GET HEAD POST OPTIONS so need to include PUT and DELETE
       SecAction "id:900200,phase:1,nolog,pass,t:none,setvar:tx.allowed_methods=GET HEAD POST OPTIONS PUT DELETE"
-      # Free-text fields (comment, comments, description, etc.) can legitimately contain ; ' < etc. so exclude them from injection rules
+      # Free-text fields (comment, comments, description etc.) can legitimately contain semicolons, angle brackets and quotes, so exclude them from injection rules
       SecRuleUpdateTargetByTag "attack-protocol" "!ARGS:/^json\..*(comments?|[dD]escription)$/"
       SecRuleUpdateTargetByTag "attack-rce" "!ARGS:/^json\..*(comments?|[dD]escription)$/"
       SecRuleUpdateTargetByTag "attack-sqli" "!ARGS:/^json\..*(comments?|[dD]escription)$/"
