@@ -9,7 +9,10 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domai
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonCreated
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PrisonPersonUpdated
 import uk.gov.justice.digital.hmpps.personrecord.config.MessagingTestBase
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.NINO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
@@ -20,6 +23,8 @@ import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
 import uk.gov.justice.digital.hmpps.personrecord.test.randomEmail
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
 import uk.gov.justice.digital.hmpps.personrecord.test.randomNationalInsuranceNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
@@ -274,7 +279,12 @@ class PrisonEventListenerIntTest : MessagingTestBase() {
     @Test
     fun `should save record details in event log on update`() {
       val prisonNumber = randomPrisonNumber()
-      val existingPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val existingPerson = createPersonWithNewKey(
+        createRandomPrisonPersonDetails(prisonNumber).copy(
+          aliases = listOf(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+          references = listOf(Reference(IdentifierType.PNC, randomLongPnc()), Reference(IdentifierType.CRO, randomCro())),
+        ),
+      )
       val personDateOfBirth = randomDate()
       val sentenceStartDate = randomDate()
 

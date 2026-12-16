@@ -11,6 +11,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrison
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconPersonMergeResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType.CURRENT
@@ -20,6 +21,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.CALV
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.DRU
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.EODX
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 import java.time.LocalDate
@@ -52,7 +54,7 @@ class SysconSyncPrisonMergeE2ETest(
       val fromPrisonNumber = randomPrisonNumber()
       createPersonKey()
         .addPerson(createRandomPrisonPersonDetails(toPrisonNumber))
-        .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber))
+        .addPerson(createRandomPrisonPersonDetails(fromPrisonNumber).copy(aliases = listOf(Alias(firstName = randomLowerCaseString()))))
       val toPseudonymIdsBeforeMerge = personRepository.findByPrisonNumber(toPrisonNumber)!!.pseudonyms.map { it.updateId }
       val fromAliasToDonate = personRepository.findByPrisonNumber(fromPrisonNumber)!!.getAliases().single()
       stubPrisonResponse(ApiResponseSetup(prisonNumber = toPrisonNumber))
