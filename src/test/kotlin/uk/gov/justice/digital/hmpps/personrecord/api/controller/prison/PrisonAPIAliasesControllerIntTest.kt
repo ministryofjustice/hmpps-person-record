@@ -28,6 +28,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
@@ -36,6 +37,8 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SexCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -58,7 +61,10 @@ class PrisonAPIAliasesControllerIntTest(
 
     @BeforeAll
     fun beforeAll() {
-      val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val person = createPersonWithNewKey(
+        createRandomPrisonPersonDetails(prisonNumber),
+        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+      )
       primaryName = person.getPrimaryName().apply { createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0) }
       alias = person.getAliases().single().apply {
         dateOfBirth = LocalDate.of(1980, 2, 28)
@@ -151,7 +157,10 @@ class PrisonAPIAliasesControllerIntTest(
 
     @BeforeAll
     fun beforeAll() {
-      val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val person = createPersonWithNewKey(
+        createRandomPrisonPersonDetails(prisonNumber),
+        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+      )
       alias = person.getAliases().first().apply {
         dateOfBirth = LocalDate.of(1980, 2, 28)
         titleCode = TitleCode.MR

@@ -18,6 +18,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntit
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
@@ -31,6 +32,8 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_UUID_CREATED
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -76,7 +79,10 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       @Test
       fun `should return isPrimary false and null prison fields for a non prison alias`() {
         val prisonNumber = randomPrisonNumber()
-        val alias = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)).getAliases().first()
+        val alias = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        ).getAliases().first()
         alias.createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0)
         alias.createUserId = "createUserId"
         pseudonymRepository.saveAndFlush(alias)
@@ -359,7 +365,10 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val personEntity = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        )
         val alias = personEntity.getAliases().single()
         val primaryName = personEntity.getPrimaryName()
         val request = prisonPseudonym().copy(
@@ -498,7 +507,10 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val personEntity = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        )
         val alias = personEntity.getAliases().single()
         val primaryName = personEntity.getPrimaryName()
         prisonPseudonymRepository.saveAndFlush(PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN, suffix = PrisonPseudonymSuffix.I))

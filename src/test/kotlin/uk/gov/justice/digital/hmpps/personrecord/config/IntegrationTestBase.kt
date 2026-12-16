@@ -58,6 +58,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.EventLogEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.prison.PrisonReligionEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.review.ReviewEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.AddressRepository
@@ -68,6 +69,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReviewRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
@@ -238,6 +240,13 @@ class IntegrationTestBase {
   internal fun addAddressesToRecord(addresses: List<Address>): PersonEntity.() -> Unit = {
     val addressEntities = addresses.map { AddressEntity.from(it).also { addressEntity -> addressEntity.person = this } }.toMutableList()
     this.addresses.addAll(addressEntities)
+  }
+
+  internal fun addAliasToRecord(alias: Alias): PersonEntity.() -> Unit = addAliasesToRecord(listOf(alias))
+
+  internal fun addAliasesToRecord(aliases: List<Alias>): PersonEntity.() -> Unit = {
+    val pseudonymEntities = aliases.map { PseudonymEntity.aliasFrom(it).also { pseudonymEntity -> pseudonymEntity?.person = this } }.toMutableList().filterNotNull()
+    this.pseudonyms.addAll(pseudonymEntities)
   }
 
   internal fun probationCreateAddress(statusCode: AddressStatusCode = listOf(AddressStatusCode.M, AddressStatusCode.PR).random()): ProbationCreateAddress = ProbationCreateAddress(
