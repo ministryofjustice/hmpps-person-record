@@ -4,6 +4,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.CircularMergeException
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.PersonChangeChecker
@@ -31,19 +32,14 @@ class MergeService(
     childrenToIgnore: Set<KClass<*>> = emptySet(),
   ) {
     updateToPerson(to, person, personChangeChecker, childrenToIgnore)
-    val fromClusterDetail = EventLogClusterDetail.from(from.personKey)
+    val fromPersonCluster = from.personKey
+    val fromClusterDetail = EventLogClusterDetail.from(fromPersonCluster)
     when {
       fromClusterHasOneRecord(from) -> deleteSingleRecordCluster(from)
     }
-    val fromPersonCluster = from.personKey
     merge(from, to, fromClusterDetail, personChangeChecker)
     reclusterService.recluster(to)
-
-    fromPersonCluster?.let { cluster ->
-      if (cluster.personEntities.isNotEmpty()) {
-        publisher.publishEvent(ClusterChanged(cluster))
-      }
-    }
+    fromPersonCluster.publishClusterChangeEventIfRecordsLeftOnCluster()
   }
 
   private fun updateToPerson(to: PersonEntity, person: Person, personChangeChecker: PersonChangeChecker, childrenToIgnore: Set<KClass<*>> = emptySet()) {
@@ -78,6 +74,14 @@ class MergeService(
   private fun PersonEntity.throwIfCircularMerge(to: PersonEntity) {
     if (to.mergedTo == this.id) {
       throw CircularMergeException()
+    }
+  }
+
+  fun PersonKeyEntity?.publishClusterChangeEventIfRecordsLeftOnCluster() {
+    this?.let {
+      if (this.personEntities.isNotEmpty()) {
+        publisher.publishEvent(ClusterChanged(this))
+      }
     }
   }
 
