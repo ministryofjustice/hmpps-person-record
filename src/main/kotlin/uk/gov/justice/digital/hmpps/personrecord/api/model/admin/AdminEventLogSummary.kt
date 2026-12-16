@@ -36,6 +36,7 @@ data class AdminEventLogDetails(
   val sentenceDates: List<String>,
   val overrideMarker: String?,
   val overrideScopes: List<String>,
+  val matchId: String,
 
 ) {
   companion object {
@@ -60,6 +61,7 @@ data class AdminEventLogDetails(
       sentenceDates = eventLogEntity.sentenceDates.map { it.toString() },
       overrideMarker = eventLogEntity.overrideMarker?.toString(),
       overrideScopes = eventLogEntity.overrideScopes.map { it.toString() },
+      matchId = eventLogEntity.matchId.toString(),
     )
   }
 }
