@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
-import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles
+import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_ADMIN_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
 import uk.gov.justice.digital.hmpps.personrecord.api.model.admin.cluster.AdminClusterDetail
 import uk.gov.justice.digital.hmpps.personrecord.api.model.admin.cluster.CompareRecordsDetail
@@ -25,45 +25,45 @@ class ClusterController(
 ) {
 
   @Hidden
-  @PreAuthorize("hasRole('${Roles.PERSON_RECORD_ADMIN_READ_ONLY}')")
+  @PreAuthorize("hasRole('${PERSON_RECORD_ADMIN_READ_ONLY}')")
   @PostMapping("/admin/compare-records")
   suspend fun postCompareRecords(
     @RequestBody matchIds: List<String>,
   ): CompareRecordsDetail = getRecordComparison(matchIds)
 
   @Hidden
-  @PreAuthorize("hasRole('${Roles.PERSON_RECORD_ADMIN_READ_ONLY}')")
+  @PreAuthorize("hasRole('${PERSON_RECORD_ADMIN_READ_ONLY}')")
   @GetMapping("/admin/cluster/{uuid}")
   suspend fun getClusterFromUUID(
-    @PathVariable(name = "uuid") uuid: UUID,
+    @PathVariable uuid: UUID,
   ): AdminClusterDetail = getClusterDetail(uuid.toString()) { personKeyRepository.findByPersonUUID(uuid) }
 
   @Hidden
-  @PreAuthorize("hasRole('${Roles.PERSON_RECORD_ADMIN_READ_ONLY}')")
+  @PreAuthorize("hasRole('${PERSON_RECORD_ADMIN_READ_ONLY}')")
   @GetMapping("/admin/cluster/probation/{crn}")
   suspend fun getClusterFromCRN(
-    @PathVariable(name = "crn") crn: String,
+    @PathVariable crn: String,
   ): AdminClusterDetail = getClusterDetail(crn) { personRepository.findByCrn(crn)?.personKey }
 
   @Hidden
-  @PreAuthorize("hasRole('${Roles.PERSON_RECORD_ADMIN_READ_ONLY}')")
+  @PreAuthorize("hasRole('${PERSON_RECORD_ADMIN_READ_ONLY}')")
   @GetMapping("/admin/cluster/prison/{prisonNumber}")
   suspend fun getClusterFromPrisonNumber(
-    @PathVariable(name = "prisonNumber") prisonNumber: String,
+    @PathVariable prisonNumber: String,
   ): AdminClusterDetail = getClusterDetail(prisonNumber) { personRepository.findByPrisonNumber(prisonNumber)?.personKey }
 
   @Hidden
-  @PreAuthorize("hasRole('${Roles.PERSON_RECORD_ADMIN_READ_ONLY}')")
+  @PreAuthorize("hasRole('${PERSON_RECORD_ADMIN_READ_ONLY}')")
   @GetMapping("/admin/cluster/commonplatform/{defendantId}")
   suspend fun getClusterFromDefendantId(
-    @PathVariable(name = "defendantId") defendantId: String,
+    @PathVariable defendantId: String,
   ): AdminClusterDetail = getClusterDetail(defendantId) { personRepository.findByDefendantId(defendantId)?.personKey }
 
   @Hidden
-  @PreAuthorize("hasRole('${Roles.PERSON_RECORD_ADMIN_READ_ONLY}')")
+  @PreAuthorize("hasRole('${PERSON_RECORD_ADMIN_READ_ONLY}')")
   @GetMapping("/admin/cluster/libra/{cId}")
   suspend fun getClusterFromCId(
-    @PathVariable(name = "cId") cId: String,
+    @PathVariable cId: String,
   ): AdminClusterDetail = getClusterDetail(cId) { personRepository.findByCId(cId)?.personKey }
 
   private fun getRecordComparison(matchIds: List<String>): CompareRecordsDetail {
