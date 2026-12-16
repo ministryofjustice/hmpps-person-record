@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     Domain events published by HMPPS Person Record. This document currently
-    describes the probation address created, updated and deleted events,
+    describes the probation address and record created, updated and deleted events,
     not all published events.
 
 servers:
@@ -29,6 +29,12 @@ components:
       $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-address-updated.yaml
     core-person-record.probation.address.deleted:
       $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-address-deleted.yaml
+    core-person-record.probation.record.created:
+      $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-record-created.yaml
+    core-person-record.probation.record.updated:
+      $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-record-updated.yaml
+    core-person-record.probation.record.deleted:
+      $ref: https://raw.githubusercontent.com/ministryofjustice/hmpps-domain-events/main/spec/schemas/person-record/core-person-record-probation-record-deleted.yaml
 
 channels:
   hmpps-domain-events:
@@ -43,6 +49,12 @@ channels:
         $ref: '#/components/messages/core-person-record.probation.address.updated'
       core-person-record.probation.address.deleted:
         $ref: '#/components/messages/core-person-record.probation.address.deleted'
+      core-person-record.probation.record.created:
+        $ref: '#/components/messages/core-person-record.probation.record.created'
+      core-person-record.probation.record.updated:
+        $ref: '#/components/messages/core-person-record.probation.record.updated'
+      core-person-record.probation.record.deleted:
+        $ref: '#/components/messages/core-person-record.probation.record.deleted'
 
 operations:
   publish-event:
@@ -53,3 +65,6 @@ operations:
       - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.address.created'
       - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.address.updated'
       - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.address.deleted'
+      - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.record.created'
+      - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.record.updated'
+      - $ref: '#/channels/hmpps-domain-events/messages/core-person-record.probation.record.deleted'
