@@ -13,6 +13,7 @@ generic-service:
       # Default is GET HEAD POST OPTIONS so need to include PUT and DELETE
       SecAction "id:900200,phase:1,nolog,pass,t:none,setvar:tx.allowed_methods=GET HEAD POST OPTIONS PUT DELETE"
       # Free-text fields (comment, comments, description, etc.) can legitimately contain ; ' < etc. so exclude them from injection rules
+      SecRuleUpdateTargetByTag "attack-protocol" "!ARGS:/^json\..*(comments?|[dD]escription)$/"
       SecRuleUpdateTargetByTag "attack-rce" "!ARGS:/^json\..*(comments?|[dD]escription)$/"
       SecRuleUpdateTargetByTag "attack-sqli" "!ARGS:/^json\..*(comments?|[dD]escription)$/"
       SecRuleUpdateTargetByTag "attack-xss" "!ARGS:/^json\..*(comments?|[dD]escription)$/"
