@@ -432,6 +432,7 @@ class IntegrationTestBase {
     matchId = randomUUID(),
 
   )
+    .apply(configure)
     .let {
       it.updateChildEntities(person)
       it.personKey = personKeyEntity
