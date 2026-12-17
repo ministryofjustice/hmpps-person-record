@@ -34,10 +34,9 @@ class MergeService(
     val fromPersonCluster = from.personKey
     merge(from, to, personChangeChecker)
     reclusterService.recluster(to)
-    if (fromPersonCluster?.personEntities?.isEmpty() == true) {
-      personKeyDeletionService.deletePersonKey(fromPersonCluster, from)
-    } else {
-      publisher.publishEvent(ClusterChanged(fromPersonCluster!!))
+    when (fromPersonCluster?.personEntities?.isEmpty()) {
+      true -> personKeyDeletionService.deletePersonKey(fromPersonCluster, from)
+      else -> publisher.publishEvent(ClusterChanged(fromPersonCluster!!))
     }
   }
 
