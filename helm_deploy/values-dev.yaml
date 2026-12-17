@@ -15,6 +15,8 @@ generic-service:
       # Free-text fields (comment, comments, description etc.) can legitimately contain semicolons, angle brackets and quotes, so exclude them from injection rules
       SecRuleUpdateTargetByTag "attack-protocol" "!ARGS:/^json\..*comments?$/"
       SecRuleUpdateTargetByTag "attack-protocol" "!ARGS:/^json\..*[dD]escription$/"
+      SecRuleUpdateTargetByTag "attack-lfi" "!ARGS:/^json\..*comments?$/"
+      SecRuleUpdateTargetByTag "attack-lfi" "!ARGS:/^json\..*[dD]escription$/"
       SecRuleUpdateTargetByTag "attack-rce" "!ARGS:/^json\..*comments?$/"
       SecRuleUpdateTargetByTag "attack-rce" "!ARGS:/^json\..*[dD]escription$/"
       SecRuleUpdateTargetByTag "attack-sqli" "!ARGS:/^json\..*comments?$/"
