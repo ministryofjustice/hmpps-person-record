@@ -208,7 +208,7 @@ class IntegrationTestBase {
 
   internal fun createRandomProbationPersonDetails(crn: String = randomCrn()): Person = Person.from(
     createRandomProbationCase(crn),
-  )
+  ).copy(addresses = listOf(Address(postcode = randomPostcode())))
 
   internal fun createRandomProbationCase(crn: String? = randomCrn()): ProbationCase = ProbationCase(
     name = ProbationCaseName(firstName = randomName(), middleNames = randomName(), lastName = randomName()),
@@ -430,9 +430,10 @@ class IntegrationTestBase {
     immigrationStatus = person.immigrationStatus,
     nationalityNotes = person.nationalityNotes,
     matchId = randomUUID(),
+
   )
-    .apply(configure)
     .let {
+      it.updateChildEntities(person)
       it.personKey = personKeyEntity
       personKeyEntity.personEntities.add(it)
       personRepository.save(it)
