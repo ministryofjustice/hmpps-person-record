@@ -38,7 +38,7 @@ dependencies {
 
   annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
-  testImplementation("org.wiremock:wiremock-standalone:3.13.2")
+  testImplementation("org.wiremock:wiremock-standalone:3.13.3")
 
   testImplementation("org.awaitility:awaitility-kotlin:4.4.0")
   testImplementation("org.jmock:jmock:2.13.1")
