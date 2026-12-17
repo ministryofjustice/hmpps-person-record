@@ -430,11 +430,10 @@ class IntegrationTestBase {
     immigrationStatus = person.immigrationStatus,
     nationalityNotes = person.nationalityNotes,
     matchId = randomUUID(),
-
   )
+    .also { it.updateChildEntities(person) }
     .apply(configure)
     .let {
-      it.updateChildEntities(person)
       it.personKey = personKeyEntity
       personKeyEntity.personEntities.add(it)
       personRepository.save(it)
