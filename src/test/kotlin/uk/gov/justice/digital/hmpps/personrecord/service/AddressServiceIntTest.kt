@@ -167,8 +167,6 @@ class AddressServiceIntTest : IntegrationTestBase() {
       val crn = randomCrn()
       val personEntity = createPersonWithNewKey(
         createRandomProbationPersonDetails(crn),
-        configure =
-        addAddressToRecord(Address(postcode = randomPostcode())),
       )
       val addressToDelete = personEntity.addresses.first()
 
