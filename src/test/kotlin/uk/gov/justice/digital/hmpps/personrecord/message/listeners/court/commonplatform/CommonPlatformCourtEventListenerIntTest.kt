@@ -329,6 +329,8 @@ class CommonPlatformCourtEventListenerIntTest : MessagingTestBase() {
     val existingPerson = createPersonWithNewKey(createRandomCommonPlatformPersonDetails(randomDefendantId()))
 
     stubPersonMatchUpsert()
+    stubPersonMatchScores()
+    stubClusterIsValid()
     stubOnePersonMatchAboveFractureThreshold(matchedRecord = existingPerson.matchId)
 
     publishCommonPlatformMessage(
