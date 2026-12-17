@@ -128,6 +128,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import java.util.UUID.randomUUID
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.Name as LibraName
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
@@ -412,9 +413,24 @@ class IntegrationTestBase {
     .apply { mergedTo = mergedToId!! }
     .let(personRepository::saveAndFlush)
 
-  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity.new(
-    person.sourceSystem,
-  ).updatePersonEntity(person) // TODO actually set all the values instead of delegating here
+  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity(
+    sourceSystem = person.sourceSystem,
+    defendantId = person.defendantId,
+    crn = person.crn,
+    prisonNumber = person.prisonNumber,
+    masterDefendantId = person.masterDefendantId,
+    religion = person.religion,
+    cId = person.cId,
+    sexualOrientation = person.sexualOrientation,
+    lastModified = LocalDateTime.now(),
+    dateOfDeath = person.dateOfDeath,
+    genderIdentity = person.genderIdentity,
+    selfDescribedGenderIdentity = person.selfDescribedGenderIdentity,
+    disability = person.disability,
+    immigrationStatus = person.immigrationStatus,
+    nationalityNotes = person.nationalityNotes,
+    matchId = randomUUID(),
+  )
     .apply(configure)
     .let {
       it.personKey = personKeyEntity
