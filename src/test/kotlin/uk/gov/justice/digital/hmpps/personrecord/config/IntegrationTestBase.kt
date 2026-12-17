@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddress
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddressContact
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddressUsage
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionHistory
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionHistory
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.commonplatform.Defendant
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.commonplatform.PersonDefendant
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.commonplatform.PersonDetails
@@ -52,13 +52,13 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Sentences
 import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Value
 import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.AllConvictedOffences
 import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.Prisoner
-import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.PrisonerAlias
 import uk.gov.justice.digital.hmpps.personrecord.extensions.getCROs
 import uk.gov.justice.digital.hmpps.personrecord.extensions.getPNCs
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.EventLogEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.prison.PrisonReligionEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.review.ReviewEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.AddressRepository
@@ -69,6 +69,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReviewRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
@@ -241,6 +242,13 @@ class IntegrationTestBase {
     this.addresses.addAll(addressEntities)
   }
 
+  internal fun addAliasToRecord(alias: Alias): PersonEntity.() -> Unit = addAliasesToRecord(listOf(alias))
+
+  internal fun addAliasesToRecord(aliases: List<Alias>): PersonEntity.() -> Unit = {
+    val pseudonymEntities = aliases.map { PseudonymEntity.aliasFrom(it).also { pseudonymEntity -> pseudonymEntity?.person = this } }.toMutableList().filterNotNull()
+    this.pseudonyms.addAll(pseudonymEntities)
+  }
+
   internal fun probationCreateAddress(statusCode: AddressStatusCode = listOf(AddressStatusCode.M, AddressStatusCode.PR).random()): ProbationCreateAddress = ProbationCreateAddress(
     noFixedAbode = false,
     startDate = randomZonedDateTime(),
@@ -263,19 +271,10 @@ class IntegrationTestBase {
   internal fun createRandomPrisonPersonDetails(prisonNumber: String = randomPrisonNumber()): Person = Person.from(
     Prisoner(
       prisonNumber = prisonNumber,
-      pnc = PNCIdentifier.from(randomLongPnc()),
-      cro = CROIdentifier.from(randomCro()),
       firstName = randomName(),
       middleNames = randomName(),
       lastName = randomName(),
       dateOfBirth = randomDate(),
-      aliases = listOf(
-        PrisonerAlias(
-          firstName = randomName(),
-          middleNames = randomName(),
-          lastName = randomName(),
-        ),
-      ),
       allConvictedOffences = listOf(
         AllConvictedOffences(
           sentenceStartDate = randomDate(),
@@ -318,7 +317,7 @@ class IntegrationTestBase {
     ),
   )
 
-  internal fun createPrisonReligionHistory(code: ReligionCode = randomReligionCode(), current: Boolean = true) = PrisonReligionHistory(
+  internal fun createPrisonReligionHistory(code: ReligionCode = randomReligionCode(), current: Boolean = true) = SyncPrisonReligionHistory(
     nomisReligionId = randomDigit(10),
     changeReasonKnown = randomBoolean(),
     comments = randomName(),

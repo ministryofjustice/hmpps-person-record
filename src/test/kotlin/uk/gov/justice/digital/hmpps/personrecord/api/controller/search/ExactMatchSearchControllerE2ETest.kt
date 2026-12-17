@@ -8,6 +8,8 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ON
 import uk.gov.justice.digital.hmpps.personrecord.api.model.search.ExactMatchSearchRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.search.ExactMatchSearchResponse
 import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
+import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
 import uk.gov.justice.digital.hmpps.personrecord.test.randomName
@@ -53,7 +55,7 @@ class ExactMatchSearchControllerE2ETest : E2ETestBase() {
     fun `should return person id when one exact match found`() {
       val cluster = createPersonKey()
         .addPerson(createRandomProbationPersonDetails())
-        .addPerson(createRandomPrisonPersonDetails())
+        .addPerson(createRandomPrisonPersonDetails().copy(references = listOf(Reference(IdentifierType.PNC, randomLongPnc()))))
 
       val existingPerson = cluster.personEntities.first { it.prisonNumber != null }
 

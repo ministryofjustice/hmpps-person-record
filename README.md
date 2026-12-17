@@ -11,7 +11,7 @@ For any service enquiries / troubleshooting see the [runbook](./runbooks/000-Per
 
 ## Domain events
 
-The [AsyncAPI document](./async-api.yml) describes the probation address created,
+The [AsyncAPI document](./async-api.yml) describes the probation person and address created,
 updated and deleted events published by this service. Note, it does not yet list all
 published events.
 

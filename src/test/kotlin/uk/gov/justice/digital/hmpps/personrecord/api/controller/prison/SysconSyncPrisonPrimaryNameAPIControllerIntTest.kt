@@ -9,8 +9,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.ALIAS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.util.UUID
 
@@ -29,7 +32,10 @@ class SysconSyncPrisonPrimaryNameAPIControllerIntTest(
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val personEntity = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        )
         val oldPrimaryName = personEntity.getPrimaryName()
         val alias = personEntity.getAliases().single()
 
@@ -50,7 +56,10 @@ class SysconSyncPrisonPrimaryNameAPIControllerIntTest(
       @Test
       fun `should do nothing when the alias is already the primary name`() {
         val prisonNumber = randomPrisonNumber()
-        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val personEntity = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        )
         val primaryName = personEntity.getPrimaryName()
         val alias = personEntity.getAliases().single()
 

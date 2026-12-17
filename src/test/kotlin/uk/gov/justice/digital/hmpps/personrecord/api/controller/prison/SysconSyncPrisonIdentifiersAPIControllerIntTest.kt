@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.NomisIdentifierId
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconIdentifiersResponseBody
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
@@ -16,12 +16,15 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.OTHR
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomShortPnc
 import java.time.LocalDateTime
@@ -39,7 +42,10 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
       stubPersonMatchUpsert()
       stubPersonMatchScores()
       val prisonNumber = randomPrisonNumber()
-      val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val personEntity = createPersonWithNewKey(
+        createRandomPrisonPersonDetails(prisonNumber),
+        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+      )
       val alias = personEntity.getAliases().single()
       val originalCreateDateTime = LocalDateTime.of(2019, 6, 1, 9, 30)
       val existingPnc = saveReference(personEntity, PNC, randomLongPnc(), createDateTime = originalCreateDateTime, createUserId = "originalUser")
@@ -79,7 +85,10 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
       stubPersonMatchUpsert()
       stubPersonMatchScores()
       val prisonNumber = randomPrisonNumber()
-      val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val personEntity = createPersonWithNewKey(
+        createRandomPrisonPersonDetails(prisonNumber),
+        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+      )
       saveReference(personEntity, PNC, randomLongPnc())
       saveReference(personEntity, OTHR, "primary", personEntity.getPrimaryName())
 
@@ -95,7 +104,10 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
       stubPersonMatchUpsert()
       stubPersonMatchScores()
       val prisonNumber = randomPrisonNumber()
-      val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val personEntity = createPersonWithNewKey(
+        createRandomPrisonPersonDetails(prisonNumber),
+        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+      )
       val shortPnc = randomShortPnc()
       val cro = randomCro()
 
@@ -121,7 +133,10 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
     @Test
     fun `should create a new identifier rather than move one which belongs to another name`() {
       val prisonNumber = randomPrisonNumber()
-      val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      val personEntity = createPersonWithNewKey(
+        createRandomPrisonPersonDetails(prisonNumber),
+        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+      )
       val primaryNameReference = saveReference(personEntity, OTHR, "primary", personEntity.getPrimaryName())
 
       val response = replaceIdentifiers(
@@ -198,7 +213,7 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
 
   private fun replaceIdentifiers(prisonNumber: String, cprAliasId: String, identifiers: List<PrisonIdentifier>): SysconIdentifiersResponseBody = webTestClient.put()
     .uri(identifiersUrl(prisonNumber, cprAliasId))
-    .bodyValue(PrisonIdentifiersRequest(identifiers))
+    .bodyValue(SyncPrisonIdentifiersRequest(identifiers))
     .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
     .exchange()
     .expectStatus()
@@ -252,7 +267,7 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
     createUserId = "createUserId",
   )
 
-  private fun identifiersRequest() = PrisonIdentifiersRequest(identifiers = listOf(prisonIdentifier(sequence = 1)))
+  private fun identifiersRequest() = SyncPrisonIdentifiersRequest(identifiers = listOf(prisonIdentifier(sequence = 1)))
 
   private fun identifiersUrl(prisonNumber: String, cprAliasId: String = UUID.randomUUID().toString()) = "/syscon-sync/person/$prisonNumber/alias/$cprAliasId/identifiers"
 }

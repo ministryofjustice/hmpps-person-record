@@ -3,7 +3,7 @@ package uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddressUsage
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAddressUsageMapping
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressUsageEntity
@@ -18,7 +18,7 @@ class SyncAddressUsagesHandler(
 ) {
 
   @Transactional
-  fun handleInsert(prisonNumber: String, cprAddressId: String, prisonAddressUsage: PrisonAddressUsage): SysconAddressUsageMapping {
+  fun handleInsert(prisonNumber: String, cprAddressId: String, prisonAddressUsage: SyncPrisonAddressUsage): SysconAddressUsageMapping {
     val addressEntity = addressRepository.findByUpdateId(UUID.fromString(cprAddressId))
       ?: throw ResourceNotFoundException("Address with $cprAddressId not found for person with $prisonNumber")
     val existingUsage = addressEntity.usages.firstOrNull { it.usageCode == prisonAddressUsage.addressUsageCode }
@@ -31,7 +31,7 @@ class SyncAddressUsagesHandler(
   }
 
   @Transactional
-  fun handleUpdate(prisonNumber: String, cprAddressId: String, cprUsageId: String, prisonAddressUsage: PrisonAddressUsage) {
+  fun handleUpdate(prisonNumber: String, cprAddressId: String, cprUsageId: String, prisonAddressUsage: SyncPrisonAddressUsage) {
     val addressUsageEntity = addressUsageRepository.findByUpdateId(UUID.fromString(cprUsageId))
       ?: throw ResourceNotFoundException("AddressUsage with $cprUsageId not found for address with $cprAddressId with person with $prisonNumber")
     val usageCodeAlreadyExists = addressUsageEntity.address?.usages
@@ -51,20 +51,20 @@ class SyncAddressUsagesHandler(
 
   companion object {
 
-    fun Pair<PrisonAddressUsage, AddressUsageEntity>.toMapping() = SysconAddressUsageMapping(
+    fun Pair<SyncPrisonAddressUsage, AddressUsageEntity>.toMapping() = SysconAddressUsageMapping(
       nomisAddressUsageId = first.nomisAddressUsageId!!,
       nomisAddressUsageCode = first.addressUsageCode,
       cprAddressUsageId = second.updateId.toString(),
     )
 
-    private fun AddressUsageEntity.matches(prisonAddressUsage: PrisonAddressUsage) = usageCode == prisonAddressUsage.addressUsageCode &&
+    private fun AddressUsageEntity.matches(prisonAddressUsage: SyncPrisonAddressUsage) = usageCode == prisonAddressUsage.addressUsageCode &&
       active == prisonAddressUsage.isActive &&
       createDateTime == prisonAddressUsage.createDateTime &&
       createUserId == prisonAddressUsage.createUserId &&
       modifyDateTime == prisonAddressUsage.modifyDateTime &&
       modifyUserId == prisonAddressUsage.modifyUserId
 
-    fun AddressUsageEntity.updateFrom(prisonAddressUsage: PrisonAddressUsage) {
+    fun AddressUsageEntity.updateFrom(prisonAddressUsage: SyncPrisonAddressUsage) {
       usageCode = prisonAddressUsage.addressUsageCode
       active = prisonAddressUsage.isActive
       modifyDateTime = prisonAddressUsage.modifyDateTime
@@ -73,7 +73,7 @@ class SyncAddressUsagesHandler(
       createUserId = prisonAddressUsage.createUserId
     }
 
-    fun PrisonAddressUsage.toEntity(addressEntity: AddressEntity) = AddressUsageEntity(
+    fun SyncPrisonAddressUsage.toEntity(addressEntity: AddressEntity) = AddressUsageEntity(
       usageCode = addressUsageCode,
       active = isActive,
       address = addressEntity,

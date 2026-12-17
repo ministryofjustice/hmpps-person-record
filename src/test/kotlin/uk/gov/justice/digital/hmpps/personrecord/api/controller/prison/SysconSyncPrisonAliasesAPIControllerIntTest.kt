@@ -9,15 +9,16 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.NomisIdentifierId
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PrisonPseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PrisonPseudonymRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PseudonymRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
@@ -31,6 +32,8 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_UUID_CREATED
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
+import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -64,7 +67,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
           body = request,
         ).returnResult().responseBody!!.cprAliasId!!
 
-        val responseBody = sendGetRequestAsserted<PrisonAlias>(
+        val responseBody = sendGetRequestAsserted<SyncPrisonAlias>(
           url = aliasUrl(prisonNumber, cprAliasId),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.OK,
@@ -76,12 +79,15 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
       @Test
       fun `should return isPrimary false and null prison fields for a non prison alias`() {
         val prisonNumber = randomPrisonNumber()
-        val alias = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)).getAliases().first()
+        val alias = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        ).getAliases().first()
         alias.createDateTime = LocalDateTime.of(2020, 1, 1, 12, 0)
         alias.createUserId = "createUserId"
         pseudonymRepository.saveAndFlush(alias)
 
-        val responseBody = sendGetRequestAsserted<PrisonAlias>(
+        val responseBody = sendGetRequestAsserted<SyncPrisonAlias>(
           url = aliasUrl(prisonNumber, alias.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.OK,
@@ -359,7 +365,10 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val personEntity = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        )
         val alias = personEntity.getAliases().single()
         val primaryName = personEntity.getPrimaryName()
         val request = prisonPseudonym().copy(
@@ -498,13 +507,16 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val prisonNumber = randomPrisonNumber()
-        val personEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+        val personEntity = createPersonWithNewKey(
+          createRandomPrisonPersonDetails(prisonNumber),
+          configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        )
         val alias = personEntity.getAliases().single()
         val primaryName = personEntity.getPrimaryName()
         prisonPseudonymRepository.saveAndFlush(PrisonPseudonymEntity(pseudonym = alias, nameType = PrisonAliasNameType.CN, suffix = PrisonPseudonymSuffix.I))
         webTestClient.put()
           .uri("${aliasUrl(prisonNumber, alias.updateId.toString())}/identifiers")
-          .bodyValue(PrisonIdentifiersRequest(identifiers = prisonPseudonym().identifiers))
+          .bodyValue(SyncPrisonIdentifiersRequest(identifiers = prisonPseudonym().identifiers))
           .authorised(roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE))
           .exchange()
           .expectStatus()
@@ -688,7 +700,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
     }
   }
 
-  private fun prisonPseudonym() = PrisonAlias(
+  private fun prisonPseudonym() = SyncPrisonAlias(
     nomisOffenderId = 10000L,
     titleCode = TitleCode.MR,
     firstName = "firstName",
@@ -727,12 +739,12 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
 
   companion object {
 
-    fun assertPrisonPseudonymMatches(request: PrisonAlias, entity: PrisonPseudonymEntity) {
+    fun assertPrisonPseudonymMatches(request: SyncPrisonAlias, entity: PrisonPseudonymEntity) {
       assertThat(entity.suffix).isEqualTo(request.suffix)
       assertThat(entity.nameType).isEqualTo(request.nameType)
     }
 
-    fun assertPseudonymMatches(request: PrisonAlias, entity: PseudonymEntity) {
+    fun assertPseudonymMatches(request: SyncPrisonAlias, entity: PseudonymEntity) {
       assertThat(entity.nameType).isEqualTo(if (request.isPrimary) PRIMARY else ALIAS)
       assertThat(entity.titleCode).isEqualTo(request.titleCode)
       assertThat(entity.firstName).isEqualTo(request.firstName)

@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus.NOT_FOUND
 import org.springframework.http.HttpStatus.NO_CONTENT
 import org.springframework.http.HttpStatus.UNAUTHORIZED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonContact
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconContactMapping
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
@@ -62,7 +62,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
 
       @Test
       fun `should return UNAUTHORIZED 401 when role is not set`() {
-        sendGetRequestAsserted<PrisonContact>(
+        sendGetRequestAsserted<SyncPrisonContact>(
           url = getPrisonerContactUrl(randomPrisonNumber(), UUID.randomUUID().toString()),
           roles = emptyList(),
           expectedStatus = UNAUTHORIZED,
@@ -91,7 +91,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
           ),
         )
 
-        val response = sendGetRequestAsserted<PrisonContact>(
+        val response = sendGetRequestAsserted<SyncPrisonContact>(
           url = getPrisonerContactUrl(prisonNumber, contactEntity.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.OK,
@@ -120,7 +120,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
           ),
         )
 
-        val response = sendGetRequestAsserted<PrisonContact>(
+        val response = sendGetRequestAsserted<SyncPrisonContact>(
           url = getPrisonerContactUrl(prisonNumber, contactEntity.updateId.toString()),
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.OK,
@@ -136,7 +136,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class CreatePrisonerContact {
 
-    private val validRequestBody = PrisonContact(
+    private val validRequestBody = SyncPrisonContact(
       nomisContactId = 11000L,
       value = "value",
       type = HOME,
@@ -213,7 +213,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class UpdatePrisonerContact {
 
-    private val validRequestBody = PrisonContact(
+    private val validRequestBody = SyncPrisonContact(
       nomisContactId = 11000L,
       value = "value",
       type = HOME,
@@ -336,7 +336,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class CreatePrisonerAddressContact {
 
-    private val addressContactRequestBody = PrisonContact(
+    private val addressContactRequestBody = SyncPrisonContact(
       nomisContactId = 11000L,
       value = "01234567890",
       type = HOME,
@@ -416,7 +416,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
   @Nested
   inner class UpdatePrisonerAddressContact {
 
-    private val addressContactRequestBody = PrisonContact(
+    private val addressContactRequestBody = SyncPrisonContact(
       nomisContactId = 11000L,
       value = "01234567890",
       type = HOME,
@@ -541,7 +541,7 @@ class SysconSyncPrisonContactsAPIControllerIntTest : WebTestBase() {
   }
 
   companion object {
-    fun assertContactMatches(request: PrisonContact, entity: ContactEntity) = with(entity) {
+    fun assertContactMatches(request: SyncPrisonContact, entity: ContactEntity) = with(entity) {
       assertThat(contactType).isEqualTo(request.type)
       assertThat(contactValue).isEqualTo(request.value)
       assertThat(extension).isEqualTo(request.extension)

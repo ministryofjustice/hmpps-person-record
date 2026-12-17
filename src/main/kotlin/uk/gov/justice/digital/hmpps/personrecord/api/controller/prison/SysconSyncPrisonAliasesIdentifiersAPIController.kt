@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
-import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.security.access.prepost.PreAuthorize
@@ -16,12 +15,11 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.handler.syscon.SyncPersonPseudonymsAndReferencesInsertHandler
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAliasesAndIdentifiersRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAliasesAndIdentifiersRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasesAndIdentifiersResponseBody
 
 @Tag(name = "Syscon Sync")
 @RestController
-@Profile("!prod")
 @PreAuthorize("hasRole('${PERSON_RECORD_SYSCON_SYNC_WRITE}')")
 @RequestMapping(produces = [MediaType.APPLICATION_JSON_VALUE])
 class SysconSyncPrisonAliasesIdentifiersAPIController(
@@ -36,6 +34,6 @@ class SysconSyncPrisonAliasesIdentifiersAPIController(
   @PostMapping("/syscon-sync/aliases-identifiers/{prisonNumber}")
   fun saveAliasesAndIdentifiers(
     @PathVariable prisonNumber: String,
-    @Valid @RequestBody aliasAndIdentifiersRequest: PrisonAliasesAndIdentifiersRequest,
+    @Valid @RequestBody aliasAndIdentifiersRequest: SyncPrisonAliasesAndIdentifiersRequest,
   ): SysconAliasesAndIdentifiersResponseBody = syncPersonPseudonymsAndReferencesInsertHandler.handleInsertForMigration(prisonNumber, aliasAndIdentifiersRequest)
 }

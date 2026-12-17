@@ -7,8 +7,8 @@ import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAddressesContactsMigrationAPIControllerIntTest.Companion.validPrisonAddressesAndContactsRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.prison.SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.Companion.validPrisonPseudoymnAndReferencesRequest
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonMerge
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonMerge
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.response.SysconAliasMapping
 import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Value
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PRISON_PERSON_CREATED
@@ -280,7 +280,7 @@ class PersonDomainEventPublisherE2ETest : E2ETestBase() {
   private fun createPrisonPerson(prisonNumber: String) {
     sendPostRequestAsserted<SysconAliasMapping>(
       url = "/syscon-sync/person/$prisonNumber/alias",
-      body = PrisonAlias(
+      body = SyncPrisonAlias(
         nomisOffenderId = randomNomisId(),
         firstName = randomName(),
         lastName = randomName(),
@@ -294,7 +294,7 @@ class PersonDomainEventPublisherE2ETest : E2ETestBase() {
     )
   }
 
-  private fun validPrisonMerge(fromPrisonNumber: String) = PrisonMerge(
+  private fun validPrisonMerge(fromPrisonNumber: String) = SyncPrisonMerge(
     fromPrisonNumber = fromPrisonNumber,
     toPrisonAliasesAndIdentifiersRequest = validPrisonPseudoymnAndReferencesRequest,
     toPrisonAddressesAndContactsRequest = validPrisonAddressesAndContactsRequest,

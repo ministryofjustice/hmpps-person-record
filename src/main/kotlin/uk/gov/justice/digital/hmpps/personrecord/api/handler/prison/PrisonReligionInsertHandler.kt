@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.ResourceNotFoundException
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionInsertRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionMapping
-import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.PrisonReligionHistory
+import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.historic.SyncPrisonReligionHistory
 import uk.gov.justice.digital.hmpps.personrecord.extensions.nullIfBlank
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.prison.PrisonReligionEntity
@@ -31,7 +31,7 @@ class PrisonReligionInsertHandler(
 
   @Transactional
   fun handleCprInsert(prisonNumber: String, insertRequest: PrisonReligionInsertRequest): PrisonReligionMapping {
-    val prisonReligionHistory = PrisonReligionHistory(
+    val prisonReligionHistory = SyncPrisonReligionHistory(
       nomisReligionId = UUID.randomUUID().toString(),
       religionCode = insertRequest.religionCode,
       changeReasonKnown = !insertRequest.comment.isNullOrBlank(),
@@ -45,11 +45,11 @@ class PrisonReligionInsertHandler(
   }
 
   @Transactional
-  fun handleNomisInsert(prisonNumber: String, prisonReligionHistory: PrisonReligionHistory): PrisonReligionMapping = insertHistory(prisonNumber, prisonReligionHistory, DomainEventSource.NOMIS)
+  fun handleNomisInsert(prisonNumber: String, prisonReligionHistory: SyncPrisonReligionHistory): PrisonReligionMapping = insertHistory(prisonNumber, prisonReligionHistory, DomainEventSource.NOMIS)
 
   private fun insertHistory(
     prisonNumber: String,
-    prisonReligionHistory: PrisonReligionHistory,
+    prisonReligionHistory: SyncPrisonReligionHistory,
     domainEventSource: DomainEventSource,
   ): PrisonReligionMapping {
     val personEntity = personRepository.findByPrisonNumber(prisonNumber) ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
@@ -61,7 +61,7 @@ class PrisonReligionInsertHandler(
 
   private fun savePrisonReligion(
     prisonNumber: String,
-    prisonReligionHistory: PrisonReligionHistory,
+    prisonReligionHistory: SyncPrisonReligionHistory,
     personEntity: PersonEntity,
     domainEventSource: DomainEventSource,
   ): String {

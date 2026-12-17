@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PERSON_RECORD_SYSCON_SYNC_WRITE
-import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonReligionUpdateRequest
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.SyncPrisonReligionUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.config.WebTestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.prison.PrisonReligionEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.prison.PrisonReligionRepository
@@ -102,7 +102,7 @@ class SysconSyncPrisonReligionPutAPIControllerIntTest : WebTestBase() {
     }
   }
 
-  private fun createRandomReligionUpdateRequest() = PrisonReligionUpdateRequest(
+  private fun createRandomReligionUpdateRequest() = SyncPrisonReligionUpdateRequest(
     comments = randomName(),
     modifyDateTime = randomDateTime(),
     modifyUserId = randomName(),
