@@ -95,9 +95,8 @@ class AddressServiceIntTest : IntegrationTestBase() {
       stubPersonMatchScores()
 
       val crn = randomCrn()
-      val initialAddress = Address.from(probationCreateAddress())
-      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn), configure = addAddressToRecord(initialAddress))
-      val addressToCreate = initialAddress.copy(postcode = randomPostcode())
+      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn))
+      val addressToCreate = Address.from(person.addresses.first()).copy(postcode = randomPostcode())
 
       addressService.update(
         addressToCreate,
@@ -126,14 +125,10 @@ class AddressServiceIntTest : IntegrationTestBase() {
     @Test
     fun `should update address and not recluster when no matching fields have changed`() {
       val crn = randomCrn()
-      val initialAddress = Address.from(probationCreateAddress())
       val person = createPersonWithNewKey(
         createRandomProbationPersonDetails(crn),
-        configure = addAddressToRecord(
-          initialAddress,
-        ),
       )
-      val addressToCreate = initialAddress.copy(buildingNumber = randomBuildingNumber())
+      val addressToCreate = Address.from(person.addresses.first()).copy(buildingNumber = randomBuildingNumber())
 
       addressService.update(
         addressToCreate,
