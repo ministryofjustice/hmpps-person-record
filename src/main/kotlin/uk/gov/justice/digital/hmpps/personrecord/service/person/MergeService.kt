@@ -32,9 +32,7 @@ class MergeService(
   ) {
     updateToPerson(to, person, personChangeChecker, childrenToIgnore)
     val fromPersonCluster = from.personKey
-    val fromClusterDetail = EventLogClusterDetail.from(fromPersonCluster)
-
-    merge(from, to, fromClusterDetail, personChangeChecker)
+    merge(from, to, personChangeChecker)
     reclusterService.recluster(to)
     if (fromPersonCluster?.personEntities?.isEmpty() == true) {
       personKeyDeletionService.deletePersonKey(fromPersonCluster, from)
@@ -55,9 +53,9 @@ class MergeService(
   private fun merge(
     from: PersonEntity,
     to: PersonEntity,
-    fromClusterDetail: EventLogClusterDetail,
     personChangeChecker: PersonChangeChecker,
   ) {
+    val fromClusterDetail = EventLogClusterDetail.from(from.personKey)
     from.throwIfCircularMerge(to)
     from.removePersonKeyLink()
     from.mergeTo(to)
