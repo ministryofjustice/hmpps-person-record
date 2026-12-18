@@ -155,14 +155,14 @@ class ReclusterServiceE2ETest : E2ETestBase() {
 
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordACrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordBCrn))
-      val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)?.personKey }
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordBCrn))
       removingCluster.assertClusterStatus(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
 
       val basePersonDataTwo = createRandomProbationCase()
       val recordCCrn = randomCrn()
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
-      val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+      val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)?.personKey }
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordCCrn))
 
