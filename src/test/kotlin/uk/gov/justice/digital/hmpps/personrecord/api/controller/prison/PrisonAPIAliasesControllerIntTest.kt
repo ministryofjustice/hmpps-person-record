@@ -395,7 +395,7 @@ class PrisonAPIAliasesControllerIntTest(
     fun beforeEach() {
       prisonNumber = randomPrisonNumber()
       val person = createPersonWithNewKey(
-        createRandomPrisonPersonDetails(prisonNumber).withAliases(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        createRandomPrisonPersonDetails(prisonNumber)
       )
       primaryName = person.getPrimaryName()
       alias = person.getAliases().first().apply {
