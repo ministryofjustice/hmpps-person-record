@@ -61,7 +61,7 @@ class PrisonAPIAliasesController(
   ): ResponseEntity<PrisonAliasResponse> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
 
   @Operation(
-    description = "Update an existing alias for the prisoner by Prison Number and alias id. Role required is **$PRISON_API_READ_WRITE**. ",
+    description = "Update an existing alias for the prisoner by Prison Number and alias id. Setting nameType to PRIMARY makes this the primary name and sets any other primary name to ALIAS. Role required is **$PRISON_API_READ_WRITE**. ",
     security = [SecurityRequirement(name = "api-role")],
   )
   @PreAuthorize("hasRole('$PRISON_API_READ_WRITE')")
@@ -70,5 +70,5 @@ class PrisonAPIAliasesController(
     @PathVariable(name = "prisonNumber") @Parameter(example = "A1234AA") prisonNumber: String,
     @PathVariable(name = "cprAliasId") @Parameter(description = "The CPR alias id") cprAliasId: String,
     @Valid @RequestBody request: PrisonAliasUpdateRequest,
-  ): ResponseEntity<PrisonAliasResponse> = ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
+  ): PrisonAliasResponse = prisonAliasesHandler.update(prisonNumber, cprAliasId, request)
 }
