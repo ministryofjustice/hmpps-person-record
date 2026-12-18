@@ -227,9 +227,7 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
           "TO_SOURCE_SYSTEM_ID" to toCrn,
         ),
       )
-
-      receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-      receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      receiveDomainEventMessages(listOf(CPR_CLUSTER_CHANGED, CPR_PROBATION_PERSON_MERGED)) // order of publishing is uncertain, usually CPR_PROBATION_PERSON_MERGED first but not always
 
       probationUnmergeEventAndResponseSetup(
         fromCrn,
@@ -269,8 +267,8 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
         ),
       )
 
-      receiveDomainEventMessage(CPR_PROBATION_PERSON_DELETED) as CprPersonDeleted
-      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      val actualDomainEvent = receiveDomainEventMessages(listOf(CPR_CLUSTER_CHANGED, CPR_PROBATION_PERSON_DELETED))
+        .first { it.eventType == CPR_CLUSTER_CHANGED } as CprClusterChanged
       assertThat(actualDomainEvent.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
       assertThat(actualDomainEvent.version).isEqualTo(1)
       assertThat(actualDomainEvent.occurredAt).isNotBlank
