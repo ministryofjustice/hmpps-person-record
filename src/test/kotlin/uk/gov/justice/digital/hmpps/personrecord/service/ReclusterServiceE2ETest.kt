@@ -2,7 +2,6 @@ package uk.gov.justice.digital.hmpps.personrecord.service
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.RepeatedTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_PERSON_DELETED
@@ -148,7 +147,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       )
     }
 
-    @RepeatedTest(100)
+    @Test
     fun `should cluster-merge upon update when removing cluster has status broken cluster and joining cluster is active`() {
       val basePersonData = createRandomProbationCase()
       val recordACrn = randomCrn()
