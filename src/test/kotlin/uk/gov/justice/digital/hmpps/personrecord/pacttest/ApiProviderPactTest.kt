@@ -76,10 +76,7 @@ class ApiProviderPactTest : AbstractApiProviderPactTests() {
   )
 
   private fun createPrisonPersonWithLinkedCommonPlatformPerson(): Map<String, String> {
-    val prisonPerson = createPersonWithNewKey(createRandomPrisonPersonDetails(), configure = {
-      religion =
-        randomReligionCode()
-    })
+    val prisonPerson = createPersonWithNewKey(createRandomPrisonPersonDetails().withReligion(randomReligionCode()))
     prisonPerson.personKey!!.addPerson(createRandomCommonPlatformPersonDetails())
     return mapOf(
       "prisonerNumber" to prisonPerson.prisonNumber!!,
