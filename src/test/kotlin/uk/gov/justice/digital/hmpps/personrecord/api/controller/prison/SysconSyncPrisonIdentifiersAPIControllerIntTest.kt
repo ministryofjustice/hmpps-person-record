@@ -16,15 +16,12 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.OTHR
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
-import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
-import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomShortPnc
 import java.time.LocalDateTime
@@ -44,7 +41,6 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
       val prisonNumber = randomPrisonNumber()
       val personEntity = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
       )
       val alias = personEntity.getAliases().single()
       val originalCreateDateTime = LocalDateTime.of(2019, 6, 1, 9, 30)
@@ -87,7 +83,7 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
       val prisonNumber = randomPrisonNumber()
       val personEntity = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+
       )
       saveReference(personEntity, PNC, randomLongPnc())
       saveReference(personEntity, OTHR, "primary", personEntity.getPrimaryName())
@@ -106,7 +102,7 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
       val prisonNumber = randomPrisonNumber()
       val personEntity = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+
       )
       val shortPnc = randomShortPnc()
       val cro = randomCro()
@@ -135,7 +131,7 @@ class SysconSyncPrisonIdentifiersAPIControllerIntTest(
       val prisonNumber = randomPrisonNumber()
       val personEntity = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+
       )
       val primaryNameReference = saveReference(personEntity, OTHR, "primary", personEntity.getPrimaryName())
 

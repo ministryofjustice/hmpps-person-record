@@ -57,7 +57,6 @@ import uk.gov.justice.digital.hmpps.personrecord.extensions.getPNCs
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.EventLogEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
-import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PseudonymEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.prison.PrisonReligionEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.review.ReviewEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.AddressRepository
@@ -214,6 +213,7 @@ class IntegrationTestBase {
   ).withAddresses(Address(postcode = randomPostcode()))
 
   fun Person.withAddresses(vararg addresses: Address): Person = this.copy(addresses = addresses.toList())
+  fun Person.withAliases(vararg alias: Alias): Person = this.copy(aliases = alias.toList())
 
   internal fun createRandomProbationCase(crn: String? = randomCrn()): ProbationCase = ProbationCase(
     name = ProbationCaseName(firstName = randomName(), middleNames = randomName(), lastName = randomName()),
@@ -240,13 +240,6 @@ class IntegrationTestBase {
     selfDescribedGenderIdentity = randomName(),
     dateOfBirth = randomDate(),
   )
-
-  internal fun addAliasToRecord(alias: Alias): PersonEntity.() -> Unit = addAliasesToRecord(listOf(alias))
-
-  internal fun addAliasesToRecord(aliases: List<Alias>): PersonEntity.() -> Unit = {
-    val pseudonymEntities = aliases.map { PseudonymEntity.aliasFrom(it).also { pseudonymEntity -> pseudonymEntity?.person = this } }.toMutableList().filterNotNull()
-    this.pseudonyms.addAll(pseudonymEntities)
-  }
 
   internal fun probationCreateAddress(statusCode: AddressStatusCode = listOf(AddressStatusCode.M, AddressStatusCode.PR).random()): ProbationCreateAddress = ProbationCreateAddress(
     noFixedAbode = false,
@@ -295,7 +288,7 @@ class IntegrationTestBase {
       ),
     ),
     ethnicityCode = randomPrisonEthnicityCode(),
-  )
+  ).withAliases(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate()))
 
   internal fun createRandomLibraPersonDetails(cId: String = randomCId()): Person = Person.from(LibraHearingEvent(name = LibraName(firstName = randomName(), lastName = randomName()), cId = cId, defendantAddress = uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.Address(postcode = randomPostcode())))
 
