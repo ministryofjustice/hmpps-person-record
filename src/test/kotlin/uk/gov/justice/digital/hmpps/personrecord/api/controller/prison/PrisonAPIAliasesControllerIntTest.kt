@@ -158,8 +158,8 @@ class PrisonAPIAliasesControllerIntTest(
     @BeforeAll
     fun beforeAll() {
       val person = createPersonWithNewKey(
-        createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+        createRandomPrisonPersonDetails(prisonNumber)
+          .withAliases(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
       )
       alias = person.getAliases().first().apply {
         dateOfBirth = LocalDate.of(1980, 2, 28)

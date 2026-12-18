@@ -297,6 +297,8 @@ class IntegrationTestBase {
     ethnicityCode = randomPrisonEthnicityCode(),
   )
 
+  fun Person.withAliases(vararg alias: Alias): Person = this.copy(aliases = alias.toList())
+
   internal fun createRandomLibraPersonDetails(cId: String = randomCId()): Person = Person.from(LibraHearingEvent(name = LibraName(firstName = randomName(), lastName = randomName()), cId = cId, defendantAddress = uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.Address(postcode = randomPostcode())))
 
   internal fun createRandomCommonPlatformPersonDetails(defendantId: String = randomDefendantId()): Person = Person.from(
