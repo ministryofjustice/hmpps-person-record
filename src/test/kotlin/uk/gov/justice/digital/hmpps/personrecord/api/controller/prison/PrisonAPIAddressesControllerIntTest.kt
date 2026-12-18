@@ -170,6 +170,7 @@ class PrisonAPIAddressesControllerIntTest(
         assertThat(created.county).isEqualTo("Merseyside")
         assertThat(created.countryCode).isEqualTo(CountryCode.ENG.name)
         assertThat(created.postcode).isEqualTo("LI1 5TH")
+        assertThat(created.uprn).isEqualTo("100120991537")
         assertThat(created.status.code).isEqualTo(M.name)
         assertThat(created.noFixedAbode).isFalse()
         assertThat(created.startDate).isEqualTo("2020-01-01")
@@ -353,6 +354,7 @@ class PrisonAPIAddressesControllerIntTest(
       county = "Merseyside",
       countryCode = CountryCode.ENG,
       postcode = "LI1 5TH",
+      uprn = "100120991537",
       statusCode = M,
       noFixedAbode = false,
       startDate = LocalDate.of(2020, 1, 1),

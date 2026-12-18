@@ -72,8 +72,7 @@ class ApiProviderPactTest : AbstractApiProviderPactTests() {
   }
 
   private fun createProbationPersonWithAddress() = createPersonWithNewKey(
-    createRandomProbationPersonDetails(),
-    configure = addAddressToRecord(buildProbationAddress()),
+    createRandomProbationPersonDetails(randomCrn(), listOf(buildProbationAddress())),
   )
 
   private fun createPrisonPersonWithLinkedCommonPlatformPerson(): Map<String, String> {

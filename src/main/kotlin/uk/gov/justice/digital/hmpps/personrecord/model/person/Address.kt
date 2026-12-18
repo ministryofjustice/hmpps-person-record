@@ -155,6 +155,7 @@ data class Address(
       startDate = address.startDate.toUkZonedDateTime(),
       endDate = address.endDate?.toUkZonedDateTime(),
       postcode = address.postcode,
+      uprn = address.uprn,
       subBuildingName = address.subBuildingName,
       buildingName = address.buildingName,
       thoroughfareName = address.thoroughfareName,

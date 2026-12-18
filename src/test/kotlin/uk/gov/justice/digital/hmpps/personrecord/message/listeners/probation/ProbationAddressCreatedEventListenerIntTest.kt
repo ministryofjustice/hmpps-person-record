@@ -30,8 +30,7 @@ class ProbationAddressCreatedEventListenerIntTest : ProbationEventListenerTestBa
   fun `consuming address created event - address with delius address id already exists - updates address`() {
     val originalProbationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(),
-      configure = addAddressToRecord(Address.from(originalProbationAddress)!!),
+      createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(originalProbationAddress)!!)),
     )
     val addressEntityBeforeCreateEvent = personEntity.addresses.first()
 
@@ -55,7 +54,7 @@ class ProbationAddressCreatedEventListenerIntTest : ProbationEventListenerTestBa
   @Test
   fun `consuming address created event - address not retrieved from probation - does not save address`(output: CapturedOutput) {
     val probationAddress = randomProbationAddress()
-    val cprPerson = createPersonWithNewKey(createRandomProbationPersonDetails())
+    val cprPerson = createPersonWithNewKey(createRandomProbationPersonDetails(addresses = emptyList()))
 
     stubGetProbationAddress(probationAddress, status = 404)
     publishProbationAddressCreatedEvent(cprPerson.crn, null, probationAddress.deliusAddressId, DELIUS)
@@ -69,7 +68,7 @@ class ProbationAddressCreatedEventListenerIntTest : ProbationEventListenerTestBa
   @Test
   fun `consuming address created event - initial 404 from probation but retry succeeds - saves the address`() {
     val probationAddress = randomProbationAddress()
-    val cprPerson = createPersonWithNewKey(createRandomProbationPersonDetails())
+    val cprPerson = createPersonWithNewKey(createRandomProbationPersonDetails(addresses = emptyList()))
 
     stubPersonMatchUpsert()
     stubPersonMatchScores()
