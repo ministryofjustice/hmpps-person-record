@@ -3,9 +3,7 @@ package uk.gov.justice.digital.hmpps.personrecord.message.listeners.sas
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import uk.gov.justice.digital.hmpps.personrecord.message.listeners.probation.ProbationEventListenerTestBase
-import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.CPR
-import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import java.util.UUID
 
 class SasAddressDeletedEventListenerIntTest : ProbationEventListenerTestBase() {
@@ -14,7 +12,6 @@ class SasAddressDeletedEventListenerIntTest : ProbationEventListenerTestBase() {
   fun `consume sas delete event - address exists - deletes address`() {
     val personEntity = createPersonWithNewKey(
       createRandomProbationPersonDetails(),
-      configure = addAddressToRecord(Address(postcode = randomPostcode())),
     )
 
     stubPersonMatchUpsert()
@@ -33,7 +30,6 @@ class SasAddressDeletedEventListenerIntTest : ProbationEventListenerTestBase() {
   fun `consume sas delete event - cpr address does not exist - does not push message to dlq`() {
     val personEntity = createPersonWithNewKey(
       createRandomProbationPersonDetails(),
-      configure = addAddressToRecord(Address(postcode = randomPostcode())),
     )
 
     publishSasAddressDeletedEvent(UUID.randomUUID())

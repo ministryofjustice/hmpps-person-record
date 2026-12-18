@@ -23,7 +23,6 @@ class SasAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBase() {
       val deliusAddressId = randomDeliusAddressId()
       val existingPersonEntity = createPersonWithNewKey(
         createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode())),
       )
       val crn = existingPersonEntity.crn
       val existingAddressEntity = existingPersonEntity.addresses.first()

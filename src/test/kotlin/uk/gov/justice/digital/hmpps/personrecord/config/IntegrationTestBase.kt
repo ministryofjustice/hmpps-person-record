@@ -81,12 +81,17 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType.CU
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType.HISTORIC
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.ADV
+import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.DELIUS
+import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusReasonType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType.ACTIVE
 import uk.gov.justice.digital.hmpps.personrecord.model.types.review.ClusterType
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.person.OverrideService
+import uk.gov.justice.digital.hmpps.personrecord.service.person.fieldsToUpdate
+import uk.gov.justice.digital.hmpps.personrecord.service.person.fieldsToUpdatePrison
+import uk.gov.justice.digital.hmpps.personrecord.service.person.fieldsToUpdateProbation
 import uk.gov.justice.digital.hmpps.personrecord.service.person.updatePersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 import uk.gov.justice.digital.hmpps.personrecord.telemetry.TelemetryTestRepository
@@ -205,9 +210,9 @@ class IntegrationTestBase {
 
   fun probationUrl(crn: String) = "/probation-cases/$crn"
 
-  internal fun createRandomProbationPersonDetails(crn: String = randomCrn()): Person = Person.from(
+  internal fun createRandomProbationPersonDetails(crn: String = randomCrn(), addresses: List<Address> = listOf(Address(postcode = randomPostcode()))): Person = Person.from(
     createRandomProbationCase(crn),
-  )
+  ).copy(addresses = addresses)
 
   internal fun createRandomProbationCase(crn: String? = randomCrn()): ProbationCase = ProbationCase(
     name = ProbationCaseName(firstName = randomName(), middleNames = randomName(), lastName = randomName()),
@@ -413,8 +418,14 @@ class IntegrationTestBase {
     .let(personRepository::saveAndFlush)
 
   internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity.new(
-    person.sourceSystem,
-  ).updatePersonEntity(person) // TODO actually set all the values instead of delegating here
+    sourceSystemType = person.sourceSystem,
+  ).apply {
+    when (this.sourceSystem) {
+      NOMIS -> fieldsToUpdatePrison(person)
+      DELIUS -> fieldsToUpdateProbation(person, emptySet())
+      else -> fieldsToUpdate(person)
+    }
+  }
     .apply(configure)
     .let {
       it.personKey = personKeyEntity

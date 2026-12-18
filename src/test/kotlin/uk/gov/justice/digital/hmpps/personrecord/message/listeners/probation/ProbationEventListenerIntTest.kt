@@ -273,7 +273,6 @@ class ProbationEventListenerIntTest : ProbationEventListenerTestBase() {
     fun `should not update addresses when updating person level data`() {
       val personEntity = createPersonWithNewKey(
         createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode())),
       )
       val addressEntityBeforePersonUpdatedEvent = personEntity.addresses.first()
 

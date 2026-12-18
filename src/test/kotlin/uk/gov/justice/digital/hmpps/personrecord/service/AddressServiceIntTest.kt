@@ -96,7 +96,7 @@ class AddressServiceIntTest : IntegrationTestBase() {
 
       val crn = randomCrn()
       val initialAddress = Address.from(probationCreateAddress())
-      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn), configure = addAddressToRecord(initialAddress))
+      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn, listOf(initialAddress)))
       val addressToCreate = initialAddress.copy(postcode = randomPostcode())
 
       addressService.update(
@@ -128,13 +128,9 @@ class AddressServiceIntTest : IntegrationTestBase() {
       val crn = randomCrn()
       val initialAddress = Address.from(probationCreateAddress())
       val person = createPersonWithNewKey(
-        createRandomProbationPersonDetails(crn),
-        configure = addAddressToRecord(
-          initialAddress,
-        ),
+        createRandomProbationPersonDetails(crn, listOf(initialAddress)),
       )
       val addressToCreate = initialAddress.copy(buildingNumber = randomBuildingNumber())
-
       addressService.update(
         addressToCreate,
         DomainEventSource.DELIUS,
@@ -167,8 +163,6 @@ class AddressServiceIntTest : IntegrationTestBase() {
       val crn = randomCrn()
       val personEntity = createPersonWithNewKey(
         createRandomProbationPersonDetails(crn),
-        configure =
-        addAddressToRecord(Address(postcode = randomPostcode())),
       )
       val addressToDelete = personEntity.addresses.first()
 
