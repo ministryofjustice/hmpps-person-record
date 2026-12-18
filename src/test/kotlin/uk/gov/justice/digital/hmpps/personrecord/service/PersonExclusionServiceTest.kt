@@ -111,7 +111,7 @@ class PersonExclusionServiceTest : IntegrationTestBase() {
   @Test
   fun `already in passive state - no update to person record`() {
     val prisonNumberOne = randomPrisonNumber()
-    val originalPersonEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumberOne)) { markAsPassive() }
+    val originalPersonEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumberOne)).setPassive()
     val originalPersonKeyEntity = originalPersonEntity.personKey!!
 
     personExclusionService.exclude { personRepository.findByPrisonNumber(prisonNumberOne) }

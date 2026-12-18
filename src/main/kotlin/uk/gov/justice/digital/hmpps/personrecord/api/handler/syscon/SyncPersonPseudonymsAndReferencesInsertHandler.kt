@@ -96,13 +96,13 @@ class SyncPersonPseudonymsAndReferencesInsertHandler(
       val identifierMappings = pseudonym.identifiers.zip(referenceEntities).map { it.toMapping() }
 
       SysconAliasMapping(
-        nomisOffenderId = pseudonym.nomisOffenderId,
+        nomisOffenderId = pseudonym.nomisOffenderId!!,
         cprAliasId = pseudonymEntity.updateId.toString(),
         identifierMappings = identifierMappings,
       )
     }
     // Hibernate cascade deletes. Therefore, we can only remove entities at the end
-    personEntity.removeAllPseudonymsBut(mappings.map { it.cprAliasId!! })
+    personEntity.removeAllPseudonymsBut(mappings.map { it.cprAliasId })
     personEntity.removeAllReferencesBut(mappings.flatMap { it.identifierMappings }.map { it.cprIdentifierId })
     return mappings
   }

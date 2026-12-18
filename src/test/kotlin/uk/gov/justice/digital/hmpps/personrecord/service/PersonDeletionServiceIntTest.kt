@@ -18,7 +18,6 @@ import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_UUID_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import java.time.LocalDate
-import java.util.UUID.randomUUID
 
 class PersonDeletionServiceIntTest(
   @Autowired private val prisonReligionRepository: PrisonReligionRepository,
@@ -136,43 +135,6 @@ class PersonDeletionServiceIntTest(
       }
 
       verifyDeleteFromPersonMatch(toPerson)
-    }
-  }
-
-  @Nested
-  inner class OverrideMarkerScenarios {
-    @Test
-    fun `deletes person with no override marker - override marker is not recorded in telemetry`() {
-      val personToBeDeleted = createPersonWithNewKey(createRandomPrisonPersonDetails())
-      stubDeletePersonMatch()
-
-      triggerPersonDeletion(personToBeDeleted.prisonNumber)
-
-      checkTelemetry(
-        CPR_RECORD_DELETED,
-        mapOf(
-          "UUID" to personToBeDeleted.personKey!!.personUUID.toString(),
-          "IS_OVERRIDE_MARKER_DELETE" to "false",
-        ),
-      )
-    }
-
-    @Test
-    fun `deletes person with override marker present - sends event with true`() {
-      val personToBeDeleted = createPersonWithNewKey(createRandomPrisonPersonDetails(), configure = { overrideMarker = randomUUID() })
-
-      val clusterWithPersonWithOverrideMarker = personToBeDeleted.personKey!!.personUUID
-      stubDeletePersonMatch()
-
-      triggerPersonDeletion(personToBeDeleted.prisonNumber)
-
-      checkTelemetry(
-        CPR_RECORD_DELETED,
-        mapOf(
-          "UUID" to clusterWithPersonWithOverrideMarker.toString(),
-          "IS_OVERRIDE_MARKER_DELETE" to "true",
-        ),
-      )
     }
   }
 

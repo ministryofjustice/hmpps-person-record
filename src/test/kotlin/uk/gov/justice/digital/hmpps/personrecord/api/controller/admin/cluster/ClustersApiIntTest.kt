@@ -12,7 +12,6 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.DE
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.LIBRA
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
-import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType.ACTIVE
 
 class ClustersApiIntTest : WebTestBase() {
 
@@ -55,7 +54,7 @@ class ClustersApiIntTest : WebTestBase() {
 
   @Test
   fun `should not return clusters that are not NEEDS ATTENTION`() {
-    createPersonWithNewKey(createRandomProbationPersonDetails(), status = ACTIVE)
+    createPersonWithNewKey(createRandomProbationPersonDetails())
 
     val responseType = object : ParameterizedTypeReference<PaginatedResponse<AdminCluster>>() {}
     val response = webTestClient.get()

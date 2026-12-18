@@ -60,9 +60,8 @@ class SysconSyncPrisonReligionPostAPIControllerIntTest(
     fun `person has existing current prison religion - saves new prison religion - updates current religion`() {
       val prisonNumber = randomPrisonNumber()
       val existingReligionEntity = PrisonReligionEntity.from(prisonNumber, createPrisonReligionHistory())
-      val personEntityWithCurrentReligion = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber), configure = { religion = existingReligionEntity.code })
+      createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber).withReligion(existingReligionEntity.code))
       prisonReligionRepository.save(existingReligionEntity)
-      personRepository.saveAndFlush(personEntityWithCurrentReligion)
 
       val requestBody = createPrisonReligionHistory().copy(startDate = existingReligionEntity.startDate.plusDays(1))
       sendPostRequestAsserted<Unit>(
@@ -73,7 +72,7 @@ class SysconSyncPrisonReligionPostAPIControllerIntTest(
       )
 
       val actualPersonEntity = personRepository.findByPrisonNumber(prisonNumber) ?: fail("No person found with id $prisonNumber")
-      assertThat(actualPersonEntity.religion).isEqualTo(actualPersonEntity.religion)
+      assertThat(requestBody.religionCode).isEqualTo(actualPersonEntity.religion)
 
       val actualPrisonReligionEntities = prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(prisonNumber)
       assertThat(actualPrisonReligionEntities).hasSize(2)

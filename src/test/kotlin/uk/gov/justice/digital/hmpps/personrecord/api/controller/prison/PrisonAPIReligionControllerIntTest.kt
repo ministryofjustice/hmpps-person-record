@@ -265,9 +265,8 @@ class PrisonAPIReligionControllerIntTest : WebTestBase() {
           prisonNumber,
           createPrisonReligionHistory(code = HUM).copy(endDate = null),
         )
-        val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber), configure = { religion = existingReligion.code })
+        createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber).withReligion(existingReligion.code))
         prisonReligionRepository.save(existingReligion)
-        personRepository.saveAndFlush(person)
         val request = PrisonReligionInsertRequest(religionCode = BAHA, comment = "Requested update", userId = "TEST")
 
         sendPutRequestAsserted<Unit>(

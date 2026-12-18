@@ -171,7 +171,7 @@ class PersonServiceIntTest : IntegrationTestBase() {
   @Test
   fun `should not save to person match or recluster passive records on update`() {
     val prisonNumber = randomPrisonNumber()
-    val originalEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)) { markAsPassive() }
+    val originalEntity = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber)).setPassive()
     val originalCluster = originalEntity.personKey
 
     val updatedPerson = Person.from(originalEntity).copy(firstName = randomName())

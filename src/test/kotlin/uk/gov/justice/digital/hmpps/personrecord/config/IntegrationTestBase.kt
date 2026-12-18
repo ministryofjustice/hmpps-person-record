@@ -79,17 +79,12 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType.CU
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonRecordType.HISTORIC
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.ReligionCode.ADV
-import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.DELIUS
-import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType.NOMIS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusReasonType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType.ACTIVE
 import uk.gov.justice.digital.hmpps.personrecord.model.types.review.ClusterType
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.person.OverrideService
-import uk.gov.justice.digital.hmpps.personrecord.service.person.fieldsToUpdate
-import uk.gov.justice.digital.hmpps.personrecord.service.person.fieldsToUpdatePrison
-import uk.gov.justice.digital.hmpps.personrecord.service.person.fieldsToUpdateProbation
 import uk.gov.justice.digital.hmpps.personrecord.service.person.updatePersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
 import uk.gov.justice.digital.hmpps.personrecord.telemetry.TelemetryTestRepository
@@ -214,6 +209,7 @@ class IntegrationTestBase {
 
   fun Person.withAddresses(vararg addresses: Address): Person = this.copy(addresses = addresses.toList())
   fun Person.withAliases(vararg alias: Alias): Person = this.copy(aliases = alias.toList())
+  fun Person.withReligion(religionCode: ReligionCode): Person = this.copy(religion = religionCode)
 
   internal fun createRandomProbationCase(crn: String? = randomCrn()): ProbationCase = ProbationCase(
     name = ProbationCaseName(firstName = randomName(), middleNames = randomName(), lastName = randomName()),
@@ -396,7 +392,14 @@ class IntegrationTestBase {
 
   internal fun PersonKeyEntity.addPerson(person: Person): PersonKeyEntity = createPerson(person, this).personKey!!
 
-  internal fun createPersonWithNewKey(person: Person, status: UUIDStatusType = ACTIVE, reason: UUIDStatusReasonType? = null, configure: PersonEntity.() -> Unit = {}): PersonEntity = createPerson(person, createPersonKey(status, reason), configure)
+  internal fun createPersonWithNewKey(
+    person: Person,
+    status: UUIDStatusType = ACTIVE,
+    reason: UUIDStatusReasonType? = null,
+  ): PersonEntity = createPerson(
+    person,
+    createPersonKey(status, reason),
+  )
 
   internal fun createMergedPerson(person: Person, mergedToId: Long?): PersonEntity = PersonEntity.new(
     person.sourceSystem,
@@ -404,16 +407,26 @@ class IntegrationTestBase {
     .apply { mergedTo = mergedToId!! }
     .let(personRepository::saveAndFlush)
 
-  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity.new(
-    sourceSystemType = person.sourceSystem,
-  ).apply {
-    when (this.sourceSystem) {
-      NOMIS -> fieldsToUpdatePrison(person)
-      DELIUS -> fieldsToUpdateProbation(person, emptySet())
-      else -> fieldsToUpdate(person)
-    }
+  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity): PersonEntity = PersonEntity(
+    sourceSystem = person.sourceSystem,
+    defendantId = person.defendantId,
+    crn = person.crn,
+    prisonNumber = person.prisonNumber,
+    masterDefendantId = person.masterDefendantId,
+    religion = person.religion,
+    cId = person.cId,
+    sexualOrientation = person.sexualOrientation,
+    lastModified = LocalDateTime.now(),
+    dateOfDeath = person.dateOfDeath,
+    genderIdentity = person.genderIdentity,
+    selfDescribedGenderIdentity = person.selfDescribedGenderIdentity,
+    disability = person.disability,
+    immigrationStatus = person.immigrationStatus,
+    nationalityNotes = person.nationalityNotes,
+    matchId = UUID.randomUUID(),
+  ).also {
+    it.updateChildEntities(person)
   }
-    .apply(configure)
     .let {
       it.personKey = personKeyEntity
       personKeyEntity.personEntities.add(it)
@@ -717,6 +730,11 @@ class IntegrationTestBase {
   fun PersonEntity.getCro(): String? = this.references.getCROs().firstOrNull()
   fun Person.getPnc(): String? = this.references.getType(PNC).first().identifierValue
   fun PersonEntity.getPnc(): String? = this.references.getPNCs().firstOrNull()
+
+  fun PersonEntity.setPassive(): PersonEntity {
+    this.markAsPassive()
+    return personRepository.save(this)
+  }
 
   private fun PersonEntity.intersectScopes(personEntity: PersonEntity): Set<UUID> {
     val thisPersonScopes = personRepository.findByMatchId(this.matchId)?.overrideScopes?.map { it.scope }?.toSet() ?: emptySet()
