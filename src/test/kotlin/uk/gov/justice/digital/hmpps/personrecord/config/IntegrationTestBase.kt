@@ -405,14 +405,25 @@ class IntegrationTestBase {
     .apply { mergedTo = mergedToId!! }
     .let(personRepository::saveAndFlush)
 
-  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity.new(
-    sourceSystemType = person.sourceSystem,
-  ).apply {
-    when (this.sourceSystem) {
-      NOMIS -> fieldsToUpdatePrison(person)
-      DELIUS -> fieldsToUpdateProbation(person, emptySet())
-      else -> fieldsToUpdate(person)
-    }
+  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity(
+    sourceSystem = person.sourceSystem,
+    defendantId = person.defendantId,
+    crn = person.crn,
+    prisonNumber = person.prisonNumber,
+    masterDefendantId = person.masterDefendantId,
+    religion = person.religion,
+    cId = person.cId,
+    sexualOrientation = person.sexualOrientation,
+    lastModified = LocalDateTime.now(),
+    dateOfDeath = person.dateOfDeath,
+    genderIdentity = person.genderIdentity,
+    selfDescribedGenderIdentity = person.selfDescribedGenderIdentity,
+    disability = person.disability,
+    immigrationStatus = person.immigrationStatus,
+    nationalityNotes = person.nationalityNotes,
+    matchId = UUID.randomUUID()
+  ).also {
+    it.updateChildEntities(person)
   }
     .apply(configure)
     .let {

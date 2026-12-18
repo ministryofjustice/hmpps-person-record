@@ -72,7 +72,7 @@ class SysconSyncPrisonReligionPostAPIControllerIntTest(
       )
 
       val actualPersonEntity = personRepository.findByPrisonNumber(prisonNumber) ?: fail("No person found with id $prisonNumber")
-      assertThat(actualPersonEntity.religion).isEqualTo(actualPersonEntity.religion)
+      assertThat(requestBody.religionCode).isEqualTo(actualPersonEntity.religion)
 
       val actualPrisonReligionEntities = prisonReligionRepository.findByPrisonNumberOrderByStartDateDescCreateDateTimeDesc(prisonNumber)
       assertThat(actualPrisonReligionEntities).hasSize(2)
