@@ -51,10 +51,7 @@ class SasAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBase() {
 
     @Test
     fun `address not returned from sas - pushes event to dead letter queue`() {
-      val existingPersonEntity = createPersonWithNewKey(
-        createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode())),
-      )
+      val existingPersonEntity = createPersonWithNewKey(createRandomProbationPersonDetails())
       val existingAddressEntity = existingPersonEntity.addresses.first()
 
       stubGetRequestToSas(status = 404)
@@ -70,10 +67,7 @@ class SasAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBase() {
 
     @Test
     fun `cpr address does not exist - pushed to dead letter queue`() {
-      val existingPersonEntity = createPersonWithNewKey(
-        createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode())),
-      )
+      val existingPersonEntity = createPersonWithNewKey(createRandomProbationPersonDetails())
 
       val sasCallbackResponse = createSasAddressGetResponse(existingPersonEntity.crn, AddressEntity.from(Address(postcode = randomPostcode())))
 
@@ -88,10 +82,7 @@ class SasAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBase() {
 
     @Test
     fun `cpr person does not exist - pushes to dead letter queue`() {
-      val existingPersonEntity = createPersonWithNewKey(
-        createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode())),
-      )
+      val existingPersonEntity = createPersonWithNewKey(createRandomProbationPersonDetails())
       val existingAddressEntity = existingPersonEntity.addresses.first()
 
       val nonExistingPersonCrn = randomCrn()

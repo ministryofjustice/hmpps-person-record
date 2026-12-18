@@ -129,8 +129,7 @@ class EventLogApiIntTest : WebTestBase() {
             Sentences(sentenceDate = LocalDate.of(1980, 1, 1)),
           ),
         ),
-      ),
-      configure = addAddressesToRecord(listOf(Address(postcode = "ZX1 1AB"), Address(postcode = "AB1 2BC"), Address(postcode = "ZX1 1AB"))),
+      ).withAddresses(Address(postcode = "ZX1 1AB"), Address(postcode = "AB1 2BC"), Address(postcode = "ZX1 1AB")),
     )
 
     eventLogService.logEvent(RecordEventLog(CPR_RECORD_CREATED, personEntity))
