@@ -162,8 +162,7 @@ class ProbationAPIControllerE2ETest : E2ETestBase() {
               Reference(identifierType = PNC, identifierValue = pnc),
               Reference(identifierType = CRO, identifierValue = cro),
             ),
-          ),
-          configure = addAddressToRecord(
+          ).withAddresses(
             Address(
               noFixedAbode = noFixedAbode,
               startDate = startDateTime,
