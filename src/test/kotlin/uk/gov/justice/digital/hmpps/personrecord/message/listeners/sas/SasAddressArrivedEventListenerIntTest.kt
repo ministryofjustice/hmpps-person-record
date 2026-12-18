@@ -91,8 +91,7 @@ class SasAddressArrivedEventListenerIntTest : ProbationEventListenerTestBase() {
     @Test
     fun `arrival update is for existing main address - keeps address as main`() {
       val personEntity = createPersonWithNewKey(
-        createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode(), statusCode = M, deliusAddressId = randomDeliusAddressId())),
+        createRandomProbationPersonDetails(randomCrn(), Address(postcode = randomPostcode(), statusCode = M, deliusAddressId = randomDeliusAddressId())),
       )
       val originalMainAddress = personEntity.addresses.first()
 
@@ -147,8 +146,7 @@ class SasAddressArrivedEventListenerIntTest : ProbationEventListenerTestBase() {
     @Test
     fun `address not returned from sas - pushes event to dead letter queue`() {
       val personEntity = createPersonWithNewKey(
-        createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode(), statusCode = P)),
+        createRandomProbationPersonDetails(randomCrn(), Address(postcode = randomPostcode(), statusCode = P)),
       )
 
       stubGetRequestToSas(null, status = 404)
@@ -164,8 +162,7 @@ class SasAddressArrivedEventListenerIntTest : ProbationEventListenerTestBase() {
     @Test
     fun `cpr address does not exist - pushed to dead letter queue`() {
       val personEntity = createPersonWithNewKey(
-        createRandomProbationPersonDetails(),
-        configure = addAddressToRecord(Address(postcode = randomPostcode(), statusCode = P)),
+        createRandomProbationPersonDetails(randomCrn(), Address(postcode = randomPostcode(), statusCode = P)),
       )
 
       val wrongCprAddressId = randomUUID()
