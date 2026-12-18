@@ -48,7 +48,7 @@ class PersonExclusionControllerTest : WebTestBase() {
   @Test
   fun `person already in passive state - returns OK`() {
     val prisonNumberOne = randomPrisonNumber()
-    createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumberOne)) { markAsPassive() }
+    createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumberOne)).setPassive()
 
     webTestClient
       .post()

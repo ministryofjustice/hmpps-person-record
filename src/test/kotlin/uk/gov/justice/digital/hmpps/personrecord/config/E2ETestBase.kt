@@ -35,8 +35,8 @@ class E2ETestBase : MessagingTestBase() {
   @Autowired
   private lateinit var personMatchService: PersonMatchService
 
-  override fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit): PersonEntity {
-    val personEntity = super.createPerson(person, personKeyEntity, configure)
+  override fun createPerson(person: Person, personKeyEntity: PersonKeyEntity): PersonEntity {
+    val personEntity = super.createPerson(person, personKeyEntity)
     personMatchService.saveToPersonMatch(personEntity)
     return personEntity
   }
