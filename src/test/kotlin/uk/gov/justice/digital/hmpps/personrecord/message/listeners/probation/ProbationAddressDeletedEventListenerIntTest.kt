@@ -13,7 +13,7 @@ class ProbationAddressDeletedEventListenerIntTest : ProbationEventListenerTestBa
   fun `consuming address deleted event - deletes address`() {
     val probationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(probationAddress)!!)),
+      createRandomProbationPersonDetails().withAddresses(Address.from(probationAddress)!!),
     )
     val addressEntity = personEntity.addresses.first()
 
@@ -32,7 +32,7 @@ class ProbationAddressDeletedEventListenerIntTest : ProbationEventListenerTestBa
   fun `consuming address deleted event - person with crn does not exist - still deletes address`() {
     val probationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(probationAddress)!!)),
+      createRandomProbationPersonDetails().withAddresses(Address.from(probationAddress)!!),
     )
     val addressEntity = personEntity.addresses.first()
 
@@ -52,7 +52,7 @@ class ProbationAddressDeletedEventListenerIntTest : ProbationEventListenerTestBa
   fun `consuming address deleted event - cpr address does not exist - does not delete any addresses - does not place on dlq`() {
     val probationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(probationAddress.copy(deliusAddressId = randomDeliusAddressId()))!!)),
+      createRandomProbationPersonDetails().withAddresses(Address.from(probationAddress.copy(deliusAddressId = randomDeliusAddressId()))!!),
     )
 
     publishProbationAddressDeletedEvent(personEntity.crn, probationAddress.deliusAddressId)
