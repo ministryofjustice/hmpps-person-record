@@ -54,7 +54,6 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.AllConvic
 import uk.gov.justice.digital.hmpps.personrecord.client.model.prisoner.Prisoner
 import uk.gov.justice.digital.hmpps.personrecord.extensions.getCROs
 import uk.gov.justice.digital.hmpps.personrecord.extensions.getPNCs
-import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.EventLogEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonKeyEntity
@@ -241,13 +240,6 @@ class IntegrationTestBase {
     selfDescribedGenderIdentity = randomName(),
     dateOfBirth = randomDate(),
   )
-
-  internal fun addAddressToRecord(address: Address): PersonEntity.() -> Unit = addAddressesToRecord(listOf(address))
-
-  internal fun addAddressesToRecord(addresses: List<Address>): PersonEntity.() -> Unit = {
-    val addressEntities = addresses.map { AddressEntity.from(it).also { addressEntity -> addressEntity.person = this } }.toMutableList()
-    this.addresses.addAll(addressEntities)
-  }
 
   internal fun addAliasToRecord(alias: Alias): PersonEntity.() -> Unit = addAliasesToRecord(listOf(alias))
 

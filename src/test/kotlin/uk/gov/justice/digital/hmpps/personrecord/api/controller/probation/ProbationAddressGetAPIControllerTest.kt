@@ -32,8 +32,7 @@ class ProbationAddressGetAPIControllerTest : WebTestBase() {
     fun `should return canonical address record when record exists`() {
       val crn = randomCrn()
       val person = createPersonWithNewKey(
-        createRandomProbationPersonDetails(crn),
-        configure = addAddressToRecord(
+        createRandomProbationPersonDetails(crn).withAddresses(
           Address(
             noFixedAbode = randomBoolean(), startDate = randomZonedDateTime(), endDate = randomZonedDateTime(), postcode = randomPostcode(), buildingName = randomName(),
             subBuildingName = randomName(), buildingNumber = randomBuildingNumber(), thoroughfareName = randomName(), dependentLocality = randomName(),

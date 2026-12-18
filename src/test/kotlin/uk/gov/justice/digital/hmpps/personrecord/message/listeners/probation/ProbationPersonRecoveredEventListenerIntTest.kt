@@ -47,8 +47,7 @@ class ProbationPersonRecoveredEventListenerIntTest : ProbationEventListenerTestB
 
     val existingProbationAddress = randomProbationAddress()
     val existingPersonEntity = createPersonWithNewKey(
-      Person.from(probationCase),
-      configure = addAddressToRecord(Address.from(existingProbationAddress)!!),
+      Person.from(probationCase).withAddresses(Address.from(existingProbationAddress)!!),
     )
 
     assertThat(existingPersonEntity.addresses.size).isEqualTo(1)
