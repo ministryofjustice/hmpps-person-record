@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.personrecord.service
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.RepeatedTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_PERSON_DELETED
@@ -147,7 +148,7 @@ class ReclusterServiceE2ETest : E2ETestBase() {
       )
     }
 
-    @Test
+    @RepeatedTest(100)
     fun `should cluster-merge upon update when removing cluster has status broken cluster and joining cluster is active`() {
       val basePersonData = createRandomProbationCase()
       val recordACrn = randomCrn()
@@ -155,14 +156,14 @@ class ReclusterServiceE2ETest : E2ETestBase() {
 
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordACrn))
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonData, recordBCrn))
-      val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)!!.personKey!! }
+      val removingCluster = awaitNotNull { personRepository.findByCrn(recordACrn)?.personKey }
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(createRandomProbationCase(), recordBCrn))
       removingCluster.assertClusterStatus(status = NEEDS_ATTENTION, reason = BROKEN_CLUSTER)
 
       val basePersonDataTwo = createRandomProbationCase()
       val recordCCrn = randomCrn()
       probationCreateEventAndResponseSetup(ApiResponseSetup.from(basePersonDataTwo, recordCCrn))
-      val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)!!.personKey!! }
+      val joiningCluster = awaitNotNull { personRepository.findByCrn(recordCCrn)?.personKey }
 
       probationUpdateEventAndResponseSetup(ApiResponseSetup.from(basePersonData.withChangedMatchDetails(), recordCCrn))
 
