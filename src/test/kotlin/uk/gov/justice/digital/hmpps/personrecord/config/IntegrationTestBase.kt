@@ -392,7 +392,14 @@ class IntegrationTestBase {
 
   internal fun PersonKeyEntity.addPerson(person: Person): PersonKeyEntity = createPerson(person, this).personKey!!
 
-  internal fun createPersonWithNewKey(person: Person, status: UUIDStatusType = ACTIVE, reason: UUIDStatusReasonType? = null, configure: PersonEntity.() -> Unit = {}): PersonEntity = createPerson(person, createPersonKey(status, reason), configure)
+  internal fun createPersonWithNewKey(
+    person: Person,
+    status: UUIDStatusType = ACTIVE,
+    reason: UUIDStatusReasonType? = null,
+  ): PersonEntity = createPerson(
+    person,
+    createPersonKey(status, reason),
+  )
 
   internal fun createMergedPerson(person: Person, mergedToId: Long?): PersonEntity = PersonEntity.new(
     person.sourceSystem,
@@ -400,7 +407,7 @@ class IntegrationTestBase {
     .apply { mergedTo = mergedToId!! }
     .let(personRepository::saveAndFlush)
 
-  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity, configure: PersonEntity.() -> Unit = {}): PersonEntity = PersonEntity(
+  internal fun createPerson(person: Person, personKeyEntity: PersonKeyEntity): PersonEntity = PersonEntity(
     sourceSystem = person.sourceSystem,
     defendantId = person.defendantId,
     crn = person.crn,
@@ -420,7 +427,6 @@ class IntegrationTestBase {
   ).also {
     it.updateChildEntities(person)
   }
-    .apply(configure)
     .let {
       it.personKey = personKeyEntity
       personKeyEntity.personEntities.add(it)
@@ -724,6 +730,11 @@ class IntegrationTestBase {
   fun PersonEntity.getCro(): String? = this.references.getCROs().firstOrNull()
   fun Person.getPnc(): String? = this.references.getType(PNC).first().identifierValue
   fun PersonEntity.getPnc(): String? = this.references.getPNCs().firstOrNull()
+
+  fun PersonEntity.setPassive(): PersonEntity {
+    this.markAsPassive()
+    return personRepository.save(this)
+  }
 
   private fun PersonEntity.intersectScopes(personEntity: PersonEntity): Set<UUID> {
     val thisPersonScopes = personRepository.findByMatchId(this.matchId)?.overrideScopes?.map { it.scope }?.toSet() ?: emptySet()

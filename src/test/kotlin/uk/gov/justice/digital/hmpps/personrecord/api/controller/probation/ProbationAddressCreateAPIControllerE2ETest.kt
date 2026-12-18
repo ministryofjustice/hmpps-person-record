@@ -147,7 +147,7 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
     fun `should create new address and not recluster passive record`() {
       val crn = randomCrn()
       val newAddress = probationCreateAddress()
-      createPersonWithNewKey(createRandomProbationPersonDetails(crn).copy(addresses = emptyList())) { this.passiveState = true }
+      createPersonWithNewKey(createRandomProbationPersonDetails(crn).copy(addresses = emptyList())).setPassive()
 
       val responseBody = sendPostRequestAsserted<ProbationCreateAddressResponse>(
         url = probationAddressApiUrl(crn),

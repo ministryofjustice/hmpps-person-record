@@ -49,7 +49,7 @@ class RecordCountReportJobIntTest(@Autowired val applicationEventPublisher: Appl
 
   @Test
   fun `should not include passive state records in telemetry`() {
-    createPersonWithNewKey(createRandomPrisonPersonDetails()) { markAsPassive() }
+    createPersonWithNewKey(createRandomPrisonPersonDetails()).setPassive()
     createPersonWithNewKey(createRandomPrisonPersonDetails())
     createPersonWithNewKey(createRandomProbationPersonDetails())
     createPersonWithNewKey(createRandomLibraPersonDetails())

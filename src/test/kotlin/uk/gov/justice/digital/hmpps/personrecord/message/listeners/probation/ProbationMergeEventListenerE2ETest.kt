@@ -7,6 +7,7 @@ import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
+import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_MERGED
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
@@ -79,9 +80,17 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
     review.assertReviewSize(3)
 
     // 4. delete record
+    val updateSourcePerson = personRepository.findByCrn(sourceCrn)!!
     publishProbationPersonDeletedEvent(PROBATION_PERSON_DELETED, sourceCrn)
     sourcePerson.assertPersonDeleted()
     review.assertRemoved()
+    checkTelemetry(
+      CPR_RECORD_DELETED,
+      mapOf(
+        "UUID" to updateSourcePerson.personKey!!.personUUID.toString(),
+        "IS_OVERRIDE_MARKER_DELETE" to "true",
+      ),
+    )
   }
 
   @Test

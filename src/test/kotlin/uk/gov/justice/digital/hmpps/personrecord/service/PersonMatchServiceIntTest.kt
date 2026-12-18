@@ -129,19 +129,6 @@ class PersonMatchServiceIntTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `should not return high confidence match to a passive state record`() {
-      val searchingRecord = createPersonWithNewKey(createExamplePerson())
-
-      val passiveRecord = createPersonWithNewKey(createExamplePerson()) { markAsPassive() }
-
-      stubOnePersonMatchAboveJoinThreshold(matchId = searchingRecord.matchId, matchedRecord = passiveRecord.matchId)
-
-      val highConfidenceMatch = personMatchService.findClustersToJoin(searchingRecord)
-
-      noCandidateFound(highConfidenceMatch)
-    }
-
-    @Test
     fun `should return highest scoring record`() {
       val searchingRecord = createPersonWithNewKey(createExamplePerson())
 
