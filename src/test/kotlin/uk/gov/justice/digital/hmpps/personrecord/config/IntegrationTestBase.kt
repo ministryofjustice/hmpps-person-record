@@ -214,6 +214,7 @@ class IntegrationTestBase {
   ).withAddresses(Address(postcode = randomPostcode()))
 
   fun Person.withAddresses(vararg addresses: Address): Person = this.copy(addresses = addresses.toList())
+  fun Person.withAliases(vararg alias: Alias): Person = this.copy(aliases = alias.toList())
 
   internal fun createRandomProbationCase(crn: String? = randomCrn()): ProbationCase = ProbationCase(
     name = ProbationCaseName(firstName = randomName(), middleNames = randomName(), lastName = randomName()),
@@ -295,9 +296,7 @@ class IntegrationTestBase {
       ),
     ),
     ethnicityCode = randomPrisonEthnicityCode(),
-  )
-
-  fun Person.withAliases(vararg alias: Alias): Person = this.copy(aliases = alias.toList())
+  ).withAliases(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate()))
 
   internal fun createRandomLibraPersonDetails(cId: String = randomCId()): Person = Person.from(LibraHearingEvent(name = LibraName(firstName = randomName(), lastName = randomName()), cId = cId, defendantAddress = uk.gov.justice.digital.hmpps.personrecord.client.model.court.libra.Address(postcode = randomPostcode())))
 

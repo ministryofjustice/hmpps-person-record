@@ -28,16 +28,13 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.ReferenceRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.CROIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.model.identifiers.PNCIdentifier
-import uk.gov.justice.digital.hmpps.personrecord.model.person.Alias
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Reference
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.CRO
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.OTHR
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType.PNC
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCro
-import uk.gov.justice.digital.hmpps.personrecord.test.randomDate
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLongPnc
-import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPrisonNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomShortPnc
 import java.time.LocalDateTime
@@ -62,7 +59,6 @@ class PrisonAPIIdentifiersControllerIntTest(
     fun beforeAll() {
       val person = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
       )
       primaryName = person.getPrimaryName()
       alias = person.getAliases().first()
@@ -209,7 +205,7 @@ class PrisonAPIIdentifiersControllerIntTest(
     fun beforeAll() {
       val person = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+
       )
       alias = person.getAliases().first()
       identifier = referenceRepository.saveAndFlush(
@@ -324,7 +320,7 @@ class PrisonAPIIdentifiersControllerIntTest(
     fun beforeAll() {
       person = createPersonWithNewKey(
         createRandomPrisonPersonDetails(prisonNumber),
-        configure = addAliasToRecord(Alias(firstName = randomLowerCaseString(), lastName = randomLowerCaseString(), dateOfBirth = randomDate())),
+
       )
       alias = person.getAliases().first()
     }
