@@ -34,7 +34,6 @@ import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.publish
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.publishers.person.ProbationPersonDeletedEventPublisher
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.publishers.person.ProbationPersonMergedEventPublisher
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.publishers.person.ProbationPersonUpdatedEventPublisher
-import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 
 /**
  * Pact provider verification for CPR probation domain events.
@@ -106,7 +105,7 @@ class ProbationEventProviderPactTest : E2ETestBase() {
 
   @PactVerifyProvider(CPR_PROBATION_ADDRESS_CREATED)
   fun verifyProbationAddressCreatedEvent(): String {
-    val person = createPersonWithNewKey(createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(probationCreateAddress()))))
+    val person = createPersonWithNewKey(createRandomProbationPersonDetails().withAddresses(Address.from(probationCreateAddress())))
 
     probationAddressEventPublisher.onCreate(AddressCreated(person.addresses.first(), eventSource = CPR))
 
@@ -115,7 +114,7 @@ class ProbationEventProviderPactTest : E2ETestBase() {
 
   @PactVerifyProvider(CPR_PROBATION_ADDRESS_UPDATED)
   fun verifyProbationAddressUpdatedEvent(): String {
-    val person = createPersonWithNewKey(createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(probationCreateAddress()))))
+    val person = createPersonWithNewKey(createRandomProbationPersonDetails().withAddresses(Address.from(probationCreateAddress())))
 
     probationAddressEventPublisher.onUpdate(AddressUpdated(person.addresses.first(), eventSource = CPR))
 
@@ -124,7 +123,7 @@ class ProbationEventProviderPactTest : E2ETestBase() {
 
   @PactVerifyProvider(CPR_PROBATION_ADDRESS_DELETED)
   fun verifyProbationAddressDeletedEvent(): String {
-    val person = createPersonWithNewKey(createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(probationCreateAddress()))))
+    val person = createPersonWithNewKey(createRandomProbationPersonDetails().withAddresses(Address.from(probationCreateAddress())))
 
     probationAddressEventPublisher.onDelete(AddressDeleted(person.addresses.first(), person, CPR))
 

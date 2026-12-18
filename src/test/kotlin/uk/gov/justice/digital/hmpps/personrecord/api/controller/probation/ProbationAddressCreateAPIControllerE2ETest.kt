@@ -57,7 +57,7 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
       val crn = randomCrn()
       val newAddress = probationCreateAddress(PR)
       val mainAddress = probationCreateAddress(M)
-      createPersonWithNewKey(createRandomProbationPersonDetails(crn, listOf(Address.from(mainAddress))))
+      createPersonWithNewKey(createRandomProbationPersonDetails(crn).withAddresses(Address.from(mainAddress)))
 
       val responseBody = sendPostRequestAsserted<ProbationCreateAddressResponse>(
         url = probationAddressApiUrl(crn),
@@ -109,7 +109,7 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
     fun `should create a new main address when there is already a main address`() {
       val crn = randomCrn()
       val newAddress = probationCreateAddress(M)
-      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn, listOf(Address.from(probationCreateAddress(M)))))
+      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn).withAddresses(Address.from(probationCreateAddress(M))))
 
       val existingAddressId = person.addresses.first().updateId!!
 

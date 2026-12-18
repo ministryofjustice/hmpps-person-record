@@ -14,7 +14,7 @@ class ProbationAddressCircularEventListenerIntTest : ProbationEventListenerTestB
   fun `given an address created event - event contains CPR event source - updates delius address id only`() {
     val crn = randomCrn()
     val addressCreatedBySas = probationCreateAddress()
-    val personEntity = createPersonWithNewKey(createRandomProbationPersonDetails(crn, listOf(Address.from(addressCreatedBySas))))
+    val personEntity = createPersonWithNewKey(createRandomProbationPersonDetails(crn).withAddresses(Address.from(addressCreatedBySas)))
     val addressEntity = personEntity.addresses.first()
 
     val deliusAddressId = randomDigit().toLong()
@@ -34,7 +34,7 @@ class ProbationAddressCircularEventListenerIntTest : ProbationEventListenerTestB
   fun `consuming address updated event - cpr event source - does not update address or publish subsequent events`() {
     val originalProbationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(originalProbationAddress)!!)),
+      createRandomProbationPersonDetails().withAddresses(Address.from(originalProbationAddress)!!),
     )
     val cprAddressBeforeUpdate = personEntity.addresses.first()
 

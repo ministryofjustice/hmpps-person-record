@@ -10,7 +10,6 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.DELIUS
-import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -23,10 +22,7 @@ class ProbationAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBa
   fun `consuming an address updated event - cpr address exists - updates address`() {
     val originalProbationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(
-        randomCrn(),
-        listOf(Address.from(originalProbationAddress)!!),
-      ),
+      createRandomProbationPersonDetails().withAddresses(Address.from(originalProbationAddress)!!),
     )
     val cprAddressBeforeUpdate = personEntity.addresses.first()
 
@@ -54,7 +50,7 @@ class ProbationAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBa
   fun `consuming an address updated event - no matching fields updated - does not save in person match or trigger recluster`() {
     val originalProbationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(originalProbationAddress)!!)),
+      createRandomProbationPersonDetails().withAddresses(Address.from(originalProbationAddress)!!),
     )
 
     val updatedProbationAddress = originalProbationAddress.copy(notes = randomLowerCaseString())
@@ -72,7 +68,7 @@ class ProbationAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBa
     val probationAddress = randomProbationAddress()
     val addressOld = Address.from(probationAddress)?.copy(startDate = startDateAtMidnight)
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), listOf(addressOld!!)),
+      createRandomProbationPersonDetails().withAddresses(addressOld!!),
     )
 
     val cprAddressBeforeUpdate = personEntity.addresses.first()
