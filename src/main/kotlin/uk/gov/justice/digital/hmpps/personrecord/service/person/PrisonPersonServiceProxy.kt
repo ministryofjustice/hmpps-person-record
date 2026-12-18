@@ -16,11 +16,6 @@ interface PrisonPersonServiceProxy {
     person: Person,
     findPerson: () -> PersonEntity?,
   ): PersonEntity
-
-  fun processPersonCreate(
-    person: Person,
-    findPerson: () -> PersonEntity?,
-  )
 }
 
 @Component
@@ -28,13 +23,6 @@ interface PrisonPersonServiceProxy {
 class PrisonPersonServiceProxyImpl(
   private val personService: PersonService,
 ) : PrisonPersonServiceProxy {
-
-  override fun processPersonCreate(
-    person: Person,
-    findPerson: () -> PersonEntity?,
-  ) {
-    processPersonUpdate(person, findPerson)
-  }
 
   override fun processPersonUpdate(
     person: Person,
