@@ -20,7 +20,7 @@ fun PersonEntity.updatePersonEntity(
   return this
 }
 
-private fun PersonEntity.fieldsToUpdatePrison(person: Person, childrenToIgnore: Set<KClass<*>> = emptySet()) {
+fun PersonEntity.fieldsToUpdatePrison(person: Person, childrenToIgnore: Set<KClass<*>> = emptySet()) {
   this.defendantId = person.defendantId
   this.crn = person.crn
   this.prisonNumber = person.prisonNumber
@@ -37,7 +37,7 @@ private fun PersonEntity.fieldsToUpdatePrison(person: Person, childrenToIgnore: 
   this.updateChildEntities(person, childrenToIgnore)
 }
 
-private fun PersonEntity.fieldsToUpdate(person: Person) {
+fun PersonEntity.fieldsToUpdate(person: Person) {
   this.defendantId = person.defendantId
   this.crn = person.crn
   this.prisonNumber = person.prisonNumber
@@ -55,7 +55,7 @@ private fun PersonEntity.fieldsToUpdate(person: Person) {
   this.updateChildEntities(person)
 }
 
-private fun PersonEntity.fieldsToUpdateProbation(person: Person) {
+fun PersonEntity.fieldsToUpdateProbation(person: Person, childrenToIgnore: Set<KClass<*>> = setOf(AddressEntity::class)) {
   this.defendantId = person.defendantId
   this.crn = person.crn
   this.prisonNumber = person.prisonNumber
@@ -69,5 +69,5 @@ private fun PersonEntity.fieldsToUpdateProbation(person: Person) {
   this.disability = person.disability
   this.immigrationStatus = person.immigrationStatus
   this.nationalityNotes = person.nationalityNotes
-  this.updateChildEntities(person, setOf(AddressEntity::class))
+  this.updateChildEntities(person, childrenToIgnore)
 }
