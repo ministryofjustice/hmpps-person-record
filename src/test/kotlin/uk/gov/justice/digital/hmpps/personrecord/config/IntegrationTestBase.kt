@@ -214,6 +214,7 @@ class IntegrationTestBase {
 
   fun Person.withAddresses(vararg addresses: Address): Person = this.copy(addresses = addresses.toList())
   fun Person.withAliases(vararg alias: Alias): Person = this.copy(aliases = alias.toList())
+  fun Person.withReligion(religionCode: ReligionCode): Person = this.copy(religion = religionCode)
 
   internal fun createRandomProbationCase(crn: String? = randomCrn()): ProbationCase = ProbationCase(
     name = ProbationCaseName(firstName = randomName(), middleNames = randomName(), lastName = randomName()),
