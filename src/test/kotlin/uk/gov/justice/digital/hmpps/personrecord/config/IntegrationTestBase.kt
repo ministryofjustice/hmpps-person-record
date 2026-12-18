@@ -210,9 +210,9 @@ class IntegrationTestBase {
 
   fun probationUrl(crn: String) = "/probation-cases/$crn"
 
-  internal fun createRandomProbationPersonDetails(crn: String = randomCrn(), vararg addresses: Address = arrayOf(Address(postcode = randomPostcode()))): Person = Person.from(
+  internal fun createRandomProbationPersonDetails(crn: String = randomCrn(), addresses: List<Address> = listOf(Address(postcode = randomPostcode()))): Person = Person.from(
     createRandomProbationCase(crn),
-  ).copy(addresses = addresses.asList())
+  ).copy(addresses = addresses)
 
   internal fun createRandomProbationCase(crn: String? = randomCrn()): ProbationCase = ProbationCase(
     name = ProbationCaseName(firstName = randomName(), middleNames = randomName(), lastName = randomName()),

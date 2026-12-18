@@ -25,7 +25,7 @@ class ProbationAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBa
     val personEntity = createPersonWithNewKey(
       createRandomProbationPersonDetails(
         randomCrn(),
-        Address.from(originalProbationAddress)!!,
+        listOf(Address.from(originalProbationAddress)!!),
       ),
     )
     val cprAddressBeforeUpdate = personEntity.addresses.first()
@@ -54,7 +54,7 @@ class ProbationAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBa
   fun `consuming an address updated event - no matching fields updated - does not save in person match or trigger recluster`() {
     val originalProbationAddress = randomProbationAddress()
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), Address.from(originalProbationAddress)!!),
+      createRandomProbationPersonDetails(randomCrn(), listOf(Address.from(originalProbationAddress)!!)),
     )
 
     val updatedProbationAddress = originalProbationAddress.copy(notes = randomLowerCaseString())
@@ -72,7 +72,7 @@ class ProbationAddressUpdatedEventListenerIntTest : ProbationEventListenerTestBa
     val probationAddress = randomProbationAddress()
     val addressOld = Address.from(probationAddress)?.copy(startDate = startDateAtMidnight)
     val personEntity = createPersonWithNewKey(
-      createRandomProbationPersonDetails(randomCrn(), addressOld!!),
+      createRandomProbationPersonDetails(randomCrn(), listOf(addressOld!!)),
     )
 
     val cprAddressBeforeUpdate = personEntity.addresses.first()

@@ -96,7 +96,7 @@ class AddressServiceIntTest : IntegrationTestBase() {
 
       val crn = randomCrn()
       val initialAddress = Address.from(probationCreateAddress())
-      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn, initialAddress))
+      val person = createPersonWithNewKey(createRandomProbationPersonDetails(crn, listOf(initialAddress)))
       val addressToCreate = initialAddress.copy(postcode = randomPostcode())
 
       addressService.update(
@@ -128,7 +128,7 @@ class AddressServiceIntTest : IntegrationTestBase() {
       val crn = randomCrn()
       val initialAddress = Address.from(probationCreateAddress())
       val person = createPersonWithNewKey(
-        createRandomProbationPersonDetails(crn, initialAddress),
+        createRandomProbationPersonDetails(crn, listOf(initialAddress)),
       )
       val addressToCreate = initialAddress.copy(buildingNumber = randomBuildingNumber())
       addressService.update(
