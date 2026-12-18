@@ -6,10 +6,9 @@ data class SysconAliasesAndIdentifiersResponseBody(
   val aliasesMappings: List<SysconAliasMapping>,
 )
 
-// TODO once sync is on in all environments should make nomisOffenderId and cprAliasId non-nullable
 data class SysconAliasMapping(
-  val nomisOffenderId: Long? = null,
-  val cprAliasId: String? = null,
+  val nomisOffenderId: Long,
+  val cprAliasId: String,
   val identifierMappings: List<SysconIdentifierMapping> = emptyList(),
 )
 

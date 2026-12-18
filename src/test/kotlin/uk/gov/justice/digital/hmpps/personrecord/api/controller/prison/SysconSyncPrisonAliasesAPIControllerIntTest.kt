@@ -62,7 +62,7 @@ class SysconSyncPrisonAliasesAPIControllerIntTest(
           roles = listOf(PERSON_RECORD_SYSCON_SYNC_WRITE),
           expectedStatus = HttpStatus.CREATED,
           body = request,
-        ).returnResult().responseBody!!.cprAliasId!!
+        ).returnResult().responseBody!!.cprAliasId
 
         val responseBody = sendGetRequestAsserted<SyncPrisonAlias>(
           url = aliasUrl(prisonNumber, cprAliasId),

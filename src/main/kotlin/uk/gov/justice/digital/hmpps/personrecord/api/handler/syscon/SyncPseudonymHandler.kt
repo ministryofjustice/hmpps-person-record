@@ -87,7 +87,7 @@ class SysconSyncPseudonymHandlerImpl(
     }
 
     return SysconAliasMapping(
-      nomisOffenderId = prisonPseudonym.nomisOffenderId,
+      nomisOffenderId = prisonPseudonym.nomisOffenderId!!,
       cprAliasId = personEntity.getPrimaryName().updateId.toString(),
     )
   }
@@ -108,7 +108,7 @@ class SysconSyncPseudonymHandlerImpl(
     }
     val pseudonymEntity = savePseudonym(personEntity, prisonPseudonym)
     SysconAliasMapping(
-      nomisOffenderId = prisonPseudonym.nomisOffenderId,
+      nomisOffenderId = prisonPseudonym.nomisOffenderId!!,
       cprAliasId = pseudonymEntity.updateId.toString(),
     )
   }
