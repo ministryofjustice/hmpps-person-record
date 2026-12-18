@@ -227,9 +227,7 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
           "TO_SOURCE_SYSTEM_ID" to toCrn,
         ),
       )
-
-      receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-      receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      receiveDomainEventMessages(listOf(CPR_CLUSTER_CHANGED, CPR_PROBATION_PERSON_MERGED)) // order of publishing is uncertain, usually CPR_PROBATION_PERSON_MERGED first but not always
 
       probationUnmergeEventAndResponseSetup(
         fromCrn,
