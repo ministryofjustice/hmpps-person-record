@@ -66,7 +66,10 @@ class PrisonAliasesHandler(
       if (request.nameType == PRIMARY) {
         personEntity.pseudonyms
           .filter { it.nameType == PRIMARY && it.id != pseudonymEntity.id }
-          .forEach { it.nameType = ALIAS }
+          .forEach { oldPrimary ->
+            oldPrimary.nameType = ALIAS
+            moveReferences(from = oldPrimary, to = pseudonymEntity)
+          }
       }
       pseudonymEntity.titleCode = request.title
       pseudonymEntity.firstName = request.firstName
@@ -90,6 +93,10 @@ class PrisonAliasesHandler(
       publisher.publishEvent(AliasUpdated(DomainEventSource.CPR, prisonNumber, pseudonymEntity, SourceSystemType.NOMIS))
     }
     return pseudonymEntity.toPrisonAliasResponse(prisonNumber)
+  }
+
+  private fun moveReferences(from: PseudonymEntity, to: PseudonymEntity) {
+    from.references.forEach { it.pseudonym = to }
   }
 
   fun deleteByPrisonNumber(prisonNumber: String) {

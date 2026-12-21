@@ -488,6 +488,31 @@ class PrisonAPIAliasesControllerIntTest(
       }
 
       @Test
+      fun `should move identifiers from the existing primary name to the new primary name`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+        val person = primaryName.person!!
+        val primaryIdentifier = referenceRepository.saveAndFlush(
+          ReferenceEntity(person = person, pseudonym = primaryName, identifierType = IdentifierType.PNC, identifierValue = "2000/1234567A", createDateTime = LocalDateTime.now(), createUserId = "TEST"),
+        )
+        val aliasIdentifier = referenceRepository.saveAndFlush(
+          ReferenceEntity(person = person, pseudonym = alias, identifierType = IdentifierType.CRO, identifierValue = "123456/00A", createDateTime = LocalDateTime.now(), createUserId = "TEST"),
+        )
+
+        sendPutRequestAsserted<PrisonAliasResponse>(
+          url = aliasUrl(prisonNumber, alias.updateId.toString()),
+          body = validUpdateRequest().copy(nameType = NameType.PRIMARY),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = OK,
+        )
+
+        val movedIdentifier = referenceRepository.findByUpdateId(primaryIdentifier.updateId!!)!!
+        assertThat(movedIdentifier.pseudonym!!.id).isEqualTo(alias.id)
+        assertThat(movedIdentifier.identifierValue).isEqualTo("2000/1234567A")
+        assertThat(referenceRepository.findByUpdateId(aliasIdentifier.updateId!!)!!.pseudonym!!.id).isEqualTo(alias.id)
+      }
+
+      @Test
       fun `should update the primary name and keep it as primary`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()
