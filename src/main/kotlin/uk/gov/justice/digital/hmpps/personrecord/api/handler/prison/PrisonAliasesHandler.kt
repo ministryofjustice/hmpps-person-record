@@ -8,6 +8,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.controller.exceptions.Resou
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalEthnicity
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalSex
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.CanonicalTitle
+import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasCreateRequest
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasResponse
 import uk.gov.justice.digital.hmpps.personrecord.api.model.prison.PrisonAliasUpdateRequest
 import uk.gov.justice.digital.hmpps.personrecord.extensions.nullIfBlank
@@ -21,6 +22,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.ALIAS
 import uk.gov.justice.digital.hmpps.personrecord.model.types.NameType.PRIMARY
 import uk.gov.justice.digital.hmpps.personrecord.model.types.SourceSystemType
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource
+import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.alias.AliasCreated
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.alias.AliasUpdated
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonDeletionService
 import uk.gov.justice.digital.hmpps.personrecord.service.person.PersonService
@@ -52,6 +54,45 @@ class PrisonAliasesHandler(
   fun get(prisonNumber: String, cprAliasId: String): PrisonAliasResponse = pseudonymRepository.findByUpdateId(UUID.fromString(cprAliasId))
     ?.toPrisonAliasResponse(prisonNumber)
     ?: throw ResourceNotFoundException("Alias with $cprAliasId not found for person with $prisonNumber")
+
+  @Transactional
+  fun create(prisonNumber: String, request: PrisonAliasCreateRequest): PrisonAliasResponse {
+    val person = personRepository.findByPrisonNumber(prisonNumber)
+      ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
+
+    val pseudonymEntity = personService.processUpdateAndPublish(person) { personEntity ->
+      if (request.nameType == PRIMARY) {
+        personEntity.pseudonyms
+          .filter { it.nameType == PRIMARY }
+          .forEach { it.nameType = ALIAS }
+      }
+      val pseudonymEntity = pseudonymRepository.saveAndFlush(
+        PseudonymEntity(
+          person = personEntity,
+          titleCode = request.title,
+          firstName = request.firstName,
+          middleNames = request.middleNames,
+          lastName = request.lastName,
+          dateOfBirth = request.dateOfBirth,
+          sexCode = request.sex,
+          ethnicityCode = request.ethnicity,
+          birthplace = request.birthPlace.nullIfBlank(),
+          birthCountryCode = request.birthCountry,
+          nameType = request.nameType,
+          createDateTime = LocalDateTime.now(),
+          createUserId = request.userId,
+        ),
+      )
+      personEntity.pseudonyms.add(pseudonymEntity)
+      prisonPseudonymRepository.save(
+        PrisonPseudonymEntity(pseudonym = pseudonymEntity, suffix = request.suffix, nameType = request.aliasNameType),
+      )
+
+      publisher.publishEvent(AliasCreated(DomainEventSource.CPR, prisonNumber, pseudonymEntity, SourceSystemType.NOMIS))
+      pseudonymEntity
+    }
+    return pseudonymEntity.toPrisonAliasResponse(prisonNumber)
+  }
 
   @Transactional
   fun update(prisonNumber: String, cprAliasId: String, request: PrisonAliasUpdateRequest): PrisonAliasResponse {
