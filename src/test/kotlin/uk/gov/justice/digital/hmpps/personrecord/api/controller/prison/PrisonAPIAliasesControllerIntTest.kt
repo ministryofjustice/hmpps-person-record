@@ -386,7 +386,8 @@ class PrisonAPIAliasesControllerIntTest(
         val movedIdentifier = referenceRepository.findByUpdateId(primaryIdentifier.updateId!!)!!
         assertThat(movedIdentifier.pseudonym!!.id).isEqualTo(newPrimary.id)
         assertThat(movedIdentifier.identifierValue).isEqualTo("2000/1234567A")
-        assertThat(referenceRepository.findByUpdateId(aliasIdentifier.updateId!!)!!.pseudonym!!.id).isEqualTo(alias.id)
+        val unmovedIdentifier = referenceRepository.findByUpdateId(aliasIdentifier.updateId!!)!!
+        assertThat(unmovedIdentifier.pseudonym!!.id).isEqualTo(alias.id)
       }
     }
 
