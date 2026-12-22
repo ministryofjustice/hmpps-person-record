@@ -40,6 +40,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
   JsonSubTypes.Type(value = CprContactUpdated::class, name = CPR_PRISON_CONTACT_UPDATED),
   JsonSubTypes.Type(value = CprIdentifiersCreated::class, name = CPR_PRISON_IDENTIFIERS_CREATED),
   JsonSubTypes.Type(value = CprIdentifierUpdated::class, name = CPR_PRISON_IDENTIFIER_UPDATED),
+  JsonSubTypes.Type(value = CprAliasCreated::class, name = CPR_PRISON_ALIAS_CREATED),
   JsonSubTypes.Type(value = CprAliasUpdated::class, name = CPR_PRISON_ALIAS_UPDATED),
 )
 @JsonIgnoreProperties(ignoreUnknown = true)
