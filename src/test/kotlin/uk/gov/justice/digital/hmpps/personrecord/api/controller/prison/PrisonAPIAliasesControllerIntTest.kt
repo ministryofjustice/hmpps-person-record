@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus.BAD_REQUEST
+import org.springframework.http.HttpStatus.CREATED
 import org.springframework.http.HttpStatus.FORBIDDEN
 import org.springframework.http.HttpStatus.NOT_FOUND
-import org.springframework.http.HttpStatus.NOT_IMPLEMENTED
 import org.springframework.http.HttpStatus.OK
 import org.springframework.http.HttpStatus.UNAUTHORIZED
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
@@ -289,15 +289,90 @@ class PrisonAPIAliasesControllerIntTest(
   @DisplayName("POST /person/prison/{prisonNumber}/aliases")
   inner class CreateAliasByPrisonNumber {
 
+    private lateinit var prisonNumber: String
+    private lateinit var primaryName: PseudonymEntity
+    private lateinit var alias: PseudonymEntity
+
+    @BeforeEach
+    fun beforeEach() {
+      prisonNumber = randomPrisonNumber()
+      val person = createPersonWithNewKey(createRandomPrisonPersonDetails(prisonNumber))
+      primaryName = person.getPrimaryName()
+      alias = person.getAliases().first()
+    }
+
     @Nested
     inner class SuccessfulProcessing {
       @Test
-      fun `should return not implemented`() {
-        sendPostRequestAsserted<Unit>(
+      fun `should create the alias and return it`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+
+        val response = sendPostRequestAsserted<PrisonAliasResponse>(
+          url = aliasesUrl(prisonNumber),
+          body = validCreateRequest().copy(nameType = NameType.ALIAS),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = CREATED,
+        ).returnResult().responseBody!!
+
+        assertThat(response).usingRecursiveComparison().ignoringFields("cprAliasId", "createDateTime").isEqualTo(
+          PrisonAliasResponse(
+            prisonNumber = prisonNumber,
+            cprAliasId = "",
+            nameType = NameType.ALIAS,
+            firstName = "John",
+            middleNames = "Middleone Middletwo",
+            lastName = "Smith",
+            dateOfBirth = LocalDate.of(1970, 1, 1),
+            aliasNameType = PrisonAliasNameType.CN,
+            title = CanonicalTitle.from(TitleCode.MR),
+            sex = CanonicalSex.from(SexCode.M),
+            ethnicity = CanonicalEthnicity.from(EthnicityCode.W1),
+            birthPlace = "London",
+            birthCountry = CountryCode.GBR,
+            suffix = PrisonPseudonymSuffix.II,
+            createUserId = "TEST",
+          ),
+        )
+        assertThat(response.createDateTime).isNotNull()
+
+        val created = pseudonymRepository.findByUpdateId(UUID.fromString(response.cprAliasId))!!
+        assertThat(created.person!!.prisonNumber).isEqualTo(prisonNumber)
+        assertThat(created.nameType).isEqualTo(NameType.ALIAS)
+        val prisonPseudonym = prisonPseudonymRepository.findById(created.id!!).get()
+        assertThat(prisonPseudonym.nameType).isEqualTo(PrisonAliasNameType.CN)
+        assertThat(prisonPseudonym.suffix).isEqualTo(PrisonPseudonymSuffix.II)
+        assertThat(pseudonymRepository.findByUpdateId(primaryName.updateId!!)!!.nameType).isEqualTo(NameType.PRIMARY)
+        assertThat(pseudonymRepository.findByUpdateId(alias.updateId!!)!!.nameType).isEqualTo(NameType.ALIAS)
+      }
+
+      @Test
+      fun `should make the new alias the primary name and set the existing primary name to alias`() {
+        stubPersonMatchUpsert()
+        stubPersonMatchScores()
+
+        val response = sendPostRequestAsserted<PrisonAliasResponse>(
+          url = aliasesUrl(prisonNumber),
+          body = validCreateRequest().copy(nameType = NameType.PRIMARY),
+          roles = listOf(PRISON_API_READ_WRITE),
+          expectedStatus = CREATED,
+        ).returnResult().responseBody!!
+
+        assertThat(response.nameType).isEqualTo(NameType.PRIMARY)
+        assertThat(pseudonymRepository.findByUpdateId(UUID.fromString(response.cprAliasId))!!.nameType).isEqualTo(NameType.PRIMARY)
+        assertThat(pseudonymRepository.findByUpdateId(primaryName.updateId!!)!!.nameType).isEqualTo(NameType.ALIAS)
+      }
+    }
+
+    @Nested
+    inner class NotFound {
+      @Test
+      fun `should return not found when the person does not exist`() {
+        sendPostRequestAsserted<String>(
           url = aliasesUrl(randomPrisonNumber()),
           body = validCreateRequest(),
           roles = listOf(PRISON_API_READ_WRITE),
-          expectedStatus = NOT_IMPLEMENTED,
+          expectedStatus = NOT_FOUND,
         )
       }
     }
