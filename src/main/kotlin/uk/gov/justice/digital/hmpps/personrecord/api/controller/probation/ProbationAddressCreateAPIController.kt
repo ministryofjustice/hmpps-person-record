@@ -20,7 +20,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCr
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddressResponse
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
-import uk.gov.justice.digital.hmpps.personrecord.message.listeners.sas.SasAddressArrivedHandler
+import uk.gov.justice.digital.hmpps.personrecord.message.listeners.sas.MainAddressArrivedHandler
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.CPR
@@ -31,7 +31,7 @@ import uk.gov.justice.digital.hmpps.personrecord.service.address.AddressService
 class ProbationAddressCreateAPIController(
   private val addressService: AddressService,
   private val personRepository: PersonRepository,
-  private val sasAddressArrivedHandler: SasAddressArrivedHandler,
+  private val mainAddressArrivedHandler: MainAddressArrivedHandler,
 ) {
   @Operation(
     description = """Create an address for the given CRN person record. Role required is **$PROBATION_API_READ_WRITE**.""",
@@ -60,7 +60,7 @@ class ProbationAddressCreateAPIController(
     val person = personRepository.findByCrn(crn)!!
 
     if (probationCreateAddress.statusCode == AddressStatusCode.M) {
-      sasAddressArrivedHandler.setMainAddressToPrevious(person, address.startDate!!)
+      mainAddressArrivedHandler.setMainAddressToPrevious(person, address.startDate!!)
     }
     val createdAddress: AddressEntity = addressService.create(address, CPR) { person }
     val responseBody = ProbationCreateAddressResponse(crn, createdAddress.updateId!!.toString())
