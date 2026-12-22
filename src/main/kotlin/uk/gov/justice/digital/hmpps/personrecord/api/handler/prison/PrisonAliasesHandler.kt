@@ -61,11 +61,6 @@ class PrisonAliasesHandler(
       ?: throw ResourceNotFoundException("Person with $prisonNumber not found")
 
     val pseudonymEntity = personService.processUpdateAndPublish(person) { personEntity ->
-      if (request.nameType == PRIMARY) {
-        personEntity.pseudonyms
-          .filter { it.nameType == PRIMARY }
-          .forEach { it.nameType = ALIAS }
-      }
       val pseudonymEntity = pseudonymRepository.saveAndFlush(
         PseudonymEntity(
           person = personEntity,
@@ -87,6 +82,15 @@ class PrisonAliasesHandler(
       prisonPseudonymRepository.save(
         PrisonPseudonymEntity(pseudonym = pseudonymEntity, suffix = request.suffix, nameType = request.aliasNameType),
       )
+
+      if (request.nameType == PRIMARY) {
+        personEntity.pseudonyms
+          .filter { it.nameType == PRIMARY && it.id != pseudonymEntity.id }
+          .forEach { oldPrimary ->
+            oldPrimary.nameType = ALIAS
+            moveReferences(from = oldPrimary, to = pseudonymEntity)
+          }
+      }
 
       publisher.publishEvent(AliasCreated(DomainEventSource.CPR, prisonNumber, pseudonymEntity, SourceSystemType.NOMIS))
       pseudonymEntity
