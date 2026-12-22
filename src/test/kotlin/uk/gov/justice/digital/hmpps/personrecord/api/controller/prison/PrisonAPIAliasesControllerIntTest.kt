@@ -364,14 +364,14 @@ class PrisonAPIAliasesControllerIntTest(
       }
 
       @Test
-      fun `should move identifiers from the existing primary name to the new primary name`() {
+      fun `should move references from the existing primary name to the new primary name`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val person = primaryName.person!!
-        val primaryIdentifier = referenceRepository.saveAndFlush(
+        val primaryReference = referenceRepository.saveAndFlush(
           ReferenceEntity(person = person, pseudonym = primaryName, identifierType = IdentifierType.PNC, identifierValue = "2000/1234567A", createDateTime = LocalDateTime.now(), createUserId = "TEST"),
         )
-        val aliasIdentifier = referenceRepository.saveAndFlush(
+        val pseudonymReference = referenceRepository.saveAndFlush(
           ReferenceEntity(person = person, pseudonym = alias, identifierType = IdentifierType.CRO, identifierValue = "123456/00A", createDateTime = LocalDateTime.now(), createUserId = "TEST"),
         )
 
@@ -383,11 +383,11 @@ class PrisonAPIAliasesControllerIntTest(
         ).returnResult().responseBody!!
 
         val newPrimary = pseudonymRepository.findByUpdateId(UUID.fromString(response.cprAliasId))!!
-        val movedIdentifier = referenceRepository.findByUpdateId(primaryIdentifier.updateId!!)!!
-        assertThat(movedIdentifier.pseudonym!!.id).isEqualTo(newPrimary.id)
-        assertThat(movedIdentifier.identifierValue).isEqualTo("2000/1234567A")
-        val unmovedIdentifier = referenceRepository.findByUpdateId(aliasIdentifier.updateId!!)!!
-        assertThat(unmovedIdentifier.pseudonym!!.id).isEqualTo(alias.id)
+        val movedReference = referenceRepository.findByUpdateId(primaryReference.updateId!!)!!
+        assertThat(movedReference.pseudonym!!.id).isEqualTo(newPrimary.id)
+        assertThat(movedReference.identifierValue).isEqualTo("2000/1234567A")
+        val unmovedReference = referenceRepository.findByUpdateId(pseudonymReference.updateId!!)!!
+        assertThat(unmovedReference.pseudonym!!.id).isEqualTo(alias.id)
       }
     }
 
@@ -590,14 +590,14 @@ class PrisonAPIAliasesControllerIntTest(
       }
 
       @Test
-      fun `should move identifiers from the existing primary name to the new primary name`() {
+      fun `should move references from the existing primary name to the new primary name`() {
         stubPersonMatchUpsert()
         stubPersonMatchScores()
         val person = primaryName.person!!
-        val primaryIdentifier = referenceRepository.saveAndFlush(
+        val primaryReference = referenceRepository.saveAndFlush(
           ReferenceEntity(person = person, pseudonym = primaryName, identifierType = IdentifierType.PNC, identifierValue = "2000/1234567A", createDateTime = LocalDateTime.now(), createUserId = "TEST"),
         )
-        val aliasIdentifier = referenceRepository.saveAndFlush(
+        val pseudonymReference = referenceRepository.saveAndFlush(
           ReferenceEntity(person = person, pseudonym = alias, identifierType = IdentifierType.CRO, identifierValue = "123456/00A", createDateTime = LocalDateTime.now(), createUserId = "TEST"),
         )
 
@@ -608,10 +608,10 @@ class PrisonAPIAliasesControllerIntTest(
           expectedStatus = OK,
         )
 
-        val movedIdentifier = referenceRepository.findByUpdateId(primaryIdentifier.updateId!!)!!
-        assertThat(movedIdentifier.pseudonym!!.id).isEqualTo(alias.id)
-        assertThat(movedIdentifier.identifierValue).isEqualTo("2000/1234567A")
-        assertThat(referenceRepository.findByUpdateId(aliasIdentifier.updateId!!)!!.pseudonym!!.id).isEqualTo(alias.id)
+        val movedReference = referenceRepository.findByUpdateId(primaryReference.updateId!!)!!
+        assertThat(movedReference.pseudonym!!.id).isEqualTo(alias.id)
+        assertThat(movedReference.identifierValue).isEqualTo("2000/1234567A")
+        assertThat(referenceRepository.findByUpdateId(pseudonymReference.updateId!!)!!.pseudonym!!.id).isEqualTo(alias.id)
       }
     }
 
