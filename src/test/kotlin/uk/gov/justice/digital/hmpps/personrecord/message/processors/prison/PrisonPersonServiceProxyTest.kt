@@ -49,17 +49,6 @@ class PrisonPersonServiceProxyTest {
         findPerson = any(),
       )
     }
-
-    @Test
-    fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
-
-      verify(personService).processPerson(
-        person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
-      )
-    }
   }
 
   @Nested
@@ -74,17 +63,6 @@ class PrisonPersonServiceProxyTest {
     @Test
     fun `delegates update to the personService`() {
       prisonPersonServiceProxy.processPersonUpdate(person) { personEntity }
-
-      verify(personService).processPerson(
-        person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
-      )
-    }
-
-    @Test
-    fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
 
       verify(personService).processPerson(
         person = eq(person),
@@ -113,17 +91,6 @@ class PrisonPersonServiceProxyTest {
         findPerson = any(),
       )
     }
-
-    @Test
-    fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
-
-      verify(personService).processPerson(
-        person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
-      )
-    }
   }
 
   @Nested
@@ -138,17 +105,6 @@ class PrisonPersonServiceProxyTest {
     @Test
     fun `delegates update to the personService`() {
       prisonPersonServiceProxy.processPersonUpdate(person) { personEntity }
-
-      verify(personService).processPerson(
-        person = eq(person),
-        childrenToIgnore = eq(setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class)),
-        findPerson = any(),
-      )
-    }
-
-    @Test
-    fun `delegates create to the personService`() {
-      prisonPersonServiceProxy.processPersonCreate(person) { personEntity }
 
       verify(personService).processPerson(
         person = eq(person),
