@@ -3,11 +3,8 @@ package uk.gov.justice.digital.hmpps.personrecord.message.listeners.probation
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
-import com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED
 import org.assertj.core.api.Assertions.assertThat
 import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationAddress
-import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationAddressStatus
-import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationAddressUsage
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sas.SasAddressData
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sas.SasAddressStatus
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sas.SasAddressType
@@ -20,8 +17,6 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domai
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CprAddressUpdated
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonReference
-import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.ProbationAddressCreated
-import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.ProbationAddressCreatedInfo
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.ProbationAddressDeleted
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.ProbationAddressDeletedInfo
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.ProbationAddressUpdated
@@ -42,90 +37,15 @@ import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.DELIUS
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType
-import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressNumber
 import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomAddressUsageCode
-import uk.gov.justice.digital.hmpps.personrecord.test.randomBoolean
-import uk.gov.justice.digital.hmpps.personrecord.test.randomDigit
-import uk.gov.justice.digital.hmpps.personrecord.test.randomFullAddress
 import uk.gov.justice.digital.hmpps.personrecord.test.randomLowerCaseString
-import uk.gov.justice.digital.hmpps.personrecord.test.randomName
-import uk.gov.justice.digital.hmpps.personrecord.test.randomPhoneNumber
-import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import uk.gov.justice.digital.hmpps.personrecord.test.randomUprn
-import uk.gov.justice.digital.hmpps.personrecord.test.randomZonedDateTime
-import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
-import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddressStatus
-import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddressUsage
-import uk.gov.justice.digital.hmpps.personrecord.test.responses.probationAddress
 import java.time.LocalDate
 import java.util.UUID
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sas.Address as SasAddress
 
 class ProbationEventListenerTestBase : MessagingTestBase() {
-
-  fun randomProbationAddress(deliusAddressId: Long? = null): ProbationAddress {
-    val startDateTime = randomZonedDateTime()
-    val endDateTime = startDateTime.plusYears(10)
-    return ProbationAddress(
-      noFixedAbode = true,
-      startDateTime = startDateTime,
-      endDateTime = endDateTime,
-      postcode = randomPostcode(),
-      fullAddress = randomFullAddress(),
-      buildingName = randomName(),
-      addressNumber = randomAddressNumber(),
-      streetName = randomLowerCaseString(),
-      district = randomName(),
-      townCity = randomName(),
-      county = randomName(),
-      uprn = randomUprn(),
-      deliusAddressId = deliusAddressId ?: randomDigit().toLong(),
-      isVerified = randomBoolean(),
-      notes = randomLowerCaseString(),
-      status = ProbationAddressStatus(AddressStatusCode.entries.random().name, "description"),
-      usage = ProbationAddressUsage(AddressUsageCode.entries.random().name, "description"),
-      telephoneNumber = randomPhoneNumber(),
-    )
-  }
-
-  fun stubGetProbationAddress(
-    probationAddress: ProbationAddress,
-    scenarioName: String = BASE_SCENARIO,
-    currentScenarioState: String = STARTED,
-    nextScenarioState: String = STARTED,
-    status: Int = 200,
-  ) {
-    stubGetRequest(
-      url = "/address/${probationAddress.deliusAddressId}",
-      status = status,
-      body = probationAddress(
-        address = ApiResponseSetupAddress(
-          noFixedAbode = probationAddress.noFixedAbode,
-          startDateTime = probationAddress.startDateTime,
-          endDateTime = probationAddress.endDateTime,
-          postcode = probationAddress.postcode,
-          fullAddress = probationAddress.fullAddress,
-          buildingName = probationAddress.buildingName,
-          addressNumber = probationAddress.addressNumber,
-          streetName = probationAddress.streetName,
-          district = probationAddress.district,
-          townCity = probationAddress.townCity,
-          county = probationAddress.county,
-          deliusAddressId = probationAddress.deliusAddressId!!,
-          isVerified = probationAddress.isVerified,
-          status = ApiResponseSetupAddressStatus(probationAddress.status?.code, probationAddress.status?.description),
-          usage = ApiResponseSetupAddressUsage(probationAddress.usage?.code, probationAddress.usage?.description),
-          uprn = probationAddress.uprn,
-          notes = probationAddress.notes,
-          telephoneNumber = probationAddress.telephoneNumber,
-        ),
-      ),
-      scenarioName = scenarioName,
-      currentScenarioState = currentScenarioState,
-      nextScenarioState = nextScenarioState,
-    )
-  }
 
   fun publishProbationPersonCreatedEvent(crn: String) {
     publishDomainEvent(
@@ -140,19 +60,6 @@ class ProbationEventListenerTestBase : MessagingTestBase() {
       ProbationPersonRecovered(
         personReference = PersonReference(listOf(PersonIdentifier("CRN", crn))),
       ),
-    )
-  }
-
-  fun publishProbationAddressCreatedEvent(crn: String?, cprAddressId: UUID?, deliusAddressId: Long?, eventSource: DomainEventSource) {
-    publishDomainEvent(
-      ProbationAddressCreated(
-        personReference = PersonReference(listOf(PersonIdentifier("CRN", crn!!))),
-        additionalInformation = ProbationAddressCreatedInfo(
-          cprAddressId = cprAddressId.toString(),
-          deliusAddressId = deliusAddressId!!,
-        ),
-      ),
-      eventSource,
     )
   }
 
