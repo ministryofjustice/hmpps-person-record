@@ -152,6 +152,7 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
         assertThat(responseBody.crn).isEqualTo(crn)
         assertThat(responseBody.cprAddressId).isEqualTo(actualAddress.updateId.toString())
       }
+      expectNoMessagesOnQueueOrDlq(probationEventsQueue)
     }
 
     private fun makeCreateAddressRequest(

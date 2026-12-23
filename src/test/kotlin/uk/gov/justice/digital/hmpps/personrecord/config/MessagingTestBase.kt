@@ -101,12 +101,12 @@ abstract class MessagingTestBase : IntegrationTestBase() {
     hmppsQueueService.findByQueueId(Queues.PRISON_EVENT_QUEUE_ID)
   }
 
-  val sasEventsQueue by lazy {
-    hmppsQueueService.findByQueueId(Queues.SAS_EVENT_QUEUE_ID)
-  }
-
   val probationAddressEventsFromCPRQueue by lazy {
     hmppsQueueService.findByQueueId(Queues.PROBATION_ADDRESS_EVENT_FROM_CPR_QUEUE)
+  }
+
+  val sasEventsQueue by lazy {
+    hmppsQueueService.findByQueueId(Queues.SAS_EVENT_QUEUE_ID)
   }
 
   internal fun publishLibraMessage(message: String) = publishCourtMessage(message, LIBRA_COURT_CASE, "libra.case.received", null)

@@ -19,6 +19,7 @@ import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PROBATION_A
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddress
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddressResponse
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.AddressEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.AddressRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.message.listeners.sas.MainAddressHandler
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
@@ -32,6 +33,7 @@ class ProbationAddressCreateAPIController(
   private val addressService: AddressService,
   private val personRepository: PersonRepository,
   private val mainAddressHandler: MainAddressHandler,
+  private val addressRepository: AddressRepository,
 ) {
   @Operation(
     description = """Create an address for the given CRN person record. Role required is **$PROBATION_API_READ_WRITE**.""",
@@ -59,10 +61,16 @@ class ProbationAddressCreateAPIController(
     val address = Address.from(probationCreateAddress)
     val person = personRepository.findByCrn(crn)!!
 
-    if (probationCreateAddress.statusCode == AddressStatusCode.M) {
+    if (probationCreateAddress.statusCode == AddressStatusCode.M && probationCreateAddress.deliusAddressId == null) {
       mainAddressHandler.setMainAddressToPrevious(person, address.startDate!!)
     }
-    val createdAddress: AddressEntity = addressService.create(address, CPR) { person }
+    val findAddress: () -> AddressEntity? = {
+      when (address.deliusAddressId) {
+        null -> null
+        else -> addressRepository.findByDeliusAddressId(address.deliusAddressId)
+      }
+    }
+    val createdAddress: AddressEntity = addressService.upsert(address, { person }, findAddress, CPR)
     val responseBody = ProbationCreateAddressResponse(crn, createdAddress.updateId!!.toString())
     return ResponseEntity.status(HttpStatus.CREATED).body(responseBody)
   }
