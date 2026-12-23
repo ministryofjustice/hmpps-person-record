@@ -12,6 +12,9 @@ data class PrisonCreateAddressRequest(
   @Schema(description = "The address sub building name. Previously `flat` in Prison API", example = "3B")
   val subBuildingName: String? = null,
 
+  @Schema(description = "The address building number. Previously part of `premise` in Prison API", example = "102")
+  val buildingNumber: String? = null,
+
   @Schema(description = "The address building name. Previously `premise` in Prison API", example = "Liverpool Prison")
   val buildingName: String? = null,
 

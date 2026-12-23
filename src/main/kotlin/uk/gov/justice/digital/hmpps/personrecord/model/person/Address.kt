@@ -157,6 +157,7 @@ data class Address(
       postcode = address.postcode,
       uprn = address.uprn,
       subBuildingName = address.subBuildingName,
+      buildingNumber = address.buildingNumber,
       buildingName = address.buildingName,
       thoroughfareName = address.thoroughfareName,
       dependentLocality = address.dependentLocality,
