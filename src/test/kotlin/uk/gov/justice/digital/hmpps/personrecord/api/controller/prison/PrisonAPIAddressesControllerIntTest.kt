@@ -163,7 +163,8 @@ class PrisonAPIAddressesControllerIntTest(
 
         assertThat(created.cprAddressId).isNotBlank()
         assertThat(created.subBuildingName).isEqualTo("3B")
-        assertThat(created.buildingName).isEqualTo("102")
+        assertThat(created.buildingNumber).isEqualTo("102")
+        assertThat(created.buildingName).isEqualTo("Liverpool Prison")
         assertThat(created.thoroughfareName).isEqualTo("Slinn Street")
         assertThat(created.dependentLocality).isEqualTo("Brincliffe")
         assertThat(created.postTown).isEqualTo("Liverpool")
@@ -347,7 +348,8 @@ class PrisonAPIAddressesControllerIntTest(
 
     private fun validAddressRequest() = PrisonCreateAddressRequest(
       subBuildingName = "3B",
-      buildingName = "102",
+      buildingNumber = "102",
+      buildingName = "Liverpool Prison",
       thoroughfareName = "Slinn Street",
       dependentLocality = "Brincliffe",
       postTown = "Liverpool",
