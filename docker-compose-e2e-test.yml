@@ -33,6 +33,9 @@ services:
       - hmpps
     environment:
       <<: *database_config
+    depends_on:
+      postgres-hmpps-person-record:
+        condition: service_healthy
 
   hmpps-auth:
     image: ghcr.io/ministryofjustice/hmpps-auth:latest
