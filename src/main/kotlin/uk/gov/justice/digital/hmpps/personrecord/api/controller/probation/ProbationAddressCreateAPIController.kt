@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
-import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatus.CREATED
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -61,17 +61,41 @@ class ProbationAddressCreateAPIController(
     val address = Address.from(probationCreateAddress)
     val person = personRepository.findByCrn(crn)!!
 
-    if (probationCreateAddress.statusCode == AddressStatusCode.M && probationCreateAddress.deliusAddressId == null) {
+    if (probationCreateAddress.statusCode == AddressStatusCode.M) {
       mainAddressHandler.setMainAddressToPrevious(person, address.startDate!!)
     }
-    val findAddress: () -> AddressEntity? = {
-      when (address.deliusAddressId) {
-        null -> null
-        else -> addressRepository.findByDeliusAddressId(address.deliusAddressId)
-      }
-    }
-    val createdAddress: AddressEntity = addressService.upsert(address, { person }, findAddress, CPR)
+    val createdAddress: AddressEntity = addressService.create(address, CPR) { person }
     val responseBody = ProbationCreateAddressResponse(crn, createdAddress.updateId!!.toString())
-    return ResponseEntity.status(HttpStatus.CREATED).body(responseBody)
+    return ResponseEntity.status(CREATED).body(responseBody)
+  }
+
+  @Operation(
+    description = """Create a delius address for the given CRN person record. DeliusAddressId must be supplied. Role required is **$PROBATION_API_READ_WRITE**.""",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @ApiResponses(
+    ApiResponse(
+      responseCode = "201",
+      description = "Address created in CPR",
+      content = [
+        Content(
+          mediaType = "application/json",
+          schema = Schema(implementation = ProbationCreateAddressResponse::class),
+        ),
+      ],
+    ),
+  )
+  @PreAuthorize("hasRole('$PROBATION_API_READ_WRITE')")
+  @PostMapping("/person/probation/{crn}/delius-address")
+  @Transactional
+  fun createDeliusAddress(
+    @PathVariable crn: String,
+    @RequestBody probationCreateAddress: ProbationCreateAddress,
+  ): ResponseEntity<ProbationCreateAddressResponse> {
+    val address = Address.from(probationCreateAddress)
+    val person = personRepository.findByCrn(crn)!!
+    val createdAddress: AddressEntity = addressService.upsert(address, { person }, { addressRepository.findByDeliusAddressId(address.deliusAddressId) }, CPR)
+    val responseBody = ProbationCreateAddressResponse(crn, createdAddress.updateId!!.toString())
+    return ResponseEntity.status(CREATED).body(responseBody)
   }
 }

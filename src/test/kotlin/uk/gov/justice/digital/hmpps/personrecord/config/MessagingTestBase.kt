@@ -392,9 +392,7 @@ abstract class MessagingTestBase : IntegrationTestBase() {
 
   fun receiveDomainEventMessages(eventTypes: List<String>, eventSource: DomainEventSource? = null): List<DomainEvent> {
     val rawDomainEventMessages = consumeMessages(eventTypes)
-    if (rawDomainEventMessages.size < eventTypes.size) {
-      rawDomainEventMessages.addAll(consumeMessages(eventTypes))
-    }
+
     return rawDomainEventMessages.map {
       val sqsMessage = jsonMapper.readValue<SQSMessage>(it.body())
       assertThat(sqsMessage.messageAttributes?.eventType?.value).isIn(eventTypes)
@@ -407,8 +405,16 @@ abstract class MessagingTestBase : IntegrationTestBase() {
     }
   }
 
-  private fun consumeMessages(eventTypes: List<String>): MutableList<Message> = testOnlyCPRDomainEventsQueue!!.sqsClient.receiveMessage(
-    ReceiveMessageRequest.builder().queueUrl(testOnlyCPRDomainEventsQueue!!.queueUrl)
-      .maxNumberOfMessages(eventTypes.size).build(),
-  )!!.get()!!.messages()
+  private fun consumeMessages(eventTypes: List<String>, messages: MutableList<Message> = mutableListOf()): MutableList<Message> {
+    messages.addAll(
+      testOnlyCPRDomainEventsQueue!!.sqsClient.receiveMessage(
+        ReceiveMessageRequest.builder().queueUrl(testOnlyCPRDomainEventsQueue!!.queueUrl)
+          .maxNumberOfMessages(eventTypes.size).build(),
+      )!!.get()!!.messages(),
+    )
+    if (messages.size < eventTypes.size) {
+      return consumeMessages(eventTypes, messages)
+    }
+    return messages
+  }
 }

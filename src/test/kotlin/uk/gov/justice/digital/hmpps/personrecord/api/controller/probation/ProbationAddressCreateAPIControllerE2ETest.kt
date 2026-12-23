@@ -4,7 +4,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.springframework.http.HttpMethod.POST
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.CREATED
 import org.springframework.http.MediaType.APPLICATION_JSON
@@ -114,7 +113,7 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
     }
 
     @Test
-    fun `should create a new main address from a simultaneous event and HTTP call`() {
+    fun `should create a new Delius main address from a simultaneous event and HTTP call`() {
       val crn = randomCrn()
       val deliusAddressId = randomDeliusAddressId()
       val newAddress = probationCreateAddress(M).copy(deliusAddressId = deliusAddressId)
@@ -139,7 +138,7 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
 
       publishProbationAddressCreatedEvent(crn, null, deliusAddressId, DELIUS)
 
-      val responseBody = makeCreateAddressRequest(crn, newAddress)
+      val responseBody = makeCreateAddressRequest(newAddress, "/person/probation/$crn/delius-address")
 
       awaitAssert {
         val personEntity = personRepository.findByCrn(crn)!!
@@ -153,25 +152,23 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
         assertThat(responseBody.cprAddressId).isEqualTo(actualAddress.updateId.toString())
       }
       expectNoMessagesOnQueueOrDlq(probationEventsQueue)
+      receiveDomainEventMessages(listOf(CPR_PROBATION_ADDRESS_CREATED, CPR_PROBATION_ADDRESS_UPDATED))
     }
 
     private fun makeCreateAddressRequest(
-      crn: String,
       newAddress: ProbationCreateAddress,
+      url: String,
     ): ProbationCreateAddressResponse {
       val result = webTestClient
-        .method(
-          POST,
-        )
-        .uri(probationAddressApiUrl(crn))
+        .post()
+        .uri(url)
         .contentType(APPLICATION_JSON)
         .bodyValue(newAddress).authorised(listOf(PROBATION_API_READ_WRITE)).exchange()
         .returnResult<ProbationCreateAddressResponse>()
       if (result.status == CREATED) {
         return result.responseBody.blockFirst()!!
       }
-      print(result.status)
-      return makeCreateAddressRequest(crn, newAddress)
+      return makeCreateAddressRequest(newAddress, url)
     }
 
     @Test
