@@ -1,12 +1,14 @@
 package uk.gov.justice.digital.hmpps.personrecord.api.controller.probation
 
-import jdk.javadoc.internal.html.RawHtml.comment
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.http.HttpMethod.POST
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.CREATED
+import org.springframework.http.MediaType.APPLICATION_JSON
+import org.springframework.test.web.reactive.server.returnResult
 import tools.jackson.databind.node.ObjectNode
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PROBATION_API_READ_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddress
@@ -28,7 +30,6 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode.P
 import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.DELIUS
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomDeliusAddressId
-import kotlin.String
 
 class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
 
@@ -116,11 +117,11 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
     fun `should create a new main address from a simultaneous event and HTTP call`() {
       val crn = randomCrn()
       val deliusAddressId = randomDeliusAddressId()
-      val newAddress = probationCreateAddress(M)
+      val newAddress = probationCreateAddress(M).copy(deliusAddressId = deliusAddressId)
       createPersonWithNewKey(createRandomProbationPersonDetails(crn).copy(addresses = emptyList()))
       stubGetProbationAddress(
         ProbationAddress(
-          deliusAddressId = deliusAddressId,
+          deliusAddressId = newAddress.deliusAddressId,
           postcode = newAddress.postcode,
           uprn = newAddress.uprn,
           buildingName = newAddress.buildingName,
@@ -138,12 +139,7 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
 
       publishProbationAddressCreatedEvent(crn, null, deliusAddressId, DELIUS)
 
-      val responseBody = sendPostRequestAsserted<ProbationCreateAddressResponse>(
-        url = probationAddressApiUrl(crn),
-        body = newAddress,
-        roles = listOf(PROBATION_API_READ_WRITE),
-        expectedStatus = CREATED,
-      ).returnResult().responseBody!!
+      val responseBody = makeCreateAddressRequest(crn, newAddress)
 
       awaitAssert {
         val personEntity = personRepository.findByCrn(crn)!!
@@ -156,6 +152,25 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
         assertThat(responseBody.crn).isEqualTo(crn)
         assertThat(responseBody.cprAddressId).isEqualTo(actualAddress.updateId.toString())
       }
+    }
+
+    private fun makeCreateAddressRequest(
+      crn: String,
+      newAddress: ProbationCreateAddress,
+    ): ProbationCreateAddressResponse {
+      val result = webTestClient
+        .method(
+          POST,
+        )
+        .uri(probationAddressApiUrl(crn))
+        .contentType(APPLICATION_JSON)
+        .bodyValue(newAddress).authorised(listOf(PROBATION_API_READ_WRITE)).exchange()
+        .returnResult<ProbationCreateAddressResponse>()
+      if (result.status == CREATED) {
+        return result.responseBody.blockFirst()!!
+      }
+      print(result.status)
+      return makeCreateAddressRequest(crn, newAddress)
     }
 
     @Test

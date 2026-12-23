@@ -42,4 +42,6 @@ data class ProbationCreateAddress(
   val usage: ProbationCreateAddressUsage? = null,
   @Schema(description = "List of address contacts")
   val contacts: List<ProbationCreateAddressContact> = emptyList(),
+  @Schema(description = "Delius Address Id", example = "135567")
+  val deliusAddressId: Long? = null,
 )
