@@ -148,6 +148,7 @@ data class Address(
       isVerified = address.typeVerified,
       usages = address.usage?.let { listOf(AddressUsage.from(it)) } ?: emptyList(),
       contacts = address.contacts.mapNotNull { Contact.from(it) },
+      deliusAddressId = address.deliusAddressId,
     )
 
     fun from(address: PrisonCreateAddressRequest): Address = Address(

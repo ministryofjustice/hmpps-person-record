@@ -23,7 +23,7 @@ class SasEventListener(
   private val personRepository: PersonRepository,
   private val addressRepository: AddressRepository,
   private val addressService: AddressService,
-  private val mainAddressArrivedHandler: MainAddressArrivedHandler,
+  private val mainAddressHandler: MainAddressHandler,
 ) {
 
   @SqsListener(SAS_EVENT_QUEUE_ID, factory = "hmppsQueueContainerFactoryProxy")
@@ -55,8 +55,8 @@ class SasEventListener(
   private fun processSasAddressArrived(event: SasAddressArrived) {
     val newMainAddress = sasClient.getAddress(event.detailUrl)
     val person = personRepository.findByCrn(newMainAddress.crn)!!
-    mainAddressArrivedHandler.setMainAddressToPrevious(person, newMainAddress.address.startDate!!, newMainAddress.cprAddressId)
-    mainAddressArrivedHandler.setProposedAddressToMain(newMainAddress)
+    mainAddressHandler.setMainAddressToPrevious(person, newMainAddress.address.startDate!!, newMainAddress.cprAddressId)
+    mainAddressHandler.setProposedAddressToMain(newMainAddress)
   }
 
   companion object {

@@ -6,10 +6,15 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.CREATED
+import org.springframework.http.MediaType.APPLICATION_JSON
+import org.springframework.test.web.reactive.server.returnResult
 import tools.jackson.databind.node.ObjectNode
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.PROBATION_API_READ_WRITE
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddress
 import uk.gov.justice.digital.hmpps.personrecord.api.model.probation.ProbationCreateAddressResponse
+import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationAddress
+import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationAddressStatus
+import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationAddressUsage
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PROBATION_ADDRESS_CREATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CPR_PROBATION_ADDRESS_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.CprAddressCreated
@@ -21,7 +26,9 @@ import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode.M
 import uk.gov.justice.digital.hmpps.personrecord.model.types.AddressStatusCode.PR
+import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.DELIUS
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDeliusAddressId
 
 class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
 
@@ -103,6 +110,65 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
         assertThat(responseBody.crn).isEqualTo(crn)
         assertThat(responseBody.cprAddressId).isEqualTo(actualAddress.updateId.toString())
       }
+    }
+
+    @Test
+    fun `should create a new Delius main address from a simultaneous event and HTTP call`() {
+      val crn = randomCrn()
+      val deliusAddressId = randomDeliusAddressId()
+      val newAddress = probationCreateAddress(M).copy(deliusAddressId = deliusAddressId)
+      createPersonWithNewKey(createRandomProbationPersonDetails(crn).copy(addresses = emptyList()))
+      stubGetProbationAddress(
+        ProbationAddress(
+          deliusAddressId = newAddress.deliusAddressId,
+          postcode = newAddress.postcode,
+          uprn = newAddress.uprn,
+          buildingName = newAddress.buildingName,
+          streetName = newAddress.thoroughfareName,
+          district = newAddress.dependentLocality,
+          townCity = newAddress.postTown,
+          county = newAddress.county,
+          notes = newAddress.comment,
+          status = ProbationAddressStatus(newAddress.statusCode.name, newAddress.statusCode.description),
+          isVerified = newAddress.typeVerified,
+          usage = ProbationAddressUsage(newAddress.usage!!.usageCode.name, newAddress.usage.usageCode.description),
+          telephoneNumber = newAddress.contacts.first().value,
+        ),
+      )
+
+      publishProbationAddressCreatedEvent(crn, null, deliusAddressId, DELIUS)
+
+      val responseBody = makeCreateAddressRequest(newAddress, "/person/probation/$crn/delius-address")
+
+      awaitAssert {
+        val personEntity = personRepository.findByCrn(crn)!!
+        assertThat(personEntity.addresses.size).isEqualTo(1)
+
+        val actualAddress = personEntity.addresses.first()
+        assertAddressValues(newAddress, actualAddress)
+        assertThat(actualAddress.deliusAddressId).isEqualTo(deliusAddressId)
+
+        assertThat(responseBody.crn).isEqualTo(crn)
+        assertThat(responseBody.cprAddressId).isEqualTo(actualAddress.updateId.toString())
+      }
+      expectNoMessagesOnQueueOrDlq(probationEventsQueue)
+      receiveDomainEventMessages(listOf(CPR_PROBATION_ADDRESS_CREATED, CPR_PROBATION_ADDRESS_UPDATED))
+    }
+
+    private fun makeCreateAddressRequest(
+      newAddress: ProbationCreateAddress,
+      url: String,
+    ): ProbationCreateAddressResponse {
+      val result = webTestClient
+        .post()
+        .uri(url)
+        .contentType(APPLICATION_JSON)
+        .bodyValue(newAddress).authorised(listOf(PROBATION_API_READ_WRITE)).exchange()
+        .returnResult<ProbationCreateAddressResponse>()
+      if (result.status == CREATED) {
+        return result.responseBody.blockFirst()!!
+      }
+      return makeCreateAddressRequest(newAddress, url)
     }
 
     @Test
@@ -284,6 +350,6 @@ class ProbationAddressCreateAPIControllerE2ETest : E2ETestBase() {
       assertThat(actual.extension).isEqualTo(expected.extension)
     }
   }
-}
 
-private fun getMainAddress(personEntity: PersonEntity): AddressEntity = personEntity.addresses.first { it.statusCode == M }
+  private fun getMainAddress(personEntity: PersonEntity): AddressEntity = personEntity.addresses.first { it.statusCode == M }
+}
