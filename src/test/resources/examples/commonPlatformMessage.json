@@ -1,136 +1,146 @@
 {
   "hearing": {
-    "type": {
-      "description": "sentence"
-    },
     "courtCentre": {
-      "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-      "roomId": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-      "roomName": "Crown Court 3-1",
-      "code": "B10JQ00"
+      "address": {
+        "address1": "The Law Courts",
+        "address2": "Alexandra Road",
+        "address3": "Wimbledon",
+        "address4": "C",
+        "address5": "",
+        "postcode": "SW19 7JP"
+      },
+      "code": "B43KB00",
+      "name": "Oxford Magistrates Court",
+      "roomId": "1414ea28-8b0e-3ba7-8f97-f2bb6d5dd38c",
+      "roomName": "Courtroom 05",
+      "id": "59cb14a6-e8de-4615-9b9e-94bf5ef81ad2",
+      "lja": {
+        "ljaCode": "2577",
+        "ljaName": "South West London Magistrates' Court"
+      }
     },
     "hearingDays": [
       {
-        "listedDurationMinutes": 60,
+        "listedDurationMinutes": 1,
         "listingSequence": 0,
-        "sittingDay": "2021-09-08T09:00:00.000Z"
-      },
-      {
-        "listedDurationMinutes": 30,
-        "listingSequence": 1,
-        "sittingDay": "2021-09-09T10:30:00.000Z"
+        "sittingDay": "2021-06-25T09:00:00.000Z"
       }
     ],
-    "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-    "jurisdictionType": "CROWN",
-    "prosecutionCases": [
+    "id": "59cb14a6-ffff-4a15-9c9d-94fa5ef81ad2",
+    "jurisdictionType": "MAGISTRATES",
+    "prosecutionCases":
+    [
       {
-        "defendants": [
+        "caseStatus": "ACTIVE",
+        "defendants":
+        [
           {
-            "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-            "pncId": "",
+            "id": "bf54f513-93cb-dddd-92a7-f62d5a2ec803",
+            "masterDefendantId": "bf54f513-93cb-dddd-92a7-f62d5a2ec803",
+            "isYouth": false,
             "croNumber": "",
-            "offences": [
+            "pncId": "2000/2689634P",
+            "offences":
+            [
               {
-                "id": "a63d9020-aa6b-4997-92fd-72a692b036de",
-                "offenceLegislation": "Contrary to section 20 of the Offences Against the    Person Act 1861.",
-                "offenceTitle": "Wound / inflict grievous bodily harm without intent",
-                "wording": "on 01/08/2009 at  the County public house, unlawfully and maliciously wounded, REDACTED",
-                "listingNumber": 30,
-                "offenceCode": "ABC001"
+                "id": "3e1218c4-1946-429b-9cb6-f497206405a6",
+                "modeOfTrial": "Summary",
+                "offenceCode": "CA03013",
+                "offenceDefinitionId": "062cedf4-b495-3a6c-9148-cec6bef362ed",
+                "offenceLegislation": "Contrary to section 366(8)(a) and    (9) of the Communications Act 2003.",
+                "offenceTitle": "Obstruct person executing search warrant for TV receiver",
+                "orderIndex": 1,
+                "wording": "Has a violent past and fear that he will commit further offences and\n                interfere with witnesse",
+                "plea": {
+                  "pleaValue": "pleaValue"
+                },
+                "verdict": {
+                  "verdictDate": "2019-01-01",
+                  "verdictType": {
+                    "description": "verdictTypeValue"
+                  }
+                },
+                "judicialResults": [
+                  {
+                    "isConvictedResult": false,
+                    "label": "Remanded in custody",
+                    "judicialResultTypeId": "06b0c2bf-3f98-46ed-ab7e-56efaf9ecced",
+                    "orderedDate": "2024-10-21",
+                    "judicialResultPrompts":[
+                      {
+                        "courtExtract": "Y",
+                        "isDurationEndDate": true,
+                        "isFinancialImposition": false,
+                        "judicialResultPromptTypeId": "20fe3e69-c7d6-4f72-8b77-13c70c1f986d",
+                        "label": "Remanded in custody",
+                        "promptReference": "numberOfDaysToAbstainFromConsumingAnyAlcohol",
+                        "promptSequence": 100,
+                        "type": "INT",
+                        "usergroups": [],
+                        "value": "120",
+                        "welshValue": "120"
+                      }
+                    ]
+                  }
+                ]
               }
             ],
-            "personDefendant": {
-              "personDetails": {
-                "address": {
-                  "address1": "13 broad Street",
-                  "address2": "Cardiff",
-                  "address3": "Wales",
-                  "address4": "UK",
-                  "address5": "Earth",
-                  "postcode": "CF10 1FU"
-                },
-                "dateOfBirth": "1960-01-01",
-                "firstName": "REDACTED",
-                "gender": "MALE",
-                "lastName": "REDACTED",
-                "title": "Mr"
-              }
-            },
-            "prosecutionCaseId": "9b583616-019b-30f9-a14f-028a53b7cfe8"
-          },
-          {
-            "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-            "pncId": "",
-            "croNumber": "",
-            "offences": [
+            "personDefendant":
+            {
+              "personDetails":
               {
-                "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-                "offenceLegislation": "Contrary to section 20 of the Offences Against the    Person Act 1861.",
-                "offenceTitle": "Wound / inflict grievous bodily harm without intent",
-                "wording": "on 01/08/2009 at  the County public house, unlawfully and maliciously wounded, REDACTED",
-                "listingNumber": 30,
-                "offenceCode": "ABC001"
-              }
-            ],
-            "personDefendant": {
-              "personDetails": {
-                "address": {
-                  "address1": "13 broad Street",
-                  "address2": "Cardiff",
-                  "address3": "Wales",
-                  "address4": "UK",
-                  "address5": "Earth",
-                  "postcode": "CF10 1FU"
+                "address":
+                {
+                  "address1": "1234",
+                  "address2": "StreetDescription",
+                  "address3": "Locality2O",
+                  "postcode": "WS91 66P"
                 },
-                "dateOfBirth": "1960-01-01",
-                "firstName": "REDACTED",
+                "dateOfBirth": "2000-05-18",
+                "documentationLanguageNeeds": "ENGLISH",
+                "firstName": "Daniella",
                 "gender": "MALE",
-                "lastName": "REDACTED",
-                "title": "Mr"
+                "hearingLanguageNeeds": "ENGLISH",
+                "lastName": "Brown",
+                "title": "Mr",
+                "ethnicity": {
+                  "observedEthnicityCode": "2",
+                  "observedEthnicityDescription": "Black",
+                  "observedEthnicityId": "c81e728d-9d4c-3f63-af06-7f89cc14862c",
+                  "selfDefinedEthnicityCode": "B2",
+                  "selfDefinedEthnicityDescription": "Caribbean",
+                  "selfDefinedEthnicityId": "599f3ff6-e4c0-4d2d-bf2d-8bc2c8ea033d"
+                },
+                "nationalityCode": "IRL",
+                "additionalNationalityCode": "LBY"
               }
             },
-            "prosecutionCaseId": "9b583616-019b-30f9-a14f-028a53b7cfe8"
-          },
-          {
-            "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-            "pncId": "",
-            "croNumber": "",
-            "offences": [
-              {
-                "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-                "offenceLegislation": "Contrary to section 20 of the Offences Against the    Person Act 1861.",
-                "offenceTitle": "Wound / inflict grievous bodily harm without intent",
-                "wording": "on 01/08/2009 at  the County public house, unlawfully and maliciously wounded, REDACTED",
-                "listingNumber": 30,
-                "offenceCode": "ABC001"
-              }
-            ],
-            "personDefendant": {
-              "personDetails": {
-                "address": {
-                  "address1": "13 broad Street",
-                  "address2": "Cardiff",
-                  "address3": "Wales",
-                  "address4": "UK",
-                  "address5": "Earth",
-                  "postcode": "CF10 1FU"
-                },
-                "dateOfBirth": "1960-01-01",
-                "firstName": "REDACTED",
-                "gender": "MALE",
-                "lastName": "REDACTED",
-                "title": "Mr"
-              }
-            },
-            "prosecutionCaseId": "9b583616-019b-30f9-a14f-028a53b7cfe8"
+            "prosecutionAuthorityReference": "TFL",
+            "prosecutionCaseId": "1d1861ed-e18c-429d-bad0-671802f9cdba"
           }
         ],
-        "id": "9b583616-019b-30f9-a14f-028a53b7cfe8",
-        "prosecutionCaseIdentifier": {
-          "caseURN": "25GD34077819"
+        "caseMarkers": [
+          {
+            "markerTypeDescription": "typeDescription"
+          }
+        ],
+        "id": "1d1861ed-e18c-429d-bad0-671802f9cdba",
+        "initiationCode": "C",
+        "originatingOrganisation": "0300000",
+        "prosecutionCaseIdentifier":
+        {
+          "majorCreditorCode": "PF30",
+          "prosecutionAuthorityCode": "DERPF",
+          "prosecutionAuthorityId": "bdc190e7-c939-37ca-be4b-9f615d6ef40e",
+          "prosecutionAuthorityName": "Derbyshire Police",
+          "prosecutionAuthorityOUCode": "0300000",
+          "caseURN": "80GD8183221"
         }
       }
-    ]
+    ],
+    "type": {
+      "description": "Sentence",
+      "id": "5ae4c090-0f70-4694-b4fc-707633d2b430"
+    }
   }
 }
