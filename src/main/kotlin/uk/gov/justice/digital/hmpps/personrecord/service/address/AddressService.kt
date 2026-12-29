@@ -45,10 +45,12 @@ class AddressService(
     findPerson: () -> PersonEntity,
   ): AddressEntity = personService.processUpdate(findPerson()) { personEntity, personChangeChecker ->
     val addressToSave = AddressEntity.from(address)
+    println("Saving Address with updateId ${address.updateId}")
     addressToSave.person = personEntity
     personEntity.addresses.add(addressToSave)
 
     val addressEntity = addressRepository.save(addressToSave)
+    println("Address saved with updateId ${addressEntity.updateId}")
     publisher.publishEvent(AddressCreated(addressEntity, personChangeChecker.matchingFieldsHaveChanged(personEntity), eventSource))
     addressEntity
   }

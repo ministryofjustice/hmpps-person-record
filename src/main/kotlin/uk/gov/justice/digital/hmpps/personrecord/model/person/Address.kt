@@ -14,8 +14,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
-import kotlin.Boolean
-import kotlin.collections.mapNotNull
+import java.util.UUID
 import kotlin.reflect.full.memberProperties
 import uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.SyncPrisonAddress as SysconAddress
 import uk.gov.justice.digital.hmpps.personrecord.client.model.court.commonplatform.Address as CommonPlatformAddress
@@ -46,6 +45,7 @@ data class Address(
   val createUserId: String? = null,
   val modifyDateTime: LocalDateTime? = null,
   val modifyUserId: String? = null,
+  val updateId: UUID? = null,
 ) {
   fun allPropertiesOrNull(): Address? = this.takeIf { it.hasAnyMeaningfulProperty() }
 
@@ -85,6 +85,7 @@ data class Address(
       isVerified = address.isVerified,
       statusCode = address.status?.let { AddressStatusCode.fromProbation(address.status.code) },
       usages = address.usage?.let { listOf(AddressUsage(AddressUsageCode.from(address.usage.code), true)) } ?: emptyList(),
+      updateId = address.cprAddressId?.let { UUID.fromString(it) },
     ).allPropertiesOrNull()
 
     fun from(address: CommonPlatformAddress?): Address? = Address(
@@ -188,8 +189,6 @@ data class Address(
       statusCode = address.statusCode?.code?.let { AddressStatusCode.valueOf(it) },
       usages = address.usage?.code?.let { listOf(AddressUsage(AddressUsageCode.from(it), true)) } ?: emptyList(),
     )
-
-    fun fromPrisonerAddressList(addresses: List<PrisonerAddress>): List<Address> = addresses.mapNotNull { from(it) }
 
     fun from(addressEntity: AddressEntity): Address = Address(
       postcode = addressEntity.postcode,

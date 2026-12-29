@@ -35,6 +35,7 @@ class ProbationPersonRecoveredEventListenerIntTest : ProbationEventListenerTestB
     checkEventLogExist(crn, CPR_RECORD_UPDATED)
     val cprAddress = personRepository.findByCrn(crn)!!.addresses.first()
     val cprAddressId = cprAddress.updateId
+    println("address ID to keep is $cprAddressId")
     publishProbationPersonDeletedEvent(crn = crn)
     checkEventLogExist(crn, CPR_RECORD_DELETED)
 
