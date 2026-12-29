@@ -387,8 +387,8 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
         ),
       )
 
-      receiveDomainEventMessage(CPR_PROBATION_PERSON_MERGED) as CprPersonMerged
-      val actualDomainEvent = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      val messages = receiveDomainEventMessages(listOf(CPR_PROBATION_PERSON_MERGED, CPR_CLUSTER_CHANGED))
+      val actualDomainEvent = messages.first { it.eventType == CPR_CLUSTER_CHANGED } as CprClusterChanged
       assertThat(actualDomainEvent.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
       assertThat(actualDomainEvent.version).isEqualTo(1)
       assertThat(actualDomainEvent.occurredAt).isNotBlank
