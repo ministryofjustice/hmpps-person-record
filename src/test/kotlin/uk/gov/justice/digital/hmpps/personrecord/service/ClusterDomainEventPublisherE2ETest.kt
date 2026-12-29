@@ -314,8 +314,8 @@ class ClusterDomainEventPublisherE2ETest : E2ETestBase() {
       )
 
       expectMessageCountMessagesOn(testOnlyCPRDomainEventsQueue, 3)
-      receiveDomainEventMessage(CPR_PROBATION_PERSON_DELETED) as CprPersonDeleted
-      val actualDomainEventFromClusterMerge = receiveDomainEventMessage(CPR_CLUSTER_CHANGED) as CprClusterChanged
+      val deleteAndFirstClusterChangeEvents = receiveDomainEventMessages(listOf(CPR_PROBATION_PERSON_DELETED, CPR_CLUSTER_CHANGED))
+      val actualDomainEventFromClusterMerge = deleteAndFirstClusterChangeEvents.first { it.eventType == CPR_CLUSTER_CHANGED } as CprClusterChanged
       assertThat(actualDomainEventFromClusterMerge.eventType).isEqualTo(CPR_CLUSTER_CHANGED)
       assertThat(actualDomainEventFromClusterMerge.version).isEqualTo(1)
       assertThat(actualDomainEventFromClusterMerge.occurredAt).isNotBlank
