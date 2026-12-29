@@ -5,15 +5,51 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.ProbationAddress
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
-import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
+import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource.DELIUS
+import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents.CPR_RECORD_CREATED
+import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents.CPR_RECORD_DELETED
+import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents.CPR_RECORD_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
 import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
 
 @ExtendWith(OutputCaptureExtension::class)
 class ProbationPersonRecoveredEventListenerIntTest : ProbationEventListenerTestBase() {
+
+  @Test
+  fun `should recreate the deleted person record with the same address IDs`() {
+    stubPersonMatchUpsert()
+    stubPersonMatchScores()
+
+    val crn = randomCrn()
+    val probationCase = createRandomProbationCase(crn)
+      .copy(addresses = listOf())
+    probationCreateEventAndResponseSetup(ApiResponseSetup.from(probationCase))
+    checkEventLogExist(crn, CPR_RECORD_CREATED)
+    val probationAddress = randomProbationAddress()
+    stubGetProbationAddress(probationAddress)
+    publishProbationAddressCreatedEvent(crn, null, probationAddress.deliusAddressId, DELIUS)
+    checkEventLogExist(crn, CPR_RECORD_UPDATED)
+    val cprAddress = personRepository.findByCrn(crn)!!.addresses.first()
+    val cprAddressId = cprAddress.updateId
+    publishProbationPersonDeletedEvent(crn = crn)
+    checkEventLogExist(crn, CPR_RECORD_DELETED)
+
+    stubSingleProbationResponse(ApiResponseSetup.from(probationCase.copy(addresses = listOf(ProbationAddress(deliusAddressId = cprAddress.deliusAddressId, postcode = cprAddress.postcode, cprAddressId = cprAddressId.toString())))))
+    publishProbationPersonRecoveredEvent(crn)
+
+    checkEventLogExist(crn, CPR_RECORD_CREATED, 2)
+
+    awaitAssert {
+      val personEntity = personRepository.findByCrn(crn)
+      assertThat(personEntity?.addresses?.size).isEqualTo(1)
+      assertThat(personEntity?.addresses?.first()?.deliusAddressId).isEqualTo(probationAddress.deliusAddressId)
+      assertThat(personEntity?.addresses?.first()?.updateId).isEqualTo(cprAddressId)
+    }
+  }
 
   @Test
   fun `should recreate the person record and all of its addresses`() {
@@ -27,8 +63,8 @@ class ProbationPersonRecoveredEventListenerIntTest : ProbationEventListenerTestB
     stubSingleProbationResponse(ApiResponseSetup.from(probationCase))
     publishProbationPersonRecoveredEvent(crn)
 
-    checkEventLogExist(crn, CPRLogEvents.CPR_RECORD_CREATED)
-    checkEventLogExist(crn, CPRLogEvents.CPR_RECORD_UPDATED, 3)
+    checkEventLogExist(crn, CPR_RECORD_CREATED)
+    checkEventLogExist(crn, CPR_RECORD_UPDATED, 3)
 
     awaitAssert {
       val personEntity = personRepository.findByCrn(crn)
@@ -62,8 +98,8 @@ class ProbationPersonRecoveredEventListenerIntTest : ProbationEventListenerTestB
     )
     publishProbationPersonRecoveredEvent(crn)
 
-    checkEventLogExist(crn, CPRLogEvents.CPR_RECORD_CREATED, 0)
-    checkEventLogExist(crn, CPRLogEvents.CPR_RECORD_UPDATED, 2) // address updates only, no matching fields changed on person
+    checkEventLogExist(crn, CPR_RECORD_CREATED, 0)
+    checkEventLogExist(crn, CPR_RECORD_UPDATED, 2) // address updates only, no matching fields changed on person
 
     awaitAssert {
       val personEntity = personRepository.findByCrn(crn)
@@ -80,8 +116,8 @@ class ProbationPersonRecoveredEventListenerIntTest : ProbationEventListenerTestB
     stub404Response(probationUrl(crn))
     publishProbationPersonRecoveredEvent(crn)
 
-    checkEventLogExist(crn, CPRLogEvents.CPR_RECORD_CREATED, 0)
-    checkEventLogExist(crn, CPRLogEvents.CPR_RECORD_UPDATED, 0)
+    checkEventLogExist(crn, CPR_RECORD_CREATED, 0)
+    checkEventLogExist(crn, CPR_RECORD_UPDATED, 0)
 
     awaitAssert {
       val personEntity = personRepository.findByCrn(crn)
