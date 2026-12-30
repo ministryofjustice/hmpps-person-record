@@ -151,6 +151,7 @@ class AddressEntity(
     this.createUserId = address.createUserId
     this.modifyDateTime = address.modifyDateTime
     this.modifyUserId = address.modifyUserId
+    this.updateId = this.updateId ?: address.updateId
     updateChildEntities(address, childrenToIgnore)
   }
 

@@ -27,6 +27,8 @@ data class ProbationAddress(
   @JsonProperty("type")
   val usage: ProbationAddressUsage? = null,
   val status: ProbationAddressStatus? = null,
+  @JsonProperty("corePersonAddressId")
+  val cprAddressId: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)

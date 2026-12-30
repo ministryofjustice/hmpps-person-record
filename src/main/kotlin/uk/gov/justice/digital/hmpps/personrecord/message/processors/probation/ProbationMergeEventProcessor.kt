@@ -7,7 +7,9 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domai
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
+import uk.gov.justice.digital.hmpps.personrecord.model.person.PersonChangeChecker
 import uk.gov.justice.digital.hmpps.personrecord.service.person.MergeService
+import uk.gov.justice.digital.hmpps.personrecord.service.person.updatePersonEntity
 
 @Component
 class ProbationMergeEventProcessor(
@@ -21,11 +23,20 @@ class ProbationMergeEventProcessor(
     val toCrn = mergeDomainEvent.additionalInformation.targetCrn
     val fromCrn = mergeDomainEvent.additionalInformation.sourceCrn
 
-    corePersonRecordAndDeliusClient.getProbationCase(toCrn).let {
+    corePersonRecordAndDeliusClient.getProbationCase(toCrn).let { toCase ->
       val from: PersonEntity = personRepository.findByCrn(fromCrn)!!
       val to: PersonEntity = personRepository.findByCrn(toCrn)!!
-      val person = Person.from(it)
-      mergeService.processMerge(from, to, person)
+      val person = Person.from(toCase)
+      val personChangeChecker = PersonChangeChecker(to)
+      to.updatePersonEntity(person)
+      from.addresses.filter { address -> address.updateId.toString() in toCase.addresses.map { it.cprAddressId } }
+        .forEach {
+          it.person = to
+          to.addresses.add(it)
+        }
+      personRepository.save(to)
+
+      mergeService.processMerge(from, to, person, personChangeChecker)
     }
   }
 }

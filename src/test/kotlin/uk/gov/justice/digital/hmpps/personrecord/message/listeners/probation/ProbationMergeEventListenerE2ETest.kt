@@ -4,13 +4,17 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_PERSON_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_MERGED
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDeliusAddressId
+import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
+import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
 import kotlin.jvm.optionals.getOrNull
 
 class ProbationMergeEventListenerE2ETest : E2ETestBase() {
@@ -230,8 +234,9 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
 
   @Test
   fun `moves addresses from source to target`() {
-    val sourcePersonDetails = createRandomProbationPersonDetails()
-    val targetPersonDetails = createRandomProbationPersonDetails()
+    val sourcePersonDetails = createRandomProbationPersonDetails().copy(addresses = listOf(Address(postcode = randomPostcode(), deliusAddressId = randomDeliusAddressId())))
+    val targetPersonProbationCase = createRandomProbationCase()
+    val targetPersonDetails = Person.from(targetPersonProbationCase).copy(addresses = listOf(Address(postcode = randomPostcode(), deliusAddressId = randomDeliusAddressId())))
 
     val sourceCrn = sourcePersonDetails.crn!!
     val targetCrn = targetPersonDetails.crn!!
@@ -242,10 +247,20 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
 
     val sourcePerson = personRepository.findByCrn(sourceCrn)!!
     val sourceAddress = sourcePerson.addresses.first()
+    val targetPerson = personRepository.findByCrn(targetCrn)!!
 
+    val targetAddress = targetPerson.addresses.first()
+    println("source crn $sourceCrn address ${sourceAddress.deliusAddressId} - ${sourceAddress.updateId}")
+    println("target crn ${targetCrn } address ${targetAddress.deliusAddressId} - ${targetAddress.updateId}")
     probationMergeEventAndResponseSetup(
       sourceCrn = sourceCrn,
       targetCrn = targetCrn,
+      apiResponseSetup = ApiResponseSetup.from(targetPersonProbationCase, crn = targetCrn).copy(
+        addresses = listOf(
+          ApiResponseSetupAddress(cprAddressId = sourceAddress.updateId.toString(), postcode = sourceAddress.postcode, deliusAddressId = sourceAddress.deliusAddressId),
+          ApiResponseSetupAddress(cprAddressId = targetAddress.updateId.toString(), postcode = targetAddress.postcode, deliusAddressId = sourceAddress.deliusAddressId),
+        ),
+      ),
     )
 
     checkTelemetry(
@@ -258,9 +273,8 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
       ),
     )
 
-    val targetPerson = personRepository.findByCrn(targetCrn)!!
-
-    assertThat(targetPerson.addresses.find { it.deliusAddressId == sourceAddress.id && it.updateId == sourceAddress.updateId }).isNotNull()
+    val targetAddresses = personRepository.findByCrn(targetCrn)!!.addresses
+    assertThat(targetAddresses.find { it.deliusAddressId == sourceAddress.deliusAddressId && it.updateId == sourceAddress.updateId }).isNotNull()
   }
 
   @Test
