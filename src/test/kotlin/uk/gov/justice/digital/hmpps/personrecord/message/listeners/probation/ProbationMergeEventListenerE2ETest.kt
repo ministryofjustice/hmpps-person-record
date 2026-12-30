@@ -54,7 +54,7 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
   }
 
   @Test
-  fun `should delete record when cluster is part of a review`() {
+  fun `should delete unmerged record when cluster is part of a review`() {
     val targetCrn = randomCrn()
     val sourceCrn = randomCrn()
     val targetPersonDetails = createRandomProbationCase(targetCrn)
@@ -226,10 +226,41 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
       assertThat(eventLogs.first().recordMergedTo).isEqualTo(targetPerson.id)
       assertThat(eventLogs.first().personUUID).isEqualTo(cluster.personUUID)
     }
+  }
 
-    awaitNotNull { personRepository.findByCrn(sourceCrn) }
+  @Test
+  fun `moves addresses from source to target`() {
+    val sourcePersonDetails = createRandomProbationPersonDetails()
+    val targetPersonDetails = createRandomProbationPersonDetails()
 
-    awaitNotNull { personRepository.findByCrn(targetCrn) }
+    val sourceCrn = sourcePersonDetails.crn!!
+    val targetCrn = targetPersonDetails.crn!!
+
+    createPersonKey()
+      .addPerson(sourcePersonDetails)
+      .addPerson(targetPersonDetails)
+
+    val sourcePerson = personRepository.findByCrn(sourceCrn)!!
+    val sourceAddress = sourcePerson.addresses.first()
+
+    probationMergeEventAndResponseSetup(
+      sourceCrn = sourceCrn,
+      targetCrn = targetCrn,
+    )
+
+    checkTelemetry(
+      CPR_RECORD_MERGED,
+      mapOf(
+        "FROM_SOURCE_SYSTEM_ID" to sourceCrn,
+        "TO_SOURCE_SYSTEM_ID" to targetCrn,
+        "SOURCE_SYSTEM" to "DELIUS",
+        "INCLUDE_OVERRIDE_LOST" to "false",
+      ),
+    )
+
+    val targetPerson = personRepository.findByCrn(targetCrn)!!
+
+    assertThat(targetPerson.addresses.find { it.deliusAddressId == sourceAddress.id && it.updateId == sourceAddress.updateId }).isNotNull()
   }
 
   @Test
