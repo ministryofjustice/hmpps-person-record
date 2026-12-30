@@ -51,7 +51,7 @@ class ProbationAddressCreatedEventListenerIntTest : ProbationEventListenerTestBa
     assertCprAddressUpdatedEventPublished(personEntity.crn!!, actualAddress.updateId!!, null, DELIUS)
   }
 
-  @Test
+  @Test // TODO no longer required when address created via HTTP call
   fun `consuming address created event - address not retrieved from probation - does not save address`(output: CapturedOutput) {
     val probationAddress = randomProbationAddress()
     val cprPerson = createPersonWithNewKey(createRandomProbationPersonDetails().withAddresses())
@@ -65,7 +65,7 @@ class ProbationAddressCreatedEventListenerIntTest : ProbationEventListenerTestBa
     awaitAssert { assertThat(output.all).contains("Discarding message of type probation-case.address.created due to discardable not found exception") }
   }
 
-  @Test
+  @Test // TODO no longer required when address created via HTTP call
   fun `consuming address created event - initial 404 from probation but retry succeeds - saves the address`() {
     val probationAddress = randomProbationAddress()
     val cprPerson = createPersonWithNewKey(createRandomProbationPersonDetails().withAddresses())
