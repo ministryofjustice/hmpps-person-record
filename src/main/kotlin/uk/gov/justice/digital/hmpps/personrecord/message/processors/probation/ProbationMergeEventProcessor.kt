@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional
 import uk.gov.justice.digital.hmpps.personrecord.client.CorePersonRecordAndDeliusClient
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.ProbationPersonMerged
 import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
+import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.AddressRepository
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.person.PersonChangeChecker
@@ -16,6 +17,7 @@ class ProbationMergeEventProcessor(
   private val personRepository: PersonRepository,
   private val mergeService: MergeService,
   private val corePersonRecordAndDeliusClient: CorePersonRecordAndDeliusClient,
+  private val addressRepository: AddressRepository,
 ) {
 
   @Transactional
@@ -35,6 +37,8 @@ class ProbationMergeEventProcessor(
           to.addresses.add(it)
         }
       personRepository.save(to)
+      from.addresses.clear()
+      personRepository.save(from)
 
       mergeService.processMerge(from, to, person, personChangeChecker)
     }

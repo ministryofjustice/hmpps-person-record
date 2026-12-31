@@ -258,7 +258,7 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
       apiResponseSetup = ApiResponseSetup.from(targetPersonProbationCase, crn = targetCrn).copy(
         addresses = listOf(
           ApiResponseSetupAddress(cprAddressId = sourceAddress.updateId.toString(), postcode = sourceAddress.postcode, deliusAddressId = sourceAddress.deliusAddressId),
-          ApiResponseSetupAddress(cprAddressId = targetAddress.updateId.toString(), postcode = targetAddress.postcode, deliusAddressId = sourceAddress.deliusAddressId),
+          ApiResponseSetupAddress(cprAddressId = targetAddress.updateId.toString(), postcode = targetAddress.postcode, deliusAddressId = targetAddress.deliusAddressId),
         ),
       ),
     )
@@ -274,6 +274,7 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
     )
 
     val targetAddresses = personRepository.findByCrn(targetCrn)!!.addresses
+    assertThat(targetAddresses.size).isEqualTo(2)
     assertThat(targetAddresses.find { it.deliusAddressId == sourceAddress.deliusAddressId && it.updateId == sourceAddress.updateId }).isNotNull()
   }
 
