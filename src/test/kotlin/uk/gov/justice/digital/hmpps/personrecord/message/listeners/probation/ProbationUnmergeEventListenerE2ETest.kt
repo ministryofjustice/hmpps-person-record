@@ -178,6 +178,7 @@ class ProbationUnmergeEventListenerE2ETest : E2ETestBase() {
 
       val sourceAddresses = personRepository.findByCrn(sourceCrn)!!.addresses
       assertThat(sourceAddresses.find { it.deliusAddressId == newSourceAddressId }).isNotNull()
+      assertThat(personRepository.findByCrn(targetCrn)!!.addresses.size).isEqualTo(1)
       assertThat(personRepository.findByCrn(targetCrn)!!.addresses.find { it.deliusAddressId == targetAddress.deliusAddressId && it.updateId == targetAddress.updateId }).isNotNull()
     }
   }
