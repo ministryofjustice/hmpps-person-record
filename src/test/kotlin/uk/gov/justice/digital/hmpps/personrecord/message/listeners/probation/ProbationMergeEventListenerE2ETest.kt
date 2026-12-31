@@ -279,6 +279,53 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
   }
 
   @Test
+  fun `merge deletes source addresses which are not moved to target`() {
+    val sourcePersonProbationCase = createRandomProbationCase()
+
+    val sourcePersonDetails = Person.from(sourcePersonProbationCase).copy(addresses = listOf(Address(postcode = randomPostcode(), deliusAddressId = randomDeliusAddressId())))
+    val targetPersonProbationCase = createRandomProbationCase()
+    val targetPersonDetails = Person.from(targetPersonProbationCase).copy(addresses = listOf(Address(postcode = randomPostcode(), deliusAddressId = randomDeliusAddressId())))
+
+    val sourceCrn = sourcePersonDetails.crn!!
+    val targetCrn = targetPersonDetails.crn!!
+
+    createPersonKey()
+      .addPerson(sourcePersonDetails)
+      .addPerson(targetPersonDetails)
+
+    val sourcePerson = personRepository.findByCrn(sourceCrn)!!
+    val sourceAddress = sourcePerson.addresses.first()
+    val targetPerson = personRepository.findByCrn(targetCrn)!!
+
+    val targetAddress = targetPerson.addresses.first()
+    println("source crn $sourceCrn address ${sourceAddress.deliusAddressId} - ${sourceAddress.updateId}")
+    println("target crn $targetCrn address ${targetAddress.deliusAddressId} - ${targetAddress.updateId}")
+    // source address is not copied to target
+    probationMergeEventAndResponseSetup(
+      sourceCrn = sourceCrn,
+      targetCrn = targetCrn,
+      apiResponseSetup = ApiResponseSetup.from(targetPersonProbationCase, crn = targetCrn).copy(
+        addresses = listOf(
+          ApiResponseSetupAddress(cprAddressId = targetAddress.updateId.toString(), postcode = targetAddress.postcode, deliusAddressId = targetAddress.deliusAddressId),
+        ),
+      ),
+    )
+
+    checkTelemetry(
+      CPR_RECORD_MERGED,
+      mapOf(
+        "FROM_SOURCE_SYSTEM_ID" to sourceCrn,
+        "TO_SOURCE_SYSTEM_ID" to targetCrn,
+        "SOURCE_SYSTEM" to "DELIUS",
+        "INCLUDE_OVERRIDE_LOST" to "false",
+      ),
+    )
+
+    assertThat(personRepository.findByCrn(sourceCrn)!!.addresses).isEmpty()
+    assertThat(personRepository.findByCrn(targetCrn)!!.addresses).hasSize(1)
+  }
+
+  @Test
   fun `processes offender merge event with records on different cluster`() {
     val sourcePerson = createPersonWithNewKey(createRandomProbationPersonDetails())
     val targetPerson = createPersonWithNewKey(createRandomProbationPersonDetails())

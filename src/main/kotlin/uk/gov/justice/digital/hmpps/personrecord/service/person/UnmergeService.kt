@@ -6,6 +6,8 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.PersonEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusReasonType
+import uk.gov.justice.digital.hmpps.personrecord.service.DomainEventSource
+import uk.gov.justice.digital.hmpps.personrecord.service.address.AddressService
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.cluster.OverrideConflict
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.unmerge.PersonUnmerged
 
@@ -16,6 +18,7 @@ class UnmergeService(
   private val personService: PersonService,
   private val publisher: ApplicationEventPublisher,
   private val overrideService: OverrideService,
+  private val addressService: AddressService,
 ) {
 
   fun processUnmerge(reactivated: Person, existing: Person) {
@@ -25,6 +28,10 @@ class UnmergeService(
 
     val reactivatedPersonEntity = personService.processUpdate(personRepository.findByCrn(reactivated.crn!!)!!) { personEntity, _ ->
       personEntity.updatePersonEntity(reactivated)
+      reactivated.addresses.forEach { address ->
+        addressService.upsert(address, { personEntity }, { null }, DomainEventSource.DELIUS)
+      }
+      personEntity
     }
 
     unmerge(reactivatedPersonEntity, existingPersonEntity)
