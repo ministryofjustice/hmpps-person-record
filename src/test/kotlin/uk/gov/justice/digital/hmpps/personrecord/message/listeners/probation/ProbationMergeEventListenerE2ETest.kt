@@ -251,7 +251,7 @@ class ProbationMergeEventListenerE2ETest : E2ETestBase() {
 
     val targetAddress = targetPerson.addresses.first()
     println("source crn $sourceCrn address ${sourceAddress.deliusAddressId} - ${sourceAddress.updateId}")
-    println("target crn ${targetCrn } address ${targetAddress.deliusAddressId} - ${targetAddress.updateId}")
+    println("target crn $targetCrn address ${targetAddress.deliusAddressId} - ${targetAddress.updateId}")
     probationMergeEventAndResponseSetup(
       sourceCrn = sourceCrn,
       targetCrn = targetCrn,
