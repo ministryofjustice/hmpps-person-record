@@ -21,6 +21,7 @@ import uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Probation
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.MessageAttribute
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.SQSMessage
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.DomainEvent
+import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_PERSON_DELETED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_PERSON_UPDATED
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonIdentifier
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PersonReference
@@ -347,7 +348,7 @@ abstract class MessagingTestBase : IntegrationTestBase() {
     )
   }
 
-  fun publishProbationPersonDeletedEvent(eventType: String, crn: String) {
+  fun publishProbationPersonDeletedEvent(eventType: String = PROBATION_PERSON_DELETED, crn: String) {
     publishDomainEvent(
       ProbationPersonDeleted(
         eventType = eventType,
