@@ -9,10 +9,16 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import uk.gov.justice.digital.hmpps.personrecord.api.constants.Roles.API_READ_ONLY
 import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.ReferenceDataResponse
+import uk.gov.justice.digital.hmpps.personrecord.api.model.canonical.ReferenceDataWithParentResponse
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.EthnicityCode
 import uk.gov.justice.digital.hmpps.personrecord.model.types.IdentifierType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonAliasNameType
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonMilitaryBranch
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonMilitaryDischarge
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonMilitaryDisciplinaryCourt
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonMilitaryRank
+import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonMilitaryWarZone
 import uk.gov.justice.digital.hmpps.personrecord.model.types.PrisonPseudonymSuffix
 import uk.gov.justice.digital.hmpps.personrecord.model.types.TitleCode
 
@@ -62,4 +68,39 @@ class PrisonReferenceDataController {
   )
   @GetMapping("/identifier-types")
   fun getPrisonIdentifierTypes(): List<ReferenceDataResponse> = IdentifierType.prisonIdentifiers().map { ReferenceDataResponse(it.name, it.description) }
+
+  @Operation(
+    description = "Retrieve list of prison military branches. Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/military-branches")
+  fun getPrisonMilitaryBranches(): List<ReferenceDataResponse> = PrisonMilitaryBranch.entries.map { ReferenceDataResponse(it.name, it.description) }
+
+  @Operation(
+    description = "Retrieve list of prison military ranks, with the military branch code as the parent code. Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/military-ranks")
+  fun getPrisonMilitaryRanks(): List<ReferenceDataWithParentResponse> = PrisonMilitaryRank.entries.map { ReferenceDataWithParentResponse(it.name, it.description, it.branch.name) }
+
+  @Operation(
+    description = "Retrieve list of prison military discharges. Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/military-discharges")
+  fun getPrisonMilitaryDischarges(): List<ReferenceDataResponse> = PrisonMilitaryDischarge.entries.map { ReferenceDataResponse(it.name, it.description) }
+
+  @Operation(
+    description = "Retrieve list of prison military disciplinary courts. Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/military-disciplinary-courts")
+  fun getPrisonMilitaryDisciplinaryCourts(): List<ReferenceDataResponse> = PrisonMilitaryDisciplinaryCourt.entries.map { ReferenceDataResponse(it.name, it.description) }
+
+  @Operation(
+    description = "Retrieve list of prison military war zones. Role required is **$API_READ_ONLY**. ",
+    security = [SecurityRequirement(name = "api-role")],
+  )
+  @GetMapping("/military-war-zones")
+  fun getPrisonMilitaryWarZones(): List<ReferenceDataResponse> = PrisonMilitaryWarZone.entries.map { ReferenceDataResponse(it.name, it.description) }
 }
