@@ -14,6 +14,7 @@ import uk.gov.justice.digital.hmpps.personrecord.model.types.ContactType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.CountryCode
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
+import java.util.UUID
 import kotlin.Boolean
 import kotlin.collections.mapNotNull
 import kotlin.reflect.full.memberProperties
@@ -46,6 +47,7 @@ data class Address(
   val createUserId: String? = null,
   val modifyDateTime: LocalDateTime? = null,
   val modifyUserId: String? = null,
+  val updateId: UUID? = null,
 ) {
   fun allPropertiesOrNull(): Address? = this.takeIf { it.hasAnyMeaningfulProperty() }
 
@@ -82,6 +84,7 @@ data class Address(
       comment = address.notes.nullIfBlank(),
       contacts = address.telephoneNumber?.let { listOf(Contact(ContactType.HOME, it)) } ?: emptyList(),
       deliusAddressId = address.deliusAddressId,
+      updateId = address.cprAddressId?.let { UUID.fromString(it) },
       isVerified = address.isVerified,
       statusCode = address.status?.let { AddressStatusCode.fromProbation(address.status.code) },
       usages = address.usage?.let { listOf(AddressUsage(AddressUsageCode.from(address.usage.code), true)) } ?: emptyList(),

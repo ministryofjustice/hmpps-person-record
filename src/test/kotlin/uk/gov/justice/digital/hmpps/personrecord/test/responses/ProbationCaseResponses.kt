@@ -100,6 +100,7 @@ fun probationAddress(address: ApiResponseSetupAddress) =
       ${address.isVerified?.let { """ "typeVerified": ${address.isVerified}, """.trimIndent() } ?: ""}
       ${address.status?.let { """ "status": { "code": "${address.status.code}", "description": "${address.status.description}" }, """.trimIndent() } ?: ""}
       ${address.usage?.let { """ "type": { "code": "${address.usage.code}", "description": "${address.usage.description}" }, """.trimIndent() } ?: ""}
+      ${address.cprAddressId?.let { """ "corePersonAddressId": "${address.cprAddressId}", """.trimIndent() } ?: ""}
       ${address.postcode?.let { """ "postcode": "${address.postcode}" """.trimIndent() } ?: ""}
     }
   """.trimIndent()

@@ -12,7 +12,6 @@ import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.
 import uk.gov.justice.digital.hmpps.personrecord.service.cprdomainevents.events.merge.PersonMerged
 import uk.gov.justice.digital.hmpps.personrecord.service.recluster.ReclusterService
 import uk.gov.justice.digital.hmpps.personrecord.service.search.PersonMatchService
-import kotlin.reflect.KClass
 
 @Component
 class MergeService(
@@ -28,9 +27,8 @@ class MergeService(
     to: PersonEntity,
     person: Person,
     personChangeChecker: PersonChangeChecker = PersonChangeChecker(to),
-    childrenToIgnore: Set<KClass<*>> = emptySet(),
   ) {
-    updateToPerson(to, person, personChangeChecker, childrenToIgnore)
+    updateToPerson(to, person, personChangeChecker)
     val fromPersonCluster = from.personKey
     merge(from, to, personChangeChecker)
     reclusterService.recluster(to)
@@ -40,10 +38,7 @@ class MergeService(
     }
   }
 
-  private fun updateToPerson(to: PersonEntity, person: Person, personChangeChecker: PersonChangeChecker, childrenToIgnore: Set<KClass<*>> = emptySet()) {
-    to.updatePersonEntity(person, childrenToIgnore)
-    personRepository.save(to)
-
+  private fun updateToPerson(to: PersonEntity, person: Person, personChangeChecker: PersonChangeChecker) {
     if (personChangeChecker.shouldSaveToPersonMatch(to)) {
       personMatchService.saveToPersonMatch(to)
     }

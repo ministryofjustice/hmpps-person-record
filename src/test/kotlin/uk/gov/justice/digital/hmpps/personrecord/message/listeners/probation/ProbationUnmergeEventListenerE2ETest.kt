@@ -7,13 +7,18 @@ import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.personrecord.client.model.sqs.messages.domainevent.PROBATION_PERSON_DELETED_GDPR
 import uk.gov.justice.digital.hmpps.personrecord.config.E2ETestBase
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.OverrideScopeRepository
+import uk.gov.justice.digital.hmpps.personrecord.model.person.Address
 import uk.gov.justice.digital.hmpps.personrecord.model.person.Person
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusReasonType
 import uk.gov.justice.digital.hmpps.personrecord.model.types.UUIDStatusType
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents
 import uk.gov.justice.digital.hmpps.personrecord.service.eventlog.CPRLogEvents.CPR_RECORD_UNMERGED
+import uk.gov.justice.digital.hmpps.personrecord.service.type.TelemetryEventType.CPR_RECORD_MERGED
 import uk.gov.justice.digital.hmpps.personrecord.test.randomCrn
+import uk.gov.justice.digital.hmpps.personrecord.test.randomDeliusAddressId
+import uk.gov.justice.digital.hmpps.personrecord.test.randomPostcode
 import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetup
+import uk.gov.justice.digital.hmpps.personrecord.test.responses.ApiResponseSetupAddress
 
 class ProbationUnmergeEventListenerE2ETest : E2ETestBase() {
 
@@ -104,6 +109,77 @@ class ProbationUnmergeEventListenerE2ETest : E2ETestBase() {
 
       recordB.assertHasDifferentOverrideMarker(recordA)
       recordB.assertHasSameOverrideScope(recordA)
+    }
+
+    @Test
+    fun `merge moves source address to target and unmerge creates a new address on source`() {
+      val sourcePersonProbationCase = createRandomProbationCase()
+
+      val sourcePersonDetails = Person.from(sourcePersonProbationCase).copy(addresses = listOf(Address(postcode = randomPostcode(), deliusAddressId = randomDeliusAddressId())))
+      val targetPersonProbationCase = createRandomProbationCase()
+      val targetPersonDetails = Person.from(targetPersonProbationCase).copy(addresses = listOf(Address(postcode = randomPostcode(), deliusAddressId = randomDeliusAddressId())))
+
+      val sourceCrn = sourcePersonDetails.crn!!
+      val targetCrn = targetPersonDetails.crn!!
+
+      createPersonKey()
+        .addPerson(sourcePersonDetails)
+        .addPerson(targetPersonDetails)
+
+      val sourcePerson = personRepository.findByCrn(sourceCrn)!!
+      val sourceAddress = sourcePerson.addresses.first()
+      val targetPerson = personRepository.findByCrn(targetCrn)!!
+
+      val targetAddress = targetPerson.addresses.first()
+      println("source crn $sourceCrn address ${sourceAddress.deliusAddressId} - ${sourceAddress.updateId}")
+      println("target crn $targetCrn address ${targetAddress.deliusAddressId} - ${targetAddress.updateId}")
+      // source address is not copied to target
+      probationMergeEventAndResponseSetup(
+        sourceCrn = sourceCrn,
+        targetCrn = targetCrn,
+        apiResponseSetup = ApiResponseSetup.from(targetPersonProbationCase, crn = targetCrn).copy(
+          addresses = listOf(
+            ApiResponseSetupAddress(cprAddressId = sourceAddress.updateId.toString(), postcode = sourceAddress.postcode, deliusAddressId = sourceAddress.deliusAddressId),
+            ApiResponseSetupAddress(cprAddressId = targetAddress.updateId.toString(), postcode = targetAddress.postcode, deliusAddressId = targetAddress.deliusAddressId),
+          ),
+        ),
+      )
+
+      checkTelemetry(
+        CPR_RECORD_MERGED,
+        mapOf(
+          "FROM_SOURCE_SYSTEM_ID" to sourceCrn,
+          "TO_SOURCE_SYSTEM_ID" to targetCrn,
+          "SOURCE_SYSTEM" to "DELIUS",
+          "INCLUDE_OVERRIDE_LOST" to "false",
+        ),
+      )
+
+      assertThat(personRepository.findByCrn(sourceCrn)!!.addresses).isEmpty()
+      assertThat(personRepository.findByCrn(targetCrn)!!.addresses).hasSize(2)
+
+      // unmerge so that the source address comes back (as a new address)
+      val newSourceAddressId = randomDeliusAddressId()
+      probationUnmergeEventAndResponseSetup(
+        reactivatedCrn = sourceCrn,
+        unmergedCrn = targetCrn,
+        unmergedSetup = ApiResponseSetup.from(targetPersonProbationCase, crn = targetCrn).copy(
+          addresses = listOf(
+            ApiResponseSetupAddress(cprAddressId = targetAddress.updateId.toString(), postcode = targetAddress.postcode, deliusAddressId = targetAddress.deliusAddressId),
+          ),
+        ),
+        reactivatedSetup = ApiResponseSetup.from(sourcePersonProbationCase, crn = sourceCrn).copy(
+          addresses = listOf(
+            ApiResponseSetupAddress(cprAddressId = null, postcode = sourceAddress.postcode, deliusAddressId = newSourceAddressId),
+          ),
+        ),
+      )
+      checkEventLogExist(sourceCrn, CPR_RECORD_UNMERGED)
+
+      val sourceAddresses = personRepository.findByCrn(sourceCrn)!!.addresses
+      assertThat(sourceAddresses.find { it.deliusAddressId == newSourceAddressId }).isNotNull()
+      assertThat(personRepository.findByCrn(targetCrn)!!.addresses.size).isEqualTo(1)
+      assertThat(personRepository.findByCrn(targetCrn)!!.addresses.find { it.deliusAddressId == targetAddress.deliusAddressId && it.updateId == targetAddress.updateId }).isNotNull()
     }
   }
 

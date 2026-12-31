@@ -13,6 +13,7 @@ import uk.gov.justice.digital.hmpps.personrecord.jpa.entity.ReferenceEntity
 import uk.gov.justice.digital.hmpps.personrecord.jpa.repository.PersonRepository
 import uk.gov.justice.digital.hmpps.personrecord.model.person.PersonChangeChecker
 import uk.gov.justice.digital.hmpps.personrecord.service.person.MergeService
+import uk.gov.justice.digital.hmpps.personrecord.service.person.updatePersonEntity
 
 interface PrisonMergeEventHandler {
   fun handleMerge(toPrisonNumber: String, prisonMerge: SyncPrisonMerge): SysconPersonMergeResponseBody
@@ -37,12 +38,14 @@ class PrisonMergeEventHandlerImpl(
     prisonReligionMergeHandler.handleMerge(fromPersonEntity, toPersonEntity)
     val sysconAddressesAndContactsResponseBody = syncPersonContactsAndAddressesInsertHandler.insertAddressesAndContacts(toPersonEntity, prisonMerge.toPrisonAddressesAndContactsRequest)
     val sysconAliasesAndIdentifiersResponseBody = syncPersonPseudonymsAndReferencesInsertHandler.insertPseudonymsAndReferences(toPersonEntity, prisonMerge.toPrisonAliasesAndIdentifiersRequest)
+    toPersonEntity.updatePersonEntity(it, setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class))
+    personRepository.save(toPersonEntity)
+
     mergeService.processMerge(
       from = fromPersonEntity,
       to = toPersonEntity,
       person = it,
       personChangeChecker = personChangeChecker,
-      childrenToIgnore = setOf(AddressEntity::class, ContactEntity::class, PseudonymEntity::class, ReferenceEntity::class),
     )
     SysconPersonMergeResponseBody(toPrisonNumber, sysconAddressesAndContactsResponseBody, sysconAliasesAndIdentifiersResponseBody)
   }
