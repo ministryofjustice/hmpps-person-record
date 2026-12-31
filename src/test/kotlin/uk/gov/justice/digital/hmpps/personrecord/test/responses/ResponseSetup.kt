@@ -38,6 +38,7 @@ data class ApiResponseSetupAddress(
   val isVerified: Boolean? = null,
   val usage: ApiResponseSetupAddressUsage? = null,
   val status: ApiResponseSetupAddressStatus? = null,
+  val cprAddressId: String? = null,
 )
 
 data class ApiResponseSetupAddressStatus(val code: String?, val description: String?)
@@ -78,6 +79,7 @@ data class ApiResponseSetup(
   val selfDescribedGenderIdentity: String? = null,
   val sexualOrientation: String? = null,
   val contacts: List<ApiResponseSetupContact> = listOf(),
+
 ) {
   companion object {
     fun ApiResponseSetup.phoneNumbers() = contacts.filter { it.type != ContactType.EMAIL }
@@ -114,6 +116,7 @@ data class ApiResponseSetup(
           isVerified = it.isVerified,
           usage = ApiResponseSetupAddressUsage(it.usage?.code, it.usage?.description),
           status = ApiResponseSetupAddressStatus(it.status?.code, it.status?.description),
+          cprAddressId = it.cprAddressId,
         )
       },
       nationalInsuranceNumber = probationCase.identifiers.nationalInsuranceNumber,
